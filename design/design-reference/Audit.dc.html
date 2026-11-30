@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page audit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#161a22;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+a{color:#161a22;text-decoration:none}a:hover{color:#4d5563}
+button{font:inherit;color:inherit}
+input,textarea,select{font:inherit;accent-color:var(--p)}
+.num{font-variant-numeric:tabular-nums}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:#444b58;border:1px solid transparent}
+.nav:hover{background:#eceef2;color:#161a22}
+.nav.on{background:#ffffff;color:#161a22;border-color:#e1e5eb;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px solid #e1e5eb;background:#ffffff;font-size:14px;color:#232833;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);box-sizing:border-box;white-space:nowrap}
+.ghost:hover{background:#f8f9fb;color:#161a22}
+.ghost.sm{height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--p);background:var(--p);color:#ffffff;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.12),0 4px 12px -4px rgba(16,24,40,.2);box-sizing:border-box;white-space:nowrap}
+.primary:hover{background:color-mix(in srgb,var(--p) 84%,#0b1020);color:#ffffff}
+.primary.lg{height:48px;border-radius:12px;font-size:15px}
+.link{all:unset;cursor:pointer;font-size:13px;color:#353c48;text-decoration:underline;text-decoration-color:#ccd2db;text-underline-offset:3px}
+.link:hover{color:#161a22;text-decoration-color:#161a22}
+.tab{all:unset;cursor:pointer;font-size:14px;color:#5f6878;padding:0 2px 14px;border-bottom:1.5px solid transparent}
+.tab:hover{color:#161a22}
+.tab.on{color:#161a22;border-bottom-color:var(--p)}
+.card{box-sizing:border-box;background:#ffffff;border:1px solid #e6e9ee;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.well{box-sizing:border-box;background:#f4f5f8;border:1px solid #e9ecf1;border-radius:18px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:14px;width:100%;padding:20px;border-radius:14px;background:#ffffff;border:1px solid #e6e9ee;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08);transition:border-color .15s, box-shadow .15s}
+.opt:hover{border-color:#d3d8e0}
+.opt.on{border-color:var(--p);box-shadow:0 0 0 1px var(--p),0 10px 28px -12px rgba(16,24,40,.16)}
+.bucket{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:20px;width:100%;height:100%;padding:20px;border-radius:14px;background:#ffffff;border:1px solid #e6e9ee;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08);transition:border-color .15s, box-shadow .15s}
+.bucket:hover{border-color:#d3d8e0}
+.bucket.perf{background:#f1faf4;border-color:#d4ecdd}
+.bucket.pot{background:#fffaef;border-color:#f4e5c2}
+.bucket.not{background:#f7f8fa;border-color:#e1e5eb}
+.bucket.none{background:#f3f5ff;border-color:#dbe2fd}
+.bucket.on{border-color:var(--p);box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px -12px rgba(16,24,40,.16)}
+.bucket:focus-visible,.seg:focus-visible,.tab:focus-visible,.opt:focus-visible,.sw:focus-visible,.link:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 8px;box-sizing:border-box}
+.dot.perf{background:var(--p)}
+.dot.pot{background:color-mix(in srgb,var(--p) 45%,#ffffff)}
+.dot.not{background:#bcc3ce}
+.dot.none{background:transparent;border:1.5px solid #7d8696}
+.seg{all:unset;cursor:pointer;height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:#5f6878;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg:hover{color:#161a22}
+.seg.on{background:#ffffff;color:#161a22;box-shadow:0 1px 2px rgba(16,24,40,.06),0 0 0 1px #e1e5eb}
+.segs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:#f5f6f8}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid #e6e9ee;background:#f8f9fb;font-size:12px;color:#353c48;white-space:nowrap;box-sizing:border-box}
+.badge.p{background:color-mix(in srgb,var(--p) 8%,#ffffff);border-color:color-mix(in srgb,var(--p) 24%,#ffffff);color:var(--p)}
+.badge.warn{background:#fef8ec;border-color:#f3e2bd;color:#7a4f0c}
+.input{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid #e1e5eb;border-radius:12px;background:#ffffff;box-shadow:0 1px 2px rgba(16,24,40,.04);box-sizing:border-box;color:#5f6878}
+.input:focus-within{border-color:#c9cfd9;box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 12%,#ffffff)}
+.input input,.input select{all:unset;flex:1 1 auto;min-width:0;font-size:14px;color:#161a22}
+.lbl{font-size:13px;color:#353c48}
+.sw{all:unset;cursor:pointer;position:relative;width:34px;height:20px;border-radius:999px;background:#d5dae2;flex:0 0 34px;transition:background .15s}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(16,24,40,.2);transition:left .15s}
+.sw.on{background:var(--p)}
+.sw.on::after{left:16px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{padding:12px 16px;font-weight:500;font-size:12px;color:#5f6878;text-align:left;background:#f8f9fb;border-top:1px solid #eceef2;white-space:nowrap}
+.tbl td{padding:14px 16px;border-top:1px solid #eceef2;vertical-align:middle}
+.tbl th:first-child,.tbl td:first-child{padding-left:24px}
+.tbl th:last-child,.tbl td:last-child{padding-right:24px}
+.tbl tr.row:hover td{background:#f8f9fb}
+.tbl .r{text-align:right}
+.row{border-top:1px solid #eceef2}
+.row:hover{background:#f8f9fb}
+.tt{position:relative;display:inline-flex;align-items:center}
+.tt button{all:unset;cursor:help;display:inline-flex;color:#7d8696;border-radius:50%}
+.tt button:hover,.tt button:focus-visible{color:#161a22}
+.tb{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);opacity:0;pointer-events:none;transition:opacity .15s ease, transform .15s ease;background:#161a22;color:#f5f6f8;font-size:12px;font-weight:400;line-height:1.5;letter-spacing:0;text-transform:none;padding:8px 10px;border-radius:8px;width:max-content;max-width:220px;z-index:30;box-shadow:0 8px 24px -8px rgba(16,24,40,.35);text-align:left;white-space:normal}
+.tt.r .tb{left:auto;right:-6px;transform:translate(0,4px)}
+.tt:hover .tb,.tt:focus-within .tb{opacity:1;transform:translate(-50%,0)}
+.tt.r:hover .tb,.tt.r:focus-within .tb{transform:translate(0,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.7;color:#353c48;white-space:pre;overflow-x:auto;margin:0}
+.chev{display:inline-flex;transition:transform .15s}
+.chev.open{transform:rotate(90deg)}
+.tbl tr.sel td{background:color-mix(in srgb,var(--p) 5%,#ffffff)}
+.iconbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:#5f6878}
+.iconbtn:hover{background:#f5f6f8;color:#161a22}
+.iconbtn:focus-visible{outline:2px solid #161a22;outline-offset:1px}
+.radio{width:16px;height:16px;margin:0;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+.nav{box-sizing:border-box}
+.nav .count{margin-left:auto;min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:6px;background:#e1e5eb;color:#232833;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.tree{display:flex;flex-direction:column;gap:1px;margin:2px 0 8px 21px;padding-left:8px;border-left:1px solid #dde1e8}
+.node{display:flex;align-items:center;gap:2px;min-height:32px;border-radius:8px;padding-right:8px;box-sizing:border-box}
+.node:hover{background:#eceef2}
+.node.sel{background:#ffffff;box-shadow:0 0 0 1px #e1e5eb}
+.node a{display:flex;align-items:center;flex:1 1 auto;min-width:0;font-size:13px;color:#353c48;padding:6px 0}
+.node a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node.sel a{color:#161a22;font-weight:500}
+.node.gap a{color:#5f6878;font-style:italic}
+.node .meta{font-size:12px;color:#5f6878;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tnode-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;color:#5f6878;flex:0 0 24px}
+.tnode-btn:hover{color:#161a22}
+.tnode-btn:focus-visible,.nav:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.tbl th{padding:14px;font-weight:600;font-size:12.5px;color:#232833;text-align:left;background:#ffffff;border-top:0;border-bottom:1.5px solid #d3d8e0;white-space:nowrap}
+.tbl td{padding:16px 14px;border-top:1px solid #e9ecf1;vertical-align:middle}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl th:first-child,.tbl td:first-child{padding-left:24px}
+.tbl th:last-child,.tbl td:last-child{padding-right:24px}
+.tbl tbody tr:hover td{background:#f8f9fb}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.row{border-top:0}
+.trunc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sub{display:block;font-size:12px;color:#5f6878;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;box-sizing:border-box;line-height:1}
+.pill.ok{background:#e3f3e9;color:#1c5b3a}
+.pill.part{background:#fdf0d5;color:#7a4f0c}
+.pill.miss{background:#fde8e6;color:#9a2f24}
+.pill.neutral{background:#eceef2;color:#353c48}
+th{font-weight:600}
+</style>
+</helmet>
+<div style="--p: {{primary}}; min-height: 100vh; box-sizing: border-box; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+  <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
+    <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
+        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+      </div>
+      <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
+    </div>
+    <nav aria-label="Analysis" style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #5f6878; padding: 0 12px 8px">Analysis</span>
+      <a class="nav" href="Overview.dc.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+        Overview
+      </a>
+      <a class="nav on" href="CategoryV2.dc.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12h-8"></path><path d="M21 6H8"></path><path d="M21 18h-8"></path><path d="M3 6v4c0 1.1.9 2 2 2h3"></path><path d="M3 10v6c0 1.1.9 2 2 2h3"></path></svg>
+        Categories
+      </a>
+      <div class="tree" role="tree" aria-label="Category tree">
+        <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 6px; font-size: 12px; color: #5f6878">From PIM export, 14 Nov<span class="num">298</span></span>
+        <sc-for list="{{tree}}" as="n" hint-placeholder-count="14">
+          <div class="node {{n.cls}}" role="treeitem" aria-level="{{n.level}}" aria-expanded="{{n.expanded}}" style="{{n.pad}}">
+            <sc-if value="{{n.hasKids}}" hint-placeholder-val="{{ false }}">
+              <button class="tnode-btn" aria-label="{{n.toggleLabel}}" onClick="{{n.toggle}}"><span class="chev {{n.chevCls}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button>
+            </sc-if>
+            <sc-if value="{{n.leaf}}" hint-placeholder-val="{{ true }}"><span style="width: 24px; flex: 0 0 24px"></span></sc-if>
+            <a href="{{n.href}}" aria-current="{{n.current}}"><span>{{n.name}}</span></a>
+            <span class="meta">{{n.meta}}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 4px; font-size: 12.5px; color: #444b58">
+          <span id="gapsLbl">Show content gaps</span>
+          <button class="sw {{gapsCls}}" role="switch" aria-checked="{{gapsChecked}}" aria-labelledby="gapsLbl" onClick="{{toggleGaps}}"></button>
+        </div>
+      </div>
+      <a class="nav" href="Compare.dc.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Competitors
+      </a>
+      <a class="nav" href="PlanV2.dc.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
+        Action plan<span class="count num">8</span>
+      </a>
+    </nav>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; background: #ffffff; border: 1px solid #e4e7ec; border-radius: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.03),0 12px 40px -20px rgba(16,24,40,.10); padding: 32px 36px 40px; display: flex; flex-direction: column; gap: 32px">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #5f6878">
+          <a href="CategoryV2.dc.html" style="color: #5f6878">Refrigerators</a>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          <a href="SubcategoryV2.dc.html" style="color: #5f6878">French door refrigerators</a>
+        </div>
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Page audit</h1>
+        <span style="font-size: 13px; color: #444b58; font-family: 'JetBrains Mono', ui-monospace, monospace">ajmadison.com/refrigerators/french-door</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <a class="ghost" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+          View live page
+        </a>
+        <button class="primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>
+          Export
+        </button>
+      </div>
+    </header>
+
+    <section class="card" style="overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Content elements</h2>
+        <span style="font-size: 13px; color: #444b58">Compared with each competitor's matched page</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="tbl" style="min-width: 1040px">
+          
+          <thead>
+            <tr>
+              <th>Element</th>
+              <th>You</th>
+              <th>Home Depot</th>
+              <th>Lowe's</th>
+              <th>Abt</th>
+              <th class="r"><span class="sr">Action</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{elements}}" as="e" hint-placeholder-count="8">
+              <tr class="row">
+                <td>
+                  <span class="trunc">{{e.name}}</span>
+                  <span class="sub" title="{{e.tip}}">{{e.tip}}</span>
+                </td>
+                <sc-for list="{{e.cells}}" as="c" hint-placeholder-count="4">
+                  <td><span class="pill {{c.cls}}" title="{{c.tip}}">{{c.label}}</span></td>
+                </sc-for>
+                <td class="r">
+                  <sc-if value="{{e.fix}}" hint-placeholder-val="{{ false }}">
+                    <a class="ghost sm" href="PlanV2.dc.html">{{e.fixLabel}}</a>
+                  </sc-if>
+                </td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" style="overflow: hidden">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Structured data</h2>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; border-top: 1px solid #eceef2">
+        <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column">
+          <sc-for list="{{schemas}}" as="s" hint-placeholder-count="4">
+            <button onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" style="all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 18px 24px; border-bottom: 1px solid #eceef2; {{s.rowStyle}}">
+              <span style="font-size: 14px; font-weight: 500; color: #161a22; font-family: 'JetBrains Mono', ui-monospace, monospace">{{s.name}}</span>
+              <span style="display: inline-flex; gap: 8px; justify-self: end">
+                <span class="pill neutral">{{s.priority}} priority</span>
+                <span class="pill {{s.statusCls}}">{{s.status}}</span>
+              </span>
+              <span style="font-size: 13px; color: #5f6878; grid-column: 1 / -1">{{s.purpose}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="flex: 1 1 420px; min-width: 0; background: #f8f9fb; border-left: 1px solid #eceef2; display: flex; flex-direction: column">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #eceef2">
+            <span style="font-size: 13px; color: #353c48">{{codeTitle}}</span>
+            <button class="ghost sm" onClick="{{copy}}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+              {{copyLabel}}
+            </button>
+          </div>
+          <pre class="code" style="padding: 20px; flex: 1 1 auto; max-height: 360px; overflow: auto">{{code}}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 20px">
+      <div class="card" style="flex: 1 1 440px; min-width: 0; overflow: hidden">
+        <div style="display: flex; align-items: baseline; gap: 10px; padding: 20px 24px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 500">Technical SEO</h2>
+          <span class="num" style="font-size: 13px; color: #5f6878">{{checksPassed}}</span>
+        </div>
+        <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 24px; border-top: 1px solid #eceef2">
+            <span style="width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; {{c.iconStyle}}">
+              <sc-if value="{{c.pass}}" hint-placeholder-val="{{ true }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+              <sc-if value="{{c.fail}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg></sc-if>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+              <span style="font-size: 14px; color: #161a22">{{c.label}}</span>
+              <sc-if value="{{c.fail}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5f6878">{{c.fixText}}</span></sc-if>
+            </span>
+            <span class="num" style="font-size: 13px; color: #444b58">{{c.value}}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div class="card" style="flex: 1 1 440px; min-width: 0; overflow: hidden">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 20px 24px">
+          <span style="display: inline-flex; align-items: center; gap: 10px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 500">Internal linking opportunities</h2>
+            <span class="tt"><button aria-label="Pages that should link here, ranked by their organic traffic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Pages that should link here, ranked by their organic traffic</span></span>
+          </span>
+        </div>
+        <sc-for list="{{links}}" as="l" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 14px 24px; border-top: 1px solid #eceef2">
+            <span style="font-size: 12.5px; color: #161a22; font-family: 'JetBrains Mono', ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.from}}</span>
+            <span style="grid-row: span 2; display: inline-flex">
+              <sc-if value="{{l.open}}" hint-placeholder-val="{{ true }}"><button class="ghost sm" onClick="{{l.add}}">Add link</button></sc-if>
+              <sc-if value="{{l.added}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Added</span></sc-if>
+            </span>
+            <span style="display: inline-flex; gap: 12px; font-size: 12px; color: #5f6878"><span>Anchor text: <span style="color: #353c48">{{l.anchor}}</span></span><span class="num">{{l.visits}} visits</span></span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Source: DataForSEO, Nov 2026</footer>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":2040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props.primary ?? '#2f4ad9';
+    const self = this;
+    const st = this.state || {};
+    const showGaps = st.showGaps === undefined ? true : st.showGaps;
+    const open = st.open || { appl: true, ref: true };
+    const treeData = [
+      { id: 'appl', name: 'Appliances', meta: '214', kids: [
+        { id: 'ref', name: 'Refrigerators', meta: '52', href: 'CategoryV2.dc.html', kids: [
+          { id: 'fd', name: 'French door', href: 'SubcategoryV2.dc.html' },
+          { id: 'cd', name: 'Counter depth' }, { id: 'sbs', name: 'Side by side' }, { id: 'bf', name: 'Bottom freezer' },
+          { id: 'tf', name: 'Top freezer' }, { id: 'int', name: 'Integrated' }, { id: 'pr', name: 'Panel ready' },
+          { id: 'col', name: 'Column' }, { id: 'sm', name: 'Smart' },
+          { id: 'gar', name: 'Garage', gap: true, href: 'SubcategoryV2.dc.html' },
+          { id: 'ret', name: 'Retro', gap: true, href: 'SubcategoryV2.dc.html' },
+          { id: 'gd', name: 'Glass door', gap: true, href: 'SubcategoryV2.dc.html' }
+        ] },
+        { id: 'cook', name: 'Cooking', meta: '64', kids: [{ id: 'rng', name: 'Ranges' }, { id: 'wo', name: 'Wall ovens' }, { id: 'ct', name: 'Cooktops' }] },
+        { id: 'dish', name: 'Dishwashers', meta: '18', kids: [{ id: 'bi', name: 'Built-in' }, { id: 'dd', name: 'Drawer' }] },
+        { id: 'laun', name: 'Laundry', meta: '27', kids: [{ id: 'wa', name: 'Washers' }, { id: 'dr', name: 'Dryers' }] },
+        { id: 'wine', name: 'Wine and beverage', meta: '21', kids: [{ id: 'wc', name: 'Wine coolers' }] }
+      ] },
+      { id: 'out', name: 'Outdoor', meta: '46', kids: [{ id: 'gr', name: 'Grills' }, { id: 'or', name: 'Outdoor refrigerators' }] },
+      { id: 'plb', name: 'Plumbing', meta: '38', kids: [{ id: 'ks', name: 'Kitchen sinks' }, { id: 'kf', name: 'Kitchen faucets' }] }
+    ];
+    const treeSel = 'fd';
+    const tree = [];
+    const walk = function (nodes, depth) {
+      nodes.forEach(function (n) {
+        if (n.gap && !showGaps) return;
+        const has = !!n.kids;
+        const isOpen = !!open[n.id];
+        const sel = n.id === treeSel;
+        tree.push({
+          name: n.name, href: n.href || 'CategoryV2.dc.html',
+          meta: n.gap ? 'Gap' : (n.meta || ''), level: String(depth + 1),
+          pad: 'padding-left: ' + (depth * 12) + 'px;',
+          cls: (sel ? 'sel' : '') + (n.gap ? ' gap' : ''), current: sel ? 'page' : 'false',
+          hasKids: has, leaf: !has, expanded: has ? (isOpen ? 'true' : 'false') : 'false',
+          chevCls: isOpen ? 'open' : '', toggleLabel: (isOpen ? 'Collapse ' : 'Expand ') + n.name,
+          toggle: function () { const o = Object.assign({}, open); o[n.id] = !isOpen; self.setState({ open: o }); }
+        });
+        if (has && isOpen) walk(n.kids, depth + 1);
+      });
+    };
+    walk(treeData, 0);
+    const schemaSel = st.schema || 'CollectionPage';
+    const copied = st.copied === schemaSel;
+    const added = st.added || {};
+
+    const styles = {
+      P: 'background: var(--p);',
+      H: 'background: linear-gradient(90deg, var(--p) 50%, #e1e5eb 50%);',
+      M: 'border: 1.5px solid #a9b1be;'
+    };
+    const word = { P: 'Present', H: 'Partial', M: 'Missing' };
+    const sites = ['You', 'Home Depot', "Lowe's", 'Abt'];
+    const els = [
+      ['Introductory copy', 'Category copy above the product grid', ['M', 'M', 'M', 'M'], 'Generate copy'],
+      ['Buying guide', 'Guidance that helps shoppers compare and choose', ['P', 'P', 'P', 'P'], ''],
+      ['FAQ section', 'Answers to common buying questions', ['M', 'P', 'P', 'P'], 'Generate FAQs'],
+      ['Faceted navigation', 'Filters for size, brand, finish and features', ['P', 'P', 'P', 'P'], ''],
+      ['Comparison tools', 'Product comparison across key specs', ['H', 'P', 'P', 'P'], 'View examples'],
+      ['Brand navigation', 'Links to brand pages within the category', ['P', 'P', 'P', 'P'], ''],
+      ['Internal linking', 'Links to related categories and guides', ['P', 'P', 'P', 'P'], ''],
+      ['Structured data', 'Only BreadcrumbList is on your page. See schema below.', ['H', 'P', 'P', 'P'], 'Add schema']
+    ];
+    const pillCls = { P: 'ok', H: 'part', M: 'miss' };
+    const elements = els.map(function (e) {
+      return {
+        name: e[0], tip: e[1], fix: !!e[3], fixLabel: e[3],
+        cells: e[2].map(function (v, i) {
+          return { cls: pillCls[v], label: word[v], tip: sites[i] + ': ' + word[v] };
+        })
+      };
+    });
+
+    const code = {
+      CollectionPage: '{\n  "@context": "https://schema.org",\n  "@type": "CollectionPage",\n  "name": "French Door Refrigerators",\n  "url": "https://www.ajmadison.com/refrigerators/french-door",\n  "description": "Shop French door refrigerators from top brands.",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "AJ Madison",\n    "url": "https://www.ajmadison.com"\n  }\n}',
+      ItemList: '{\n  "@context": "https://schema.org",\n  "@type": "ItemList",\n  "name": "French Door Refrigerators",\n  "numberOfItems": 24,\n  "itemListElement": [\n    {\n      "@type": "ListItem",\n      "position": 1,\n      "url": "https://www.ajmadison.com/[PRODUCT URL]"\n    },\n    {\n      "@type": "ListItem",\n      "position": 2,\n      "url": "https://www.ajmadison.com/[PRODUCT URL]"\n    }\n  ]\n}',
+      FAQPage: '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [\n    {\n      "@type": "Question",\n      "name": "[QUESTION]",\n      "acceptedAnswer": {\n        "@type": "Answer",\n        "text": "[ANSWER]"\n      }\n    }\n  ]\n}',
+      BreadcrumbList: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Refrigerators", "item": "https://www.ajmadison.com/refrigerators" },\n    { "@type": "ListItem", "position": 2, "name": "French Door Refrigerators" }\n  ]\n}'
+    };
+    const schemaDefs = [
+      ['CollectionPage', 'Defines the page as a category page', 'High', 'Missing'],
+      ['ItemList', 'Helps Google understand grouped products and their order', 'High', 'Missing'],
+      ['FAQPage', 'Expands results and answers buying questions', 'High', 'Missing'],
+      ['BreadcrumbList', 'Shows where the page sits in your site', 'High', 'Present']
+    ];
+    const schemas = schemaDefs.map(function (s) {
+      const on = schemaSel === s[0];
+      return {
+        name: s[0], purpose: s[1], priority: s[2], status: s[3],
+        statusCls: s[3] === 'Missing' ? 'miss' : 'ok',
+        pressed: on ? 'true' : 'false',
+        rowStyle: on ? 'background: color-mix(in srgb, var(--p) 5%, #ffffff); box-shadow: inset 2px 0 0 var(--p);' : 'background: #ffffff;',
+        pick: function () { self.setState({ schema: s[0] }); }
+      };
+    });
+
+    const checks = [
+      ['Indexable', true, 'Yes', ''],
+      ['Canonical tag', true, 'Self referencing', ''],
+      ['H1 tag', true, 'French Door Refrigerators', ''],
+      ['Title tag', false, '71 characters', 'Shorten to under 60 characters to avoid truncation'],
+      ['Meta description', false, 'Missing', 'Add a 140 to 160 character description'],
+      ['Largest Contentful Paint', false, '3.4s', 'Hero image is slow to load. Target under 2.5s.']
+    ].map(function (c) {
+      return { label: c[0], pass: c[1], fail: !c[1], value: c[2], fixText: c[3],
+        iconStyle: c[1] ? 'background: color-mix(in srgb, var(--p) 12%, #ffffff); color: var(--p);' : 'background: #fdf0d5; color: #8a5a10;' };
+    });
+    const passed = checks.filter(function (c) { return c.pass; }).length;
+
+    const links = [
+      ['/refrigerators', 'French door refrigerators', '38,400'],
+      ['/blog/best-french-door-refrigerators', 'french door refrigerators', '6,120'],
+      ['/refrigerators/counter-depth', 'counter depth french door models', '3,120'],
+      ['/brands/samsung/refrigerators', 'Samsung french door refrigerators', '2,480']
+    ].map(function (l, i) {
+      const on = !!added[i];
+      return { from: l[0], anchor: l[1], visits: l[2], open: !on, added: on,
+        add: function () { const a = Object.assign({}, added); a[i] = true; self.setState({ added: a }); } };
+    });
+
+    return {
+      primary: P,
+      tree: tree,
+      gapsCls: showGaps ? 'on' : '', gapsChecked: showGaps ? 'true' : 'false',
+      toggleGaps: function () { self.setState({ showGaps: !showGaps }); },
+      elements: elements, schemas: schemas,
+      code: code[schemaSel], codeTitle: schemaSel + ' markup',
+      copyLabel: copied ? 'Copied' : 'Copy',
+      copy: function () {
+        try { if (navigator.clipboard) navigator.clipboard.writeText('<script type="application/ld+json">\n' + code[schemaSel] + '\n</' + 'script>'); } catch (e) {}
+        self.setState({ copied: schemaSel });
+      },
+      checks: checks, checksPassed: passed + ' of ' + checks.length + ' passing',
+      links: links
+    };
+
+  }
+}
+</script>
+</body>
+</html>

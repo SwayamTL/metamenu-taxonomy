@@ -1,0 +1,62 @@
+import { Link } from 'react-router';
+import {
+  Button,
+  CellStack,
+  ElementStatusPill,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@metamenu/ui';
+import { auditSites, type ContentElement } from '../mocks/audit';
+import { routes } from '../mocks/project';
+
+/** Content elements on your page vs each competitor's matched page. */
+export function ContentElementsTable({ elements }: { elements: ContentElement[] }) {
+  return (
+    <Table minWidth={1040}>
+      <colgroup>
+        <col className="w-[30%]" />
+        <col />
+        <col />
+        <col />
+        <col />
+        <col className="w-[160px]" />
+      </colgroup>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Element</TableHeaderCell>
+          {auditSites.map((site) => (
+            <TableHeaderCell key={site}>{site}</TableHeaderCell>
+          ))}
+          <TableHeaderCell align="right" srOnly>
+            Action
+          </TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {elements.map((e) => (
+          <TableRow key={e.name}>
+            <TableCell>
+              <CellStack primary={e.name} secondary={e.description} />
+            </TableCell>
+            {e.statuses.map((status, i) => (
+              <TableCell key={auditSites[i]}>
+                <ElementStatusPill status={status} title={`${auditSites[i]}: ${status}`} />
+              </TableCell>
+            ))}
+            <TableCell align="right">
+              {e.fixLabel && (
+                <Button asChild size="sm">
+                  <Link to={routes.plan}>{e.fixLabel}</Link>
+                </Button>
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

@@ -1,0 +1,12 @@
+/*
+ * Entry stylesheet for @metamenu/ui.
+ * Apps import this once: `@import '@metamenu/ui/styles.css';`
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/400.css';
+@import 'tailwindcss';
+@import './tokens.css';
+@import './base.css';
+
+/* Generate utilities used by the design-system components themselves. */
+@source '../';
