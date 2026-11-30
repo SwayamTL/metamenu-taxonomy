@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Action plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#161a22;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+a{color:#161a22;text-decoration:none}a:hover{color:#4d5563}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px solid #e1e5eb;background:#ffffff;font-size:14px;color:#232833;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);box-sizing:border-box;white-space:nowrap}
+.ghost:hover{background:#f8f9fb;color:#161a22}
+.ghost.sm{height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--p);background:var(--p);color:#ffffff;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.12),0 4px 12px -4px rgba(16,24,40,.2);box-sizing:border-box;white-space:nowrap}
+.primary:hover{background:color-mix(in srgb,var(--p) 84%,#0b1020);color:#ffffff}
+.primary.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}
+.card{box-sizing:border-box;background:#ffffff;border:1px solid #e6e9ee;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.well{box-sizing:border-box;background:#f4f5f8;border:1px solid #e9ecf1;border-radius:18px}
+.tile{box-sizing:border-box;background:#ffffff;border:1px solid #e6e9ee;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08)}
+.seg:focus-visible,.iconbtn:focus-visible,.ghost:focus-visible,.primary:focus-visible,.nav:focus-visible,.status:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.seg{all:unset;cursor:pointer;height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:#5f6878;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg:hover{color:#161a22}
+.seg.on{background:#ffffff;color:#161a22;box-shadow:0 1px 2px rgba(16,24,40,.06),0 0 0 1px #e1e5eb}
+.segs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:#f5f6f8}
+.status{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.status:hover{box-shadow:0 0 0 1px rgba(16,24,40,.18)}
+.status.todo{background:#eceef2;color:#353c48}
+.status.prog{background:#e6ecff;color:#2238a8}
+.status.done{background:#e3f3e9;color:#1c5b3a}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;box-sizing:border-box;line-height:1}
+.pill.new{background:#e6ecff;color:#2238a8}
+.pill.struct{background:#fdf0d5;color:#7a4f0c}
+.pill.fix{background:#eceef2;color:#353c48}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.tbl th{padding:14px;font-weight:600;font-size:12.5px;color:#232833;text-align:left;background:#ffffff;border-bottom:1.5px solid #d3d8e0;white-space:nowrap}
+.tbl td{padding:16px 14px;border-top:1px solid #e9ecf1;vertical-align:middle}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl th:first-child,.tbl td:first-child{padding-left:24px}
+.tbl th:last-child,.tbl td:last-child{padding-right:24px}
+.tbl tbody tr:hover td{background:#f8f9fb}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.trunc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sub{display:block;font-size:12px;color:#5f6878;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.5;color:#232833}
+.tt{position:relative;display:inline-flex;align-items:center}
+.tt button{all:unset;cursor:help;display:inline-flex;color:#7d8696;border-radius:50%}
+.tt button:hover,.tt button:focus-visible{color:#161a22}
+.tb{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);opacity:0;pointer-events:none;transition:opacity .15s ease, transform .15s ease;background:#161a22;color:#f5f6f8;font-size:12px;font-weight:400;line-height:1.5;padding:8px 10px;border-radius:8px;width:max-content;max-width:240px;z-index:30;box-shadow:0 8px 24px -8px rgba(16,24,40,.35);text-align:left;white-space:normal}
+.tt.r .tb{left:auto;right:-6px;transform:translate(0,4px)}
+.tt:hover .tb,.tt:focus-within .tb{opacity:1;transform:translate(-50%,0)}
+.tt.r:hover .tb,.tt.r:focus-within .tb{transform:translate(0,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.iconbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;color:#5f6878}
+.iconbtn:hover{background:#f5f6f8;color:#161a22}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:#444b58;border:1px solid transparent;box-sizing:border-box}
+.nav:hover{background:#eceef2;color:#161a22}
+.nav.on{background:#ffffff;color:#161a22;border-color:#e1e5eb;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.nav .count{margin-left:auto;min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:6px;background:#e1e5eb;color:#232833;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+th{font-weight:600}
+</style>
+</helmet>
+
+<div style="--p: {{primary}}; min-height: 100vh; box-sizing: border-box; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+  <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
+    <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
+        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+      </div>
+      <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
+    </div>
+    <nav aria-label="Analysis" style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #5f6878; padding: 0 12px 8px">Analysis</span>
+      <a class="nav" href="Overview.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>Overview</a>
+      <a class="nav" href="CategoryV2.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12h-8"></path><path d="M21 6H8"></path><path d="M21 18h-8"></path><path d="M3 6v4c0 1.1.9 2 2 2h3"></path><path d="M3 10v6c0 1.1.9 2 2 2h3"></path></svg>Categories</a>
+      <a class="nav" href="Compare.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Competitors</a>
+      <a class="nav on" href="PlanV2.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Action plan<span class="count num">{{total}}</span></a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; background: #ffffff; border: 1px solid #e4e7ec; border-radius: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.03),0 12px 40px -20px rgba(16,24,40,.10); padding: 32px 36px 40px; display: flex; flex-direction: column; gap: 28px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; color: #5f6878">AJ Madison</span>
+        <h1 style="margin: 0; font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Action plan</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <button class="ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path></svg>
+          Copy as brief
+        </button>
+        <button class="primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>
+          Export CSV
+        </button>
+      </div>
+    </header>
+
+    <section aria-label="Plan summary" class="well" style="padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <div class="tile" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <span style="font-size: 13px; color: #353c48; white-space: nowrap">{{t.label}}</span>
+          <span class="num" style="font-size: 34px; line-height: 1; font-weight: 500; letter-spacing: -0.03em">{{t.value}}</span>
+        </div>
+      </sc-for>
+      <div class="tile" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; grid-column: 1 / -1">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+          <span style="font-size: 13px; font-weight: 600; color: #232833">Progress</span>
+          <span style="display: flex; flex-wrap: wrap; gap: 8px">
+            <span class="status done" style="cursor: default">Done <span class="num">{{prog.done}}</span></span>
+            <span class="status prog" style="cursor: default">In progress <span class="num">{{prog.prog}}</span></span>
+            <span class="status todo" style="cursor: default">To do <span class="num">{{prog.todo}}</span></span>
+          </span>
+        </div>
+        <div style="display: flex; gap: 3px; height: 10px">
+          <span style="border-radius: 3px; background: #3a9a6a; {{prog.doneW}}"></span>
+          <span style="border-radius: 3px; background: #9aaef5; {{prog.progW}}"></span>
+          <span style="border-radius: 3px; background: #d5dae2; {{prog.todoW}}"></span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Actions" class="card" style="overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px">
+        <div style="display: flex; align-items: baseline; gap: 10px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Actions</h2>
+          <span class="num" style="font-size: 14px; color: #5f6878">{{shown}}</span>
+        </div>
+        <div class="segs" role="group" aria-label="Filter by action type">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+            <button class="seg {{f.cls}}" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="tbl" style="min-width: 1050px">
+          
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Action</th>
+              <th>Recommendation</th>
+              <th class="r"><span style="display: inline-flex; align-items: center; gap: 6px">Opportunity
+                <span class="tt r"><button aria-label="Top line: your traffic today minus the top competitor's. Bottom line: monthly search volume. Volume is demand, not traffic."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Top line: your traffic today minus the top competitor's. Bottom line: monthly search volume. Volume is demand, not traffic.</span></span></span></th>
+              <th>Status</th>
+              <th><span class="sr">Next step</span></th>
+              <th><span class="sr">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+              <tr>
+                <td>
+                  <span class="sub" style="margin-bottom: 4px">{{r.parent}}</span>
+                  <a href="{{r.href}}" class="trunc" title="{{r.name}}" style="color: #161a22; font-weight: 500">{{r.name}}</a>
+                </td>
+                <td>
+                  <span class="pill {{r.type}}">{{r.typeLabel}}</span>
+                  <span class="sub" style="margin-top: 6px" title="{{r.evidence}}">{{r.evidence}}</span>
+                </td>
+                <td><span class="clamp2" title="{{r.rec}}">{{r.rec}}</span></td>
+                <td class="r">
+                  <span class="trunc" style="{{r.gapStyle}}">{{r.gap}}</span>
+                  <span class="sub" style="margin-top: 4px">{{r.vol}}</span>
+                </td>
+                <td>
+                  <button class="status {{r.status}}" onClick="{{r.cycle}}" aria-label="{{r.statusAria}}">{{r.statusLabel}}</button>
+                  <span class="sub" style="margin-top: 6px">{{r.owner}}</span>
+                </td>
+                <td>
+                  <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}">
+                    <a class="primary sm" href="SubcategoryV2.dc.html">{{r.nextLabel}}</a>
+                  </sc-if>
+                  <sc-if value="{{r.notNew}}" hint-placeholder-val="{{ false }}">
+                    <a class="ghost sm" href="{{r.href}}">Open</a>
+                  </sc-if>
+                </td>
+                <td class="r">
+                  <button class="iconbtn" aria-label="{{r.removeLabel}}" onClick="{{r.remove}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                </td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Traffic and search volume: DataForSEO, Nov 2026</footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":1380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const self = this;
+    const st = this.state || {};
+    const filter = st.filter || 'all';
+    const statusOver = st.status || {};
+    const removed = st.removed || {};
+
+    const typeLabel = { new: 'New page', struct: 'Structure', fix: 'Page fix' };
+    const statusLabel = { todo: 'To do', prog: 'In progress', done: 'Done' };
+    const nextStatus = { todo: 'prog', prog: 'done', done: 'todo' };
+    const raw = [
+      { id: 'a1', name: 'French door refrigerators', parent: 'Refrigerators', type: 'struct', rec: 'Move directly under Refrigerators and redirect the old URL.', evidence: 'Crawl, 12 Nov', vol: '184.6K', gap: -16520, owner: 'SEO team', status: 'prog', href: 'SubcategoryV2.dc.html' },
+      { id: 'a2', name: '36 inch French door refrigerators', parent: 'French door', type: 'new', rec: 'Create a subcategory page for the 36 inch size.', evidence: '3 competitors', vol: '12.1K', gap: null, owner: 'Metamenu', status: 'todo', href: 'SubcategoryV2.dc.html' },
+      { id: 'a3', name: '4 door French door refrigerators', parent: 'French door', type: 'new', rec: 'Create a subcategory page for 4 door models.', evidence: '1 competitor', vol: '8.1K', gap: null, owner: 'Metamenu', status: 'todo', href: 'SubcategoryV2.dc.html' },
+      { id: 'a4', name: 'French door refrigerators with ice maker', parent: 'French door', type: 'new', rec: 'Create a subcategory page for ice maker models.', evidence: '2 competitors', vol: '6.6K', gap: null, owner: 'Metamenu', status: 'todo', href: 'SubcategoryV2.dc.html' },
+      { id: 'a5', name: 'Garage refrigerators', parent: 'Refrigerators', type: 'new', rec: 'Create a category page. Home Depot ranks with 9 pages.', evidence: 'Content gap', vol: '27.4K', gap: -3940, owner: 'Metamenu', status: 'prog', href: 'CategoryV2.dc.html' },
+      { id: 'a6', name: 'Counter depth refrigerators', parent: 'Refrigerators', type: 'fix', rec: 'Merge the two counter depth URLs into one page.', evidence: '2 URLs', vol: '121.4K', gap: -8830, owner: 'SEO team', status: 'todo', href: 'CategoryV2.dc.html' },
+      { id: 'a7', name: 'Top freezer refrigerators', parent: 'Refrigerators', type: 'fix', rec: 'Add intro copy, FAQs and the main keyword to the title.', evidence: 'Not in top 50', vol: '58.9K', gap: -7720, owner: 'Metamenu', status: 'done', href: 'CategoryV2.dc.html' },
+      { id: 'a8', name: 'Refrigeration', parent: 'Appliances', type: 'struct', rec: 'Remove this level and move its 6 categories up to Appliances.', evidence: '6 categories', vol: null, gap: null, owner: 'Merchandising', status: 'todo', href: 'CategoryV2.dc.html' }
+    ];
+    const fmt = function (n) { return Math.abs(n).toLocaleString('en-US'); };
+    const live = raw.filter(function (r) { return !removed[r.id]; }).map(function (r) {
+      return Object.assign({}, r, { status: statusOver[r.id] || r.status });
+    });
+    const counts = { new: 0, struct: 0, fix: 0, todo: 0, prog: 0, done: 0 };
+    live.forEach(function (r) { counts[r.type]++; counts[r.status]++; });
+
+    const visible = filter === 'all' ? live : live.filter(function (r) { return r.type === filter; });
+    const rows = visible.map(function (r) {
+      const isNew = r.type === 'new';
+      return {
+        name: r.name, parent: r.parent, href: r.href, type: r.type, typeLabel: typeLabel[r.type], rec: r.rec, evidence: r.evidence,
+        vol: r.vol === null ? 'No search data' : r.vol + ' vol.',
+        gap: r.gap === null ? (isNew ? 'No page yet' : '—') : '−' + fmt(r.gap) + ' gap',
+        gapStyle: r.gap === null ? 'color: #444b58;' : 'color: #161a22; font-weight: 500;',
+        owner: r.owner, status: r.status, statusLabel: statusLabel[r.status],
+        statusAria: 'Status: ' + statusLabel[r.status] + '. Select to change.',
+        cycle: function () { const o = Object.assign({}, statusOver); o[r.id] = nextStatus[r.status]; self.setState({ status: o }); },
+        isNew: isNew, notNew: !isNew,
+        nextLabel: 'Open',
+        removeLabel: 'Remove ' + r.name + ' from the plan',
+        remove: function () { const o = Object.assign({}, removed); o[r.id] = true; self.setState({ removed: o }); }
+      };
+    });
+
+    const filters = [
+      { key: 'all', label: 'All' }, { key: 'new', label: 'New pages' }, { key: 'struct', label: 'Structure' }, { key: 'fix', label: 'Page fixes' }
+    ].map(function (f) {
+      const on = filter === f.key;
+      return { label: f.label, cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ filter: f.key }); } };
+    });
+
+    const w = function (n) { return n ? ('flex: ' + n + ' 1 0;') : 'display: none;'; };
+    return {
+      primary: this.props.primary ?? '#2f4ad9',
+      tiles: [
+        { label: 'Actions', value: String(live.length) },
+        { label: 'New pages', value: String(counts.new) },
+        { label: 'Structure changes', value: String(counts.struct) },
+        { label: 'Page fixes', value: String(counts.fix) }
+      ],
+      prog: { done: String(counts.done), prog: String(counts.prog), todo: String(counts.todo), doneW: w(counts.done), progW: w(counts.prog), todoW: w(counts.todo) },
+      filters: filters, rows: rows, shown: String(rows.length),
+      total: String(live.length)
+    };
+  }
+}
+</script>
+</body>
+</html>

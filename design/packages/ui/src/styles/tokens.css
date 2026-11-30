@@ -1,0 +1,159 @@
+/*
+ * Metamenu design tokens — the single source of truth.
+ *
+ * Values were extracted from the "Metamenu Taxonomy: Target Demo" boards
+ * (design-reference/*.dc.html) and normalised where the boards drifted.
+ * Names are semantic so a dark theme can later redefine them in one place.
+ *
+ * `static` emits every token as a CSS variable even when no utility uses it, so
+ * inline styles, charts and consuming apps can rely on `var(--color-*)` at runtime.
+ */
+@theme static {
+  /* ---------- Colour: brand ---------- */
+  --color-brand: #2f4ad9;
+  --color-brand-hover: color-mix(in srgb, var(--color-brand) 84%, #0b1020);
+  --color-brand-soft: color-mix(in srgb, var(--color-brand) 8%, #ffffff);
+  --color-brand-soft-line: color-mix(in srgb, var(--color-brand) 24%, #ffffff);
+  --color-brand-wash: color-mix(in srgb, var(--color-brand) 5%, #ffffff);
+  --color-brand-faint: color-mix(in srgb, var(--color-brand) 3%, #ffffff);
+  --color-brand-ring: color-mix(in srgb, var(--color-brand) 12%, #ffffff);
+
+  /* ---------- Colour: ink (text, strongest → weakest) ---------- */
+  --color-ink: #161a22;
+  --color-ink-2: #232833;
+  --color-ink-3: #353c48;
+  --color-ink-4: #444b58;
+  --color-muted: #5f6878;
+  --color-subtle: #7d8696;
+  --color-faint: #bcc3ce;
+  --color-on-brand: #ffffff;
+  --color-on-ink: #f5f6f8;
+
+  /* ---------- Colour: lines ---------- */
+  --color-line-strong: #d3d8e0;
+  --color-line: #e1e5eb;
+  --color-line-soft: #e6e9ee;
+  --color-line-faint: #e9ecf1;
+  --color-underline: #ccd2db;
+
+  /* ---------- Colour: surfaces ---------- */
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8f9fb;
+  --color-canvas: #f5f6f8;
+  --color-well: #f4f5f8;
+  --color-sunken: #eceef2;
+  --color-track: #eceff4;
+  --color-toggle-off: #d5dae2;
+
+  /* ---------- Colour: status (soft bg / fg / line / wash / solid) ---------- */
+  --color-success: #e3f3e9;
+  --color-success-fg: #1c5b3a;
+  --color-success-line: #c4e4cf;
+  --color-success-wash: #f1faf4;
+  --color-success-wash-line: #d4ecdd;
+  --color-success-solid: #3a9a6a;
+
+  --color-warning: #fdf0d5;
+  --color-warning-fg: #7a4f0c;
+  --color-warning-icon: #8a5a10;
+  --color-warning-line: #f3e2bd;
+  --color-warning-wash: #fefaf1;
+  --color-warning-wash-line: #f3e6c9;
+
+  --color-danger: #fde8e6;
+  --color-danger-fg: #9a2f24;
+  --color-danger-solid: #b03a2e;
+
+  --color-info: #e6ecff;
+  --color-info-fg: #2238a8;
+  --color-info-wash: #f0f3ff;
+  --color-info-wash-line: #d6defc;
+  --color-info-solid: #9aaef5;
+
+  --color-neutral: #eceef2;
+  --color-neutral-fg: #353c48;
+  --color-neutral-wash: #f7f8fa;
+
+  /* ---------- Colour: data visualisation ---------- */
+  --color-chart-1: var(--color-brand);
+  --color-chart-2: #8d96a5;
+  --color-chart-3: #b7bfcc;
+  --color-chart-4: #a9b1be;
+  --color-chart-5: #5d6677;
+  --color-chart-6: #e0e4ea;
+  --color-chart-grid: #e9ecf1;
+  --color-chart-axis: #dde1e8;
+  --color-chart-bar: #c9cfd9;
+  --color-chart-bar-muted: #b4bccb;
+
+  /* ---------- Colour: avatars ---------- */
+  --color-avatar-1: #dde1e8;
+  --color-avatar-2: #ccd2db;
+  --color-avatar-3: #bcc3ce;
+
+  /* ---------- Typography ---------- */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.5;
+  --text-label: 12.5px;
+  --text-label--line-height: 1.4;
+  --text-small: 13px;
+  --text-small--line-height: 1.5;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-lead: 15px;
+  --text-lead--line-height: 1.4;
+  --text-title: 16px;
+  --text-title--line-height: 1.35;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.3;
+  --text-metric-sm: 24px;
+  --text-metric-sm--line-height: 1;
+  --text-metric: 30px;
+  --text-metric--line-height: 1;
+  --text-metric-lg: 34px;
+  --text-metric-lg--line-height: 1;
+  --text-metric-xl: 36px;
+  --text-metric-xl--line-height: 1;
+  --text-display-sm: 40px;
+  --text-display-sm--line-height: 1.05;
+  --text-display: 44px;
+  --text-display--line-height: 1.05;
+
+  --tracking-display: -0.025em;
+  --tracking-metric: -0.03em;
+  --tracking-heading: -0.01em;
+
+  /* ---------- Radius ---------- */
+  --radius-*: initial;
+  --radius-xs: 6px; /* chips inside controls */
+  --radius-sm: 8px; /* small controls, segments */
+  --radius-md: 10px; /* buttons, nav items */
+  --radius-lg: 12px; /* inputs, callouts */
+  --radius-xl: 14px; /* tiles */
+  --radius-2xl: 18px; /* cards, wells */
+  --radius-3xl: 20px; /* main panel */
+  --radius-full: 9999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-*: initial;
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-tile: 0 1px 2px rgb(16 24 40 / 0.03), 0 8px 24px -12px rgb(16 24 40 / 0.08);
+  --shadow-tile-active: 0 1px 2px rgb(16 24 40 / 0.05), 0 10px 28px -12px rgb(16 24 40 / 0.16);
+  --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.03), 0 12px 40px -20px rgb(16 24 40 / 0.1);
+  --shadow-button: 0 1px 2px rgb(16 24 40 / 0.12), 0 4px 12px -4px rgb(16 24 40 / 0.2);
+  --shadow-segment: 0 1px 2px rgb(16 24 40 / 0.06), 0 0 0 1px var(--color-line);
+  --shadow-pop: 0 12px 32px -12px rgb(16 24 40 / 0.22);
+  --shadow-tooltip: 0 8px 24px -8px rgb(16 24 40 / 0.35);
+  --shadow-thumb: 0 1px 2px rgb(16 24 40 / 0.2);
+
+  /* ---------- Layout ---------- */
+  --container-sidebar: 256px;
+
+  /* ---------- Motion ---------- */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease;
+}

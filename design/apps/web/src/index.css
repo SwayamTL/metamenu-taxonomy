@@ -1,0 +1,4 @@
+@import '@metamenu/ui/styles.css';
+
+/* Also generate utilities used by the app's own pages. */
+@source './';

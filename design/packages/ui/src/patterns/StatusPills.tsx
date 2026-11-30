@@ -1,0 +1,84 @@
+import { Pill, type PillProps, type Tone } from '../primitives/Pill';
+
+type PillPassthrough = Omit<PillProps, 'tone' | 'children'>;
+
+/* Each domain vocabulary maps to a tone and default label in one place. */
+
+export type RankingStatus = 'performing' | 'potential' | 'not-ranking' | 'gap';
+
+export const rankingStatusMeta: Record<RankingStatus, { tone: Tone; label: string; surface: 'success' | 'warning' | 'neutral' | 'info' }> = {
+  performing: { tone: 'success', label: 'Performing well', surface: 'success' },
+  potential: { tone: 'warning', label: 'Ranking potential', surface: 'warning' },
+  'not-ranking': { tone: 'neutral', label: 'Not ranking', surface: 'neutral' },
+  gap: { tone: 'info', label: 'Content gap', surface: 'info' },
+};
+
+/** Subcategory ranking bucket. */
+export function RankingStatusPill({ status, ...props }: { status: RankingStatus } & PillPassthrough) {
+  const meta = rankingStatusMeta[status];
+  return (
+    <Pill tone={meta.tone} {...props}>
+      {meta.label}
+    </Pill>
+  );
+}
+
+export type ElementStatus = 'present' | 'partial' | 'missing';
+
+const elementMeta: Record<ElementStatus, { tone: Tone; label: string }> = {
+  present: { tone: 'success', label: 'Present' },
+  partial: { tone: 'warning', label: 'Partial' },
+  missing: { tone: 'danger', label: 'Missing' },
+};
+
+/** Whether a page has a content element or schema type. */
+export function ElementStatusPill({ status, ...props }: { status: ElementStatus } & PillPassthrough) {
+  const meta = elementMeta[status];
+  return (
+    <Pill tone={meta.tone} {...props}>
+      {meta.label}
+    </Pill>
+  );
+}
+
+export type MatchState = 'yours' | 'auto' | 'review' | 'confirmed' | 'changed' | 'rejected';
+
+/** Competitor page match state. `confidence` is shown for automatic matches. */
+export function MatchPill({
+  state,
+  confidence,
+  ...props
+}: { state: MatchState; confidence?: number } & PillPassthrough) {
+  const map: Record<MatchState, [Tone, string]> = {
+    yours: ['neutral', 'Your page'],
+    auto: ['success', `${confidence ?? 0}% match`],
+    review: ['warning', `${confidence ?? 0}% match`],
+    confirmed: ['success', 'Confirmed'],
+    changed: ['info', 'Changed by you'],
+    rejected: ['neutral', 'Not a match'],
+  };
+  const [tone, label] = map[state];
+  return (
+    <Pill tone={tone} {...props}>
+      {label}
+    </Pill>
+  );
+}
+
+export type ActionType = 'new-page' | 'structure' | 'page-fix';
+
+export const actionTypeMeta: Record<ActionType, { tone: Tone; label: string }> = {
+  'new-page': { tone: 'info', label: 'New page' },
+  structure: { tone: 'warning', label: 'Structure' },
+  'page-fix': { tone: 'neutral', label: 'Page fix' },
+};
+
+/** Kind of action in the action plan. */
+export function ActionTypePill({ type, ...props }: { type: ActionType } & PillPassthrough) {
+  const meta = actionTypeMeta[type];
+  return (
+    <Pill tone={meta.tone} {...props}>
+      {meta.label}
+    </Pill>
+  );
+}
