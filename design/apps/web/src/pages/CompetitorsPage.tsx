@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, ListChecks } from 'lucide-react';
+import { Download, Settings2 } from 'lucide-react';
 import {
   Button,
   Card,
@@ -121,7 +121,7 @@ export function CompetitorsPage() {
               />
               <Tooltip content="Page type rules" align="end">
                 <IconButton variant="outline" aria-label="Page type rules">
-                  <ListChecks size={16} aria-hidden />
+                  <Settings2 size={16} aria-hidden />
                 </IconButton>
               </Tooltip>
             </>

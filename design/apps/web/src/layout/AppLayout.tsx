@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { ClipboardCheck, LayoutDashboard, ListTree, Palette, Users } from 'lucide-react';
+import { ClipboardCheck, LayoutDashboard, ListTree, Users } from 'lucide-react';
 import {
   AppShell,
   NavItem,
@@ -12,6 +12,7 @@ import {
   type TreeNavNode,
 } from '@metamenu/ui';
 import { categoryTree, project, routes } from '../mocks/project';
+import logoUrl from '../assets/metamenu-logo.svg';
 
 const iconProps = { size: 18, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
@@ -38,8 +39,8 @@ export function AppLayout() {
   const sidebar = (
     <>
       <SidebarBrand>
-        <Link to={routes.overview} className="text-heading font-semibold tracking-heading">
-          Metamenu
+        <Link to={routes.overview}>
+          <img src={logoUrl} alt="Metamenu" width={139} height={24} className="block h-6 w-auto" />
         </Link>
       </SidebarBrand>
       <ProjectSwitcher name={project.name} domain={project.domain} initials={project.initials} />
@@ -82,11 +83,6 @@ export function AppLayout() {
         </NavItem>
         <NavItem asChild icon={<ClipboardCheck {...iconProps} />} count={project.planCount}>
           <NavLink to={routes.plan}>Action plan</NavLink>
-        </NavItem>
-      </NavSection>
-      <NavSection label="Library">
-        <NavItem asChild icon={<Palette {...iconProps} />}>
-          <NavLink to={routes.designSystem}>Design system</NavLink>
         </NavItem>
       </NavSection>
     </>

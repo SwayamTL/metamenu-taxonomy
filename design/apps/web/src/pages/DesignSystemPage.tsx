@@ -6,7 +6,7 @@ import {
   LayoutDashboard,
   ListTree,
   Search,
-  TrendingUp,
+  TrendingDown,
   Users,
   X,
 } from 'lucide-react';
@@ -481,7 +481,7 @@ export function DesignSystemPage() {
             <Callout
               tone="warning"
               className="w-full"
-              icon={<TrendingUp size={16} className="text-warning-icon" aria-hidden />}
+              icon={<TrendingDown size={16} className="text-warning-icon" aria-hidden />}
               addon={<Button variant="text">View referring domains</Button>}
             >
               Referring domains fell from 29K to 15.7K since July 2025.

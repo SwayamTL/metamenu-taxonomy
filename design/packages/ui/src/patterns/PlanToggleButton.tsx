@@ -1,4 +1,4 @@
-import { Check, ClipboardPlus } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 import { Button, type ButtonProps } from '../primitives/Button';
 
 export interface PlanToggleButtonProps
@@ -9,7 +9,7 @@ export interface PlanToggleButtonProps
   addedLabel?: string;
   /** Name of the item, for an unambiguous accessible label in tables. */
   itemName?: string;
-  /** Show the clipboard / check icon (header button). */
+  /** Show the clipboard icon (header button). */
   withIcon?: boolean;
 }
 
@@ -33,8 +33,7 @@ export function PlanToggleButton({
       aria-label={itemName ? `${itemName}: ${added ? 'in the action plan' : 'add to the action plan'}` : undefined}
       {...props}
     >
-      {withIcon &&
-        (added ? <Check size={16} aria-hidden /> : <ClipboardPlus size={16} aria-hidden />)}
+      {withIcon && <ClipboardCheck size={16} aria-hidden />}
       {label}
     </Button>
   );

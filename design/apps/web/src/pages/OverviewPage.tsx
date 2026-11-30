@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, TrendingUp } from 'lucide-react';
+import { Download, TrendingDown } from 'lucide-react';
 import {
   Button,
   Callout,
@@ -8,7 +8,6 @@ import {
   LineChart,
   PageHeader,
   SegmentedControl,
-  SourceFooter,
   SplitBar,
   StatTile,
   Well,
@@ -67,7 +66,7 @@ export function OverviewPage() {
           <Callout
             key={c.text}
             tone="warning"
-            icon={<TrendingUp size={16} className="text-warning-icon" aria-hidden />}
+            icon={<TrendingDown size={16} className="text-warning-icon" aria-hidden />}
             addon={
               <Button asChild variant="text">
                 <a href="#">{c.action}</a>
@@ -113,7 +112,6 @@ export function OverviewPage() {
         />
       </Card>
 
-      <SourceFooter>Source: {project.source}</SourceFooter>
     </>
   );
 }

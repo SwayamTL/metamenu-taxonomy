@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '../lib/cn';
 
 export interface ListRowProps {
@@ -87,7 +87,10 @@ export function CheckIcon({ passed, label }: CheckIconProps) {
       {passed ? (
         <Check size={12} strokeWidth={2.5} aria-hidden />
       ) : (
-        <X size={12} strokeWidth={2.5} aria-hidden />
+        <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden>
+          <path d="M12 7v6" />
+          <path d="M12 17h.01" />
+        </svg>
       )}
     </span>
   );
