@@ -2,7 +2,7 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 import { toast } from '../lib/toast';
 import { http, unwrap } from './client';
 import { keys, projectQueries } from './queries';
-import type { Recommendation } from './types';
+import type { PlanItem, Recommendation } from './types';
 
 interface PlanToggle {
   rec: Recommendation;
@@ -81,4 +81,128 @@ export function usePlanToggle(projectId: number) {
     },
     isPending: (rec: Recommendation) => pendingIds.includes(rec.id),
   };
+}
+
+// ------------------------------------------------------------------ plan items
+
+type PlanItemPatch = Partial<Pick<PlanItem, 'status' | 'owner'>>;
+
+const replaceItem = (items: PlanItem[] | undefined, item: PlanItem) =>
+  items?.map((i) => (i.id === item.id ? item : i));
+
+/**
+ * Change a plan item's status or owner. The row changes at once; if the server says no, only that
+ * row goes back and a toast says why. Afterwards only the plan items refetch.
+ */
+export function useUpdatePlanItem(projectId: number) {
+  const queryClient = useQueryClient();
+  const key = keys.planItems(projectId);
+  return useMutation({
+    mutationFn: ({ item, patch }: { item: PlanItem; patch: PlanItemPatch }) =>
+      unwrap(
+        http.PATCH('/plan-items/{item_id}', {
+          params: { path: { item_id: item.id } },
+          body: patch,
+        }),
+      ),
+    onMutate: async ({ item, patch }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<PlanItem[]>(key, (items) =>
+        replaceItem(items, { ...item, ...patch }),
+      );
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData<PlanItem[]>(key, (items) => replaceItem(items, saved));
+    },
+    onError: (error, { item }) => {
+      queryClient.setQueryData<PlanItem[]>(key, (items) => replaceItem(items, item));
+      toast({
+        tone: 'error',
+        title: "Couldn't save the change",
+        description: `${item.recommendation}: ${error.message}`,
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Remove a plan item. The row goes at once and a toast offers Undo, which adds it back with the same
+ * text, status and owner. Removing changes `in_plan`, so recommendations refetch too.
+ */
+export function useRemovePlanItem(projectId: number) {
+  const queryClient = useQueryClient();
+  const key = keys.planItems(projectId);
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: keys.recommendations(projectId) }),
+    ]);
+
+  const restore = useMutation({
+    mutationFn: async (item: PlanItem) => {
+      const created = await unwrap(
+        http.POST('/projects/{project_id}/plan-items', {
+          params: { path: { project_id: projectId } },
+          body: item.recommendation_id
+            ? {
+                recommendation_id: item.recommendation_id,
+                recommendation: item.recommendation,
+                evidence: item.evidence,
+                owner: item.owner,
+              }
+            : {
+                action_type: item.action_type,
+                subcategory_id: item.subcategory_id,
+                proposed_name: item.proposed_name,
+                page_id: item.page_id,
+                recommendation: item.recommendation,
+                evidence: item.evidence,
+                owner: item.owner,
+              },
+        }),
+      );
+      // A new item starts as "To do"; put the status back.
+      if (item.status === created.status) return created;
+      return unwrap(
+        http.PATCH('/plan-items/{item_id}', {
+          params: { path: { item_id: created.id } },
+          body: { status: item.status },
+        }),
+      );
+    },
+    onError: (error, item) =>
+      toast({
+        tone: 'error',
+        title: "Couldn't put it back",
+        description: `${item.recommendation}: ${error.message}`,
+      }),
+    onSettled: refresh,
+  });
+
+  return useMutation({
+    mutationFn: (item: PlanItem) =>
+      unwrap(http.DELETE('/plan-items/{item_id}', { params: { path: { item_id: item.id } } })),
+    onMutate: async (item) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<PlanItem[]>(key, (items) => items?.filter((i) => i.id !== item.id));
+    },
+    onSuccess: (_, item) =>
+      toast({
+        title: 'Removed from the action plan',
+        description: item.recommendation,
+        action: { label: 'Undo', onClick: () => restore.mutate(item) },
+      }),
+    onError: (error, item) => {
+      queryClient.setQueryData<PlanItem[]>(key, (items) =>
+        items && !items.some((i) => i.id === item.id) ? [...items, item] : items,
+      );
+      toast({
+        tone: 'error',
+        title: "Couldn't remove it",
+        description: `${item.recommendation}: ${error.message}`,
+      });
+    },
+    onSettled: refresh,
+  });
 }

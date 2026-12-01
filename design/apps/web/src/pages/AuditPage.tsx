@@ -5,6 +5,7 @@ import {
   Breadcrumb,
   BreadcrumbItem,
   Button,
+  Callout,
   Card,
   CardHeader,
   CheckIcon,
@@ -66,6 +67,11 @@ export function AuditPage() {
           </>
         }
       />
+
+      <Callout tone="warning" title="Sample data">
+        The page audit crawl isn&apos;t loaded yet. This page shows what an audit of a{' '}
+        {project.name} category page will look like, with made-up figures.
+      </Callout>
 
       <Card>
         <CardHeader
@@ -163,7 +169,7 @@ export function AuditPage() {
         </Card>
       </section>
 
-      <SourceFooter>Source: {project.source}</SourceFooter>
+      <SourceFooter>Sample data until the page audit crawl is loaded.</SourceFooter>
     </>
   );
 }

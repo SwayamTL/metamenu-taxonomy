@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Copy, Download, X } from 'lucide-react';
 import {
   ActionTypePill,
@@ -7,6 +8,7 @@ import {
   Card,
   CardHeader,
   CellStack,
+  EmptyState,
   IconButton,
   PageHeader,
   ProgressBar,
@@ -21,45 +23,39 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextField,
   Tile,
   Truncate,
   Well,
   chartPalette,
+  formatCompact,
   formatNumber,
   type ActionType,
-  type WorkStatus,
 } from '@metamenu/ui';
-import { planActions } from '../mocks/plan';
-import { project } from '../mocks/project';
-import { useLinks } from '../app/project';
+import { useRemovePlanItem, useUpdatePlanItem } from '../api/mutations';
+import { projectQueries } from '../api/queries';
+import type { PlanItem, Project, SubcategoryNode } from '../api/types';
+import { useLinks, useProject, useProjectId } from '../app/project';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { QueryError } from '../components/QueryError';
+import { compareRow, projectSites } from '../domain/compare';
+import { actionTypeOf, apiStatus, workStatusOf } from '../domain/plan';
+import { enumParam, useUrlState } from '../lib/urlState';
 
 type Filter = 'all' | ActionType;
+const filterParam = enumParam<Filter>(['all', 'new-page', 'structure', 'page-fix']);
 
 export function ActionPlanPage() {
-  const links = useLinks();
-  const [filter, setFilter] = useState<Filter>('all');
-  const [statuses, setStatuses] = useState<Record<string, WorkStatus>>({});
-  const [removed, setRemoved] = useState<string[]>([]);
-
-  const live = useMemo(
-    () =>
-      planActions
-        .filter((a) => !removed.includes(a.id))
-        .map((a) => ({ ...a, status: statuses[a.id] ?? a.status })),
-    [removed, statuses],
-  );
-  const count = (pred: (a: (typeof live)[number]) => boolean) => live.filter(pred).length;
-  const visible = filter === 'all' ? live : live.filter((a) => a.type === filter);
-  const progress = {
-    done: count((a) => a.status === 'done'),
-    prog: count((a) => a.status === 'in-progress'),
-    todo: count((a) => a.status === 'todo'),
-  };
+  const projectId = useProjectId();
+  const project = useProject();
+  // The sidebar keeps the plan items in cache; the tree gives names and the live opportunity.
+  const items = useQuery(projectQueries.planItems(projectId));
+  const tree = useQuery(projectQueries.tree(projectId));
 
   return (
     <>
       <PageHeader
-        eyebrow={project.name}
+        eyebrow={project?.client.name}
         title="Action plan"
         actions={
           <>
@@ -74,16 +70,107 @@ export function ActionPlanPage() {
           </>
         }
       />
+      {items.error || tree.error ? (
+        <QueryError
+          title="Couldn't load the action plan"
+          error={(items.error ?? tree.error)!}
+          onRetry={() => {
+            void items.refetch();
+            void tree.refetch();
+          }}
+        />
+      ) : project && items.data && tree.data ? (
+        <PlanView project={project} items={items.data} tree={tree.data} />
+      ) : (
+        <PageSkeleton label="Loading the action plan" withHeader={false} />
+      )}
+    </>
+  );
+}
 
+interface PlanRow {
+  item: PlanItem;
+  type: ActionType;
+  name: string;
+  parent: string | undefined;
+  href: string;
+  /** How far the client is behind on this subcategory today, worked out from the latest data. */
+  opportunity: { label: string; strong: boolean; volume: number | null };
+}
+
+function PlanView({
+  project,
+  items,
+  tree,
+}: {
+  project: Project;
+  items: PlanItem[];
+  tree: SubcategoryNode[];
+}) {
+  const links = useLinks();
+  const [filter, setFilter] = useUrlState<Filter>('type', 'all', filterParam);
+  const update = useUpdatePlanItem(project.id);
+  const remove = useRemovePlanItem(project.id);
+
+  const rows = useMemo<PlanRow[]>(() => {
+    const sites = projectSites(project);
+    const byId = new Map(tree.map((n) => [n.id, n]));
+    return items.map((item) => {
+      const node = byId.get(item.subcategory_id);
+      const parent = node?.parent_id != null ? byId.get(node.parent_id) : undefined;
+      const traffic = sites.map(
+        (s) => node?.coverage.find((c) => c.site_id === s.site.id)?.traffic ?? 0,
+      );
+      const cmp = compareRow(traffic);
+      const label =
+        cmp.leader === null
+          ? 'No traffic yet'
+          : cmp.leader === 0
+            ? `${project.client.name} leads`
+            : `${formatNumber(cmp.gap ?? 0)} gap`;
+      return {
+        item,
+        type: actionTypeOf(item),
+        name: item.proposed_name ?? node?.display_name ?? `Subcategory ${item.subcategory_id}`,
+        parent: parent?.display_name,
+        href: node?.level === 0 ? links.category() : links.subcategory(item.subcategory_id),
+        opportunity: {
+          label,
+          strong: (cmp.gap ?? 0) > 0,
+          volume: node && node.keywords.keywords > 0 ? node.keywords.search_volume : null,
+        },
+      };
+    });
+  }, [items, tree, project, links]);
+
+  const count = (pred: (r: PlanRow) => boolean) => rows.filter(pred).length;
+  const visible = filter === 'all' ? rows : rows.filter((r) => r.type === filter);
+  const progress = {
+    done: count((r) => r.item.status === 'done'),
+    prog: count((r) => r.item.status === 'in_progress'),
+    todo: count((r) => r.item.status === 'todo'),
+  };
+
+  if (!rows.length) {
+    return (
+      <EmptyState title="Nothing in the action plan yet" aria-label="Empty action plan">
+        Add content gaps from Categories or from a Subcategory page, and they appear here with their
+        status and owner.
+      </EmptyState>
+    );
+  }
+
+  return (
+    <>
       <Well aria-label="Plan summary" columns={4}>
-        <StatTile size="lg" label="Actions" value={live.length} />
-        <StatTile size="lg" label="New pages" value={count((a) => a.type === 'new-page')} />
+        <StatTile size="lg" label="Actions" value={rows.length} />
+        <StatTile size="lg" label="New pages" value={count((r) => r.type === 'new-page')} />
         <StatTile
           size="lg"
           label="Structure changes"
-          value={count((a) => a.type === 'structure')}
+          value={count((r) => r.type === 'structure')}
         />
-        <StatTile size="lg" label="Page fixes" value={count((a) => a.type === 'page-fix')} />
+        <StatTile size="lg" label="Page fixes" value={count((r) => r.type === 'page-fix')} />
         <Tile className="col-span-full flex flex-col gap-3.5 px-5 py-[18px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-small font-semibold text-ink-2">Progress</span>
@@ -133,7 +220,7 @@ export function ActionPlanPage() {
             <col className="w-[15%]" />
             <col />
             <col className="w-[13%]" />
-            <col className="w-[13%]" />
+            <col className="w-[15%]" />
             <col className="w-[84px]" />
             <col className="w-[64px]" />
           </colgroup>
@@ -144,7 +231,7 @@ export function ActionPlanPage() {
               <TableHeaderCell>Recommendation</TableHeaderCell>
               <TableHeaderCell
                 align="right"
-                info="Top line: your traffic today minus the top competitor's. Bottom line: monthly search volume. Volume is demand, not traffic."
+                info={`Top line: the leading site's traffic minus ${project.client.name}'s today. Bottom line: monthly search volume. Volume is demand, not traffic. Worked out from the latest data, never stored.`}
               >
                 Opportunity
               </TableHeaderCell>
@@ -154,80 +241,135 @@ export function ActionPlanPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {visible.map((a) => {
-              const href = a.target === 'subcategory' ? links.subcategory() : links.category();
-              return (
-                <TableRow key={a.id}>
-                  <TableCell>
-                    <CellStack
-                      overline={a.parent}
-                      primary={
-                        <Link
-                          to={href}
-                          className="block truncate font-medium text-ink"
-                          title={a.name}
-                        >
-                          {a.name}
-                        </Link>
-                      }
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <ActionTypePill type={a.type} />
-                    <SubText className="mt-1.5">{a.evidence}</SubText>
-                  </TableCell>
-                  <TableCell>
-                    <Truncate lines={2} className="text-small text-ink-2">
-                      {a.recommendation}
-                    </Truncate>
-                  </TableCell>
-                  <TableCell align="right">
-                    <CellStack
-                      primary={
-                        a.gap === null
-                          ? a.type === 'new-page'
-                            ? 'No page yet'
-                            : '—'
-                          : `${formatNumber(a.gap)} gap`
-                      }
-                      primaryClassName={a.gap === null ? 'text-ink-4' : 'font-medium text-ink'}
-                      secondary={a.volume === null ? 'No search data' : `${a.volume} vol.`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <StatusChip
-                      status={a.status}
-                      onStatusChange={(next) => setStatuses((s) => ({ ...s, [a.id]: next }))}
-                    />
-                    <SubText className="mt-1.5">{a.owner}</SubText>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      asChild
-                      size="sm"
-                      variant={a.type === 'new-page' ? 'primary' : 'secondary'}
-                    >
-                      <Link to={href} aria-label={`Open ${a.name}`}>
-                        Open
+            {visible.map((r) => (
+              <TableRow key={r.item.id}>
+                <TableCell>
+                  <CellStack
+                    overline={r.parent}
+                    primary={
+                      <Link
+                        to={r.href}
+                        className="block truncate font-medium text-ink"
+                        title={r.name}
+                      >
+                        {r.name}
                       </Link>
-                    </Button>
-                  </TableCell>
-                  <TableCell align="right">
-                    <IconButton
-                      aria-label={`Remove ${a.name} from the plan`}
-                      onClick={() => setRemoved((r) => [...r, a.id])}
-                    >
-                      <X size={16} aria-hidden />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <ActionTypePill type={r.type} />
+                  {r.item.evidence && <SubText className="mt-1.5">{r.item.evidence}</SubText>}
+                </TableCell>
+                <TableCell>
+                  <Truncate lines={2} className="text-small text-ink-2">
+                    {r.item.recommendation}
+                  </Truncate>
+                </TableCell>
+                <TableCell align="right">
+                  <CellStack
+                    primary={r.opportunity.label}
+                    primaryClassName={r.opportunity.strong ? 'font-medium text-ink' : 'text-ink-4'}
+                    secondary={
+                      r.opportunity.volume === null
+                        ? 'No search data'
+                        : `${formatCompact(r.opportunity.volume)} vol.`
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <StatusChip
+                    status={workStatusOf(r.item)}
+                    onStatusChange={(next) =>
+                      update.mutate({ item: r.item, patch: { status: apiStatus(next) } })
+                    }
+                  />
+                  <OwnerField
+                    name={r.name}
+                    owner={r.item.owner}
+                    onSave={(owner) => update.mutate({ item: r.item, patch: { owner } })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant={r.type === 'new-page' ? 'primary' : 'secondary'}
+                  >
+                    <Link to={r.href} aria-label={`Open ${r.name}`}>
+                      Open
+                    </Link>
+                  </Button>
+                </TableCell>
+                <TableCell align="right">
+                  <IconButton
+                    aria-label={`Remove ${r.name} from the plan`}
+                    onClick={() => remove.mutate(r.item)}
+                  >
+                    <X size={16} aria-hidden />
+                  </IconButton>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </Card>
 
-      <SourceFooter>Traffic and search volume: {project.source}</SourceFooter>
+      <SourceFooter>
+        Opportunity is worked out from the latest traffic and search volume (DataForSEO), so it is
+        never out of date.
+      </SourceFooter>
     </>
+  );
+}
+
+/** Who owns an action. Click to edit; Enter or leaving the field saves, Escape cancels. */
+function OwnerField({
+  name,
+  owner,
+  onSave,
+}: {
+  name: string;
+  owner: string | null;
+  onSave: (owner: string | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  if (draft === null) {
+    return (
+      <button
+        type="button"
+        onClick={() => setDraft(owner ?? '')}
+        aria-label={owner ? `Owner of ${name}: ${owner}. Change` : `Add an owner for ${name}`}
+        className="mt-1.5 block max-w-full cursor-pointer truncate text-left text-caption text-muted hover:text-ink"
+      >
+        {owner ?? 'Add owner'}
+      </button>
+    );
+  }
+
+  const save = () => {
+    const next = draft.trim() || null;
+    setDraft(null);
+    if (next !== owner) onSave(next);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') save();
+    if (e.key === 'Escape') setDraft(null);
+  };
+
+  return (
+    <TextField
+      label={`Owner of ${name}`}
+      hideLabel
+      size="sm"
+      autoFocus
+      value={draft}
+      placeholder="Owner"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
+      onKeyDown={onKeyDown}
+      className="mt-1.5"
+    />
   );
 }

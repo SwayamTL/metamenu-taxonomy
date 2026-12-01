@@ -235,6 +235,18 @@ describe('Skeleton', () => {
 });
 
 describe('Toast', () => {
+  it('offers one follow-up action, e.g. Undo', async () => {
+    const onUndo = vi.fn();
+    render(
+      <ToastProvider>
+        <Toast title="Removed from the plan" action={{ label: 'Undo', onClick: onUndo }} />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).toHaveBeenCalledOnce();
+  });
+
   it('shows its title and description and closes from the dismiss button', async () => {
     const onOpenChange = vi.fn();
     render(

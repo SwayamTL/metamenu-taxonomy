@@ -7,6 +7,7 @@ export interface ToastMessage {
   title: string;
   description?: string;
   tone: ToastTone;
+  action?: { label: string; onClick: () => void };
 }
 
 /**
@@ -19,7 +20,12 @@ const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
 
-export function toast(message: { title: string; description?: string; tone?: ToastTone }) {
+export function toast(message: {
+  title: string;
+  description?: string;
+  tone?: ToastTone;
+  action?: ToastMessage['action'];
+}) {
   toasts = [...toasts, { tone: 'neutral', ...message, id: nextId++ }];
   emit();
 }

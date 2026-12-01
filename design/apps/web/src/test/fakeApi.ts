@@ -372,6 +372,30 @@ const competitors: SiteSummary[] = [
 ];
 
 let planItems: PlanItem[] = [];
+let nextPlanId = 1;
+
+/** A plan item as the API returns it; pass what the test cares about. */
+export const planItem = (over: Partial<PlanItem> & Pick<PlanItem, 'subcategory_id'>): PlanItem => ({
+  id: nextPlanId++,
+  project_id: 1,
+  action_type: 'new_page',
+  proposed_name: null,
+  page_id: null,
+  recommendation_id: null,
+  recommendation: 'Do something',
+  evidence: null,
+  status: 'todo',
+  owner: null,
+  source: 'human',
+  created_at: '2026-12-01T10:00:00Z',
+  updated_at: '2026-12-01T10:00:00Z',
+  ...over,
+});
+
+/** Start a test with these plan items on the server. */
+export function seedPlanItems(items: PlanItem[]) {
+  planItems = [...items];
+}
 
 /** "GET /projects/1/subcategories", in call order. */
 export const requests: string[] = [];
@@ -380,6 +404,7 @@ export const failing = new Set<string>();
 
 export function resetFakeApi() {
   planItems = [];
+  nextPlanId = 1;
   requests.length = 0;
   failing.clear();
 }
@@ -424,25 +449,28 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
   }
   if (path === '/projects/1/plan-items' && method === 'GET') return json(planItems);
   if (path === '/projects/1/plan-items' && method === 'POST') {
-    const body = (await request.json()) as { recommendation_id: number };
-    const item: PlanItem = {
-      id: planItems.length + 1,
-      project_id: 1,
-      action_type: 'new_page',
-      subcategory_id: 94,
-      proposed_name: null,
-      page_id: null,
-      recommendation_id: body.recommendation_id,
-      recommendation: gapRec.title,
-      evidence: gapRec.evidence,
-      status: 'todo',
-      owner: null,
-      source: 'ai',
-      created_at: '2026-12-01T10:00:00Z',
-      updated_at: '2026-12-01T10:00:00Z',
-    };
+    const body = (await request.json()) as Partial<PlanItem>;
+    // With recommendation_id, everything is copied from it (the one fake recommendation).
+    const item = body.recommendation_id
+      ? planItem({
+          subcategory_id: gapRec.subcategory.id,
+          recommendation_id: body.recommendation_id,
+          recommendation: body.recommendation ?? gapRec.title,
+          evidence: body.evidence ?? gapRec.evidence,
+          owner: body.owner ?? null,
+          source: 'ai',
+        })
+      : planItem({ ...body, subcategory_id: body.subcategory_id!, source: 'human' });
     planItems.push(item);
     return json(item, 201);
+  }
+  const patch = /^\/plan-items\/(\d+)$/.exec(path);
+  if (patch && method === 'PATCH') {
+    const changes = (await request.json()) as Partial<PlanItem>;
+    const item = planItems.find((p) => p.id === Number(patch[1]));
+    if (!item) return json({ detail: 'Plan item not found' }, 404);
+    Object.assign(item, changes);
+    return json(item);
   }
   const del = /^\/plan-items\/(\d+)$/.exec(path);
   if (del && method === 'DELETE') {

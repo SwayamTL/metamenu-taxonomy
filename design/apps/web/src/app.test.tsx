@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axisFor, changeOver, niceRangeTicks, niceTicks } from './lib/chartAxis';
-import { failing } from './test/fakeApi';
+import { failing, planItem, requests, seedPlanItems } from './test/fakeApi';
 import { renderApp } from './test/renderApp';
 
 /** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
@@ -105,26 +105,125 @@ describe('sidebar', () => {
 });
 
 describe('action plan', () => {
-  it('filters, cycles status and removes rows', async () => {
+  const seed = () =>
+    seedPlanItems([
+      planItem({
+        subcategory_id: 94,
+        recommendation_id: 17,
+        recommendation: 'Create a category page for Refrigerators',
+        evidence: 'Content gap',
+        owner: 'Metamenu',
+      }),
+      planItem({
+        subcategory_id: 70,
+        action_type: 'page_fix',
+        recommendation: 'Add intro copy',
+        status: 'in_progress',
+      }),
+      planItem({
+        subcategory_id: 45,
+        action_type: 'structure',
+        recommendation: 'Move up a level',
+        status: 'done',
+        owner: 'SEO team',
+      }),
+    ]);
+  const actions = () => screen.findByRole('region', { name: 'Actions' });
+  const rowOf = async (name: string) =>
+    within(await actions())
+      .getByRole('link', { name })
+      .closest('tr')!;
+
+  it('lists the plan from the API with names and a live opportunity', async () => {
+    seed();
     renderAt('/plan');
-    const actions = await screen.findByRole('region', { name: 'Actions' });
-    const rows = () => within(actions).getAllByRole('row').length - 1;
-    expect(rows()).toBe(8);
-
-    await userEvent.click(within(actions).getByRole('radio', { name: 'Page fixes' }));
-    expect(rows()).toBe(2);
-    await userEvent.click(within(actions).getByRole('radio', { name: 'All' }));
-
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Remove Refrigeration from the plan' }),
-    );
-    expect(rows()).toBe(7);
-
-    const chip = within(actions).getAllByRole('button', { name: /^Status: To do/ })[0]!;
-    await userEvent.click(chip);
+    const table = await actions();
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    // Best Buy 4,000 vs no Target page; Espresso Makers shows Target's own name.
+    expect(await rowOf('Refrigerators')).toHaveTextContent('4,000 gap');
+    expect(await rowOf('Espresso Machines')).toHaveTextContent('3,000 gap');
     expect(
-      screen.getByRole('img', { name: 'Done: 1, In progress: 3, To do: 3' }),
+      screen.getByRole('img', { name: 'Done: 1, In progress: 1, To do: 1' }),
     ).toBeInTheDocument();
+  });
+
+  it('filters by action type and keeps the filter in the URL', async () => {
+    seed();
+    const { router } = renderAt('/plan');
+    const table = await actions();
+    await userEvent.click(within(table).getByRole('radio', { name: 'Page fixes' }));
+    expect(router.state.location.search).toBe('?type=page-fix');
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('saves a status change, showing it at once', async () => {
+    seed();
+    renderAt('/plan');
+    const row = await rowOf('Refrigerators');
+    await userEvent.click(within(row).getByRole('button', { name: /^Status: To do/ }));
+    expect(within(row).getByRole('button', { name: /^Status: In progress/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Done: 1, In progress: 2, To do: 0' }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(requests).toContain('PATCH /plan-items/1'));
+  });
+
+  it('puts the status back and explains when saving fails', async () => {
+    seed();
+    failing.add('PATCH /plan-items/1');
+    renderAt('/plan');
+    const row = await rowOf('Refrigerators');
+    await userEvent.click(within(row).getByRole('button', { name: /^Status: To do/ }));
+    expect(await screen.findByText("Couldn't save the change")).toBeInTheDocument();
+    expect(
+      within(await rowOf('Refrigerators')).getByRole('button', { name: /^Status: To do/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('edits the owner in place', async () => {
+    seed();
+    renderAt('/plan');
+    const row = await rowOf('Microwave Ovens');
+    await userEvent.click(
+      within(row).getByRole('button', { name: 'Add an owner for Microwave Ovens' }),
+    );
+    await userEvent.type(
+      within(row).getByRole('textbox', { name: 'Owner of Microwave Ovens' }),
+      'Merch{Enter}',
+    );
+    expect(
+      within(row).getByRole('button', { name: /Owner of Microwave Ovens: Merch/ }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(requests).toContain('PATCH /plan-items/2'));
+  });
+
+  it('removes a row at once and Undo brings it back with its status', async () => {
+    seed();
+    renderAt('/plan');
+    await rowOf('Microwave Ovens');
+    const nav = screen.getByRole('complementary', { name: 'App navigation' });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Microwave Ovens from the plan' }),
+    );
+    expect(within(await actions()).queryByRole('link', { name: 'Microwave Ovens' })).toBeNull();
+    expect(within(nav).getByRole('link', { name: /^Action plan\s*2$/ })).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    const back = await within(await actions()).findByRole('link', { name: 'Microwave Ovens' });
+    await waitFor(() =>
+      expect(
+        within(back.closest('tr')!).getByRole('button', { name: /^Status: In progress/ }),
+      ).toBeInTheDocument(),
+    );
+    expect(requests).toContain('POST /projects/1/plan-items');
+    expect(requests).toContain('PATCH /plan-items/4');
+  });
+
+  it('says so when the plan is empty', async () => {
+    renderAt('/plan');
+    expect(await screen.findByRole('region', { name: 'Empty action plan' })).toHaveTextContent(
+      'Nothing in the action plan yet',
+    );
   });
 });
 

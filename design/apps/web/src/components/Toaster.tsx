@@ -12,6 +12,7 @@ export function Toaster() {
           tone={t.tone}
           title={t.title}
           description={t.description}
+          action={t.action}
           onOpenChange={(open) => !open && dismissToast(t.id)}
         />
       ))}
