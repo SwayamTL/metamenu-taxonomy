@@ -22,13 +22,14 @@ export function AppShell({ sidebar, children, className, mainClassName }: AppShe
     >
       <aside
         aria-label="App navigation"
-        className="box-border flex flex-[0_0_var(--container-sidebar)] flex-col gap-5 px-1 py-2 max-md:flex-auto"
+        // min-w-0: long tree labels truncate instead of widening the sidebar and wrapping the main panel below it.
+        className="box-border flex min-w-0 flex-[0_0_var(--container-sidebar)] flex-col gap-5 px-1 py-2 max-md:flex-auto"
       >
         {sidebar}
       </aside>
       <main
         className={cn(
-          'box-border flex min-w-0 flex-[999_1_640px] flex-col gap-7 rounded-3xl border border-line bg-surface px-9 pb-10 pt-8 shadow-panel',
+          'box-border flex min-w-0 flex-[999_1_640px] flex-col gap-7 rounded-3xl border border-line bg-surface px-9 pt-8 pb-10 shadow-panel',
           'max-md:px-5 max-md:pt-6',
           mainClassName,
         )}

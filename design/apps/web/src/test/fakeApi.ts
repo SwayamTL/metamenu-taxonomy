@@ -1,0 +1,343 @@
+// A tiny in-memory stand-in for the FastAPI backend, installed as `fetch` in setup.ts.
+// Shapes follow src/api/types.ts. Plan items are kept in memory so "Add to plan" round-trips.
+import type {
+  KeywordPage,
+  Overview,
+  PlanItem,
+  Project,
+  Recommendation,
+  SubcategoryDetail,
+  SubcategoryNode,
+} from '../api/types';
+
+export const project: Project = {
+  id: 1,
+  name: 'Target – Kitchen Appliances',
+  client: { id: 2, domain_name: 'target.com', name: 'Target' },
+  competitors: [
+    { id: 1, domain_name: 'bestbuy.com', name: 'Best Buy' },
+    { id: 3, domain_name: 'walmart.com', name: 'Walmart' },
+  ],
+  root_subcategory: { id: 1, name: 'Kitchen Appliances' },
+};
+
+const noKeywords = {
+  keywords: 0,
+  search_volume: 0,
+  client_ranked: 0,
+  gap_keywords: 0,
+  gap_volume: 0,
+  client_best_position: null,
+};
+
+const node = (
+  id: number,
+  name: string,
+  level: number,
+  status: SubcategoryNode['status'],
+): SubcategoryNode => ({
+  id,
+  parent_id: level ? 1 : null,
+  name,
+  display_name: name,
+  source: 'client_site',
+  placement: 'same',
+  url: `https://www.target.com/c/${name.toLowerCase().replace(/ /g, '-')}`,
+  child_count: level ? 0 : 4,
+  level,
+  client_has_page: status !== 'gap',
+  status,
+  coverage: [
+    {
+      site_id: 2,
+      role: 'client',
+      pages: status === 'gap' ? 0 : 2,
+      traffic: status === 'gap' ? 0 : 1000,
+    },
+    { site_id: 1, role: 'competitor', pages: 5, traffic: 4000 },
+    { site_id: 3, role: 'competitor', pages: 1, traffic: 300 },
+  ],
+  keywords: noKeywords,
+});
+
+const tree = [
+  node(1, 'Kitchen Appliances', 0, null),
+  node(70, 'Microwave Ovens', 1, 'potential'),
+  node(94, 'Refrigerators', 1, 'gap'),
+  // Target calls this node by another name; the second one is our proposal, not on Target's site.
+  { ...node(45, 'Espresso Makers', 1, 'performing'), display_name: 'Espresso Machines' },
+  {
+    ...node(200, 'Breakfast Sandwich Makers', 1, 'performing'),
+    source: 'ai' as const,
+    placement: 'added' as const,
+    url: null,
+  },
+];
+
+const page = (
+  subcategory_id: number,
+  page_id: number,
+  site_id: number,
+  traffic: number,
+  confidence: number,
+  breadcrumb: string[],
+  url: string,
+) => ({
+  subcategory: {
+    id: subcategory_id,
+    name: subcategory_id === 70 ? 'Microwave Ovens' : 'Refrigerators',
+  },
+  page_id,
+  site_id,
+  site_name: site_id === 2 ? 'Target' : site_id === 1 ? 'Best Buy' : 'Walmart',
+  role: site_id === 2 ? ('client' as const) : ('competitor' as const),
+  url,
+  breadcrumb,
+  confidence,
+  is_primary: true,
+  traffic,
+  ranking_keywords: 100,
+});
+
+const details: Record<number, SubcategoryDetail> = {
+  70: {
+    id: 70,
+    name: 'Microwave Ovens',
+    display_name: 'Microwave Ovens',
+    source: 'client_site',
+    placement: 'same',
+    url: 'https://www.target.com/c/microwave-ovens',
+    parent: { id: 1, name: 'Kitchen Appliances' },
+    children: [],
+    status: 'potential',
+    keywords: { ...noKeywords, keywords: 2, client_ranked: 1, client_best_position: 17 },
+    positions: [
+      { site_id: 2, role: 'client', keywords_ranked: 1, avg_position: 17 },
+      { site_id: 1, role: 'competitor', keywords_ranked: 2, avg_position: 3.5 },
+      { site_id: 3, role: 'competitor', keywords_ranked: 2, avg_position: 8 },
+    ],
+    pages: [
+      page(
+        70,
+        10,
+        2,
+        1458,
+        1,
+        ['Target', 'Kitchen & Dining', 'Kitchen Appliances', 'Microwave Ovens'],
+        'https://www.target.com/c/microwave-ovens',
+      ),
+      page(70, 20, 1, 2682, 0.97, [], 'https://www.bestbuy.com/site/microwaves/abcat0903000.c'),
+      page(
+        70,
+        21,
+        1,
+        1762,
+        0.95,
+        ['Best Buy', 'Appliances', 'Microwaves', 'Countertop Microwaves'],
+        'https://www.bestbuy.com/site/microwaves/countertop-microwaves/pcmcat1.c',
+      ),
+      page(
+        70,
+        30,
+        3,
+        500,
+        0.8,
+        ['Kitchen', 'Microwaves'],
+        'https://www.walmart.com/browse/microwaves/1',
+      ),
+    ],
+  },
+  94: {
+    id: 94,
+    name: 'Refrigerators',
+    display_name: 'Refrigerators',
+    source: 'client_site',
+    placement: 'same',
+    url: null,
+    parent: { id: 1, name: 'Kitchen Appliances' },
+    children: [],
+    status: 'gap',
+    keywords: noKeywords,
+    positions: [
+      { site_id: 2, role: 'client', keywords_ranked: 0, avg_position: null },
+      { site_id: 1, role: 'competitor', keywords_ranked: 0, avg_position: null },
+      { site_id: 3, role: 'competitor', keywords_ranked: 0, avg_position: null },
+    ],
+    pages: [
+      page(94, 40, 1, 18661, 1, [], 'https://www.bestbuy.com/site/refrigerators/abcat0901000.c'),
+    ],
+  },
+};
+
+const keywords: KeywordPage = {
+  total: 2,
+  items: [
+    {
+      keyword_id: 1,
+      keyword: 'microwave oven',
+      brand: null,
+      search_volume: 74000,
+      serp_features: ['ai_overview'],
+      as_of: '2026-11-29',
+      subcategories: [{ id: 70, name: 'Microwave Ovens' }],
+      positions: [
+        {
+          site_id: 1,
+          position: 3,
+          page_type: 'category',
+          title: null,
+          display_url: 'https://www.bestbuy.com/site/microwaves',
+        },
+        {
+          site_id: 2,
+          position: 17,
+          page_type: 'category',
+          title: null,
+          display_url: 'target.com/c/microwave-ovens',
+        },
+      ],
+      is_gap: false,
+    },
+    {
+      keyword_id: 2,
+      keyword: 'ge microwave',
+      brand: 'GE',
+      search_volume: 9900,
+      serp_features: [],
+      as_of: '2026-11-29',
+      subcategories: [{ id: 70, name: 'Microwave Ovens' }],
+      positions: [
+        { site_id: 1, position: 4, page_type: 'category', title: null, display_url: null },
+      ],
+      is_gap: true,
+    },
+  ],
+};
+
+const gapRec: Omit<Recommendation, 'in_plan'> = {
+  id: 17,
+  rec_type: 'content_gap',
+  action_type: 'new_page',
+  subcategory: { id: 94, name: 'Refrigerators' },
+  page_id: null,
+  proposed_name: null,
+  title: 'Create a category page for Refrigerators',
+  evidence: 'Best Buy ranks with 59 pages, 47,694 visits a month',
+  score: 47694,
+  source: 'rule',
+  status: 'suggested',
+  details: {},
+  run_id: 1,
+};
+
+const months = Array.from({ length: 24 }, (_, i) => {
+  const m = new Date(Date.UTC(2024, 11 + i, 1));
+  return m.toISOString().slice(0, 10);
+});
+
+const overview: Overview = {
+  site: project.client,
+  role: 'client',
+  month: '2026-11-01',
+  source: 'DataForSEO Labs historical_rank_overview (estimate, US Google)',
+  kpis: [
+    {
+      key: 'total_traffic',
+      label: 'Total traffic',
+      info: 'Monthly organic and paid traffic',
+      value: 55_727_425,
+      change: { percent: -13.8, direction: 'down', compared_to: '2025-11-01' },
+      split: true,
+    },
+    {
+      key: 'authority_score',
+      label: 'Authority score',
+      info: 'Backlink strength',
+      value: null,
+      change: null,
+      split: false,
+    },
+    {
+      key: 'category_pages',
+      label: 'Category pages',
+      info: 'Crawled category pages',
+      value: 8445,
+      change: null,
+      split: false,
+    },
+  ],
+  traffic_split: { organic: 99.9, paid: 0.1 },
+  traffic: {
+    months,
+    organic: months.map((_, i) => 60_000_000 + i * 1_000_000),
+    paid: months.map(() => 2_000),
+  },
+  callouts: [
+    {
+      key: 'organic_keywords_drop',
+      text: 'Organic keywords fell from 14.7M to 8M since November 2025.',
+      action: 'View keywords',
+    },
+  ],
+};
+
+let planItems: PlanItem[] = [];
+
+export function resetFakeApi() {
+  planItems = [];
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = new URL(String(input), 'http://test');
+  const path = url.pathname.replace(/^\/api/, '');
+  const method = init?.method ?? 'GET';
+
+  if (path === '/projects') return json([project]);
+  if (path === '/projects/1/subcategories') return json(tree);
+  if (path === '/projects/1/overview') return json(overview);
+  const sub = /^\/projects\/1\/subcategories\/(\d+)$/.exec(path);
+  if (sub) {
+    const d = details[Number(sub[1])];
+    return d ? json(d) : json({ detail: 'Subcategory not found' }, 404);
+  }
+  if (path === '/projects/1/keywords') {
+    return json(
+      url.searchParams.get('subcategory_id') === '70' ? keywords : { total: 0, items: [] },
+    );
+  }
+  if (path === '/projects/1/recommendations') {
+    return json([{ ...gapRec, in_plan: planItems.some((p) => p.recommendation_id === gapRec.id) }]);
+  }
+  if (path === '/projects/1/plan-items' && method === 'GET') return json(planItems);
+  if (path === '/projects/1/plan-items' && method === 'POST') {
+    const body = JSON.parse(String(init?.body)) as { recommendation_id: number };
+    const item: PlanItem = {
+      id: planItems.length + 1,
+      project_id: 1,
+      action_type: 'new_page',
+      subcategory_id: 94,
+      proposed_name: null,
+      page_id: null,
+      recommendation_id: body.recommendation_id,
+      recommendation: gapRec.title,
+      evidence: gapRec.evidence,
+      status: 'todo',
+      owner: null,
+      source: 'ai',
+    };
+    planItems.push(item);
+    return json(item, 201);
+  }
+  const del = /^\/plan-items\/(\d+)$/.exec(path);
+  if (del && method === 'DELETE') {
+    planItems = planItems.filter((p) => p.id !== Number(del[1]));
+    return json(null, 204);
+  }
+  return json({ detail: `No fake for ${method} ${path}` }, 404);
+}

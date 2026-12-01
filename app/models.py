@@ -12,7 +12,7 @@ Rules of thumb
   * Constraint names follow Postgres' own defaults (see NAMING) so autogenerate stays quiet.
 
 Layers (see docs/DESIGN.md for the full picture)
-  raw, per site      : Site, Page, PageStats, Keyword, KeywordStats, Ranking
+  raw, per site      : Site, Page, PageStats, Keyword, KeywordStats, Ranking, SiteStats
   taxonomy + labels  : Subcategory, PageSubcategory, PageTypeLabel, keyword_subcategories
   per project        : Project, ProjectCompetitor, Run, Recommendation, PlanItem
 """
@@ -168,6 +168,32 @@ class Ranking(Base):
     results_in_top50: Mapped[int] = mapped_column(SmallInteger, nullable=False)
 
 
+class SiteStats(Base):
+    """One month of a whole site's Google US performance (DataForSEO Labs historical_rank_overview).
+    Traffic is DataForSEO's estimate (etv), rounded. Feeds the Overview chart and KPIs."""
+    __tablename__ = "site_stats"
+    __table_args__ = (
+        CheckConstraint("EXTRACT(day FROM month) = 1", name="site_stats_month_check"),
+        CheckConstraint("organic_keywords >= 0 AND organic_traffic >= 0 AND paid_keywords >= 0 AND paid_traffic >= 0",
+                        name="site_stats_non_negative_check"),
+    )
+
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), primary_key=True)
+    month: Mapped[datetime.date] = mapped_column(Date, primary_key=True)  # first day of the month
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    organic_keywords: Mapped[int] = mapped_column(Integer, nullable=False)
+    organic_traffic: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    organic_traffic_cost: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(14, 2))
+    organic_pos_1: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    organic_pos_2_3: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    organic_pos_4_10: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    organic_pos_11_100: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    paid_keywords: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    paid_traffic: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    paid_traffic_cost: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(14, 2))
+    created_at: Mapped[datetime.datetime] = created_at_column()
+
+
 # ============================================================ taxonomy + labels
 
 class Subcategory(Base):
@@ -176,12 +202,21 @@ class Subcategory(Base):
     __table_args__ = (
         UniqueConstraint("site_id", "parent_id", "name", name="subcategories_site_parent_name_key",
                          postgresql_nulls_not_distinct=True),
+        CheckConstraint("source IN ('client_site', 'ai', 'human')", name="subcategories_source_check"),
     )
 
     id: Mapped[int] = id_column()
     site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), nullable=False)
     parent_id: Mapped[Optional[int]] = mapped_column(ForeignKey("subcategories.id"))
-    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Where the node came from: client_site = scraped from the client's own site (its product-type list or menu);
+    # ai / human = proposed by us, not on the client's site. The sidebar's "Show content gaps" switch hides these.
+    source: Mapped[str] = mapped_column(Text, nullable=False, server_default="client_site")
+    name: Mapped[str] = mapped_column(Text, nullable=False)       # internal key: loaders look nodes up by it
+    # What the client's own site calls the node ("Espresso Machines" for our "Espresso Makers").
+    # NULL = same as name. The frontend shows this.
+    display_name: Mapped[Optional[str]] = mapped_column(Text)
+    # The client's own menu page for the node. NULL = no menu page (a type from the client's product-type
+    # list that has no page in its menu, or a node we proposed; `source` says which).
     url: Mapped[Optional[str]] = mapped_column(Text, unique=True)
     created_at: Mapped[datetime.datetime] = created_at_column()
 

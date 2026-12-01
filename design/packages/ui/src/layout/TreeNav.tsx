@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../lib/cn';
 
@@ -16,6 +9,13 @@ export interface TreeNavNode {
   meta?: ReactNode;
   /** A content gap: competitors have this category and you don't. Rendered italic. */
   gap?: boolean;
+  /**
+   * How the node compares with the site's own menu. `added`: the site has no such page (a node we propose),
+   * shown with a dashed ring. `moved`: the site has the page under another parent, shown with a solid ring.
+   */
+  placement?: 'added' | 'moved';
+  /** Text for the placement ring's tooltip and screen readers. Defaults to a generic sentence. */
+  placementLabel?: string;
   href?: string;
   children?: TreeNavNode[];
 }
@@ -159,12 +159,12 @@ export function TreeNav({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
-        'mb-2 ml-[21px] mt-0.5 flex flex-col gap-px border-l border-chart-axis pl-2',
+        'mt-0.5 mb-2 ml-[21px] flex flex-col gap-px border-l border-chart-axis pl-2',
         className,
       )}
     >
       {header && (
-        <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 text-caption text-muted">
+        <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-1.5 text-caption text-muted">
           {header}
         </div>
       )}
@@ -176,7 +176,25 @@ export function TreeNav({
           node.gap && 'italic text-muted',
         );
         // Italic glyphs overhang their box; pad so `truncate` doesn't clip the last letter.
-        const labelEl = <span className={cn('truncate', node.gap && 'pr-1')}>{node.label}</span>;
+        const placementText =
+          node.placementLabel ??
+          (node.placement === 'added' ? 'Not on your site yet' : 'In another place on your site');
+        const labelEl = (
+          <>
+            <span className={cn('truncate', node.gap && 'pr-1')}>{node.label}</span>
+            {node.placement && (
+              <span
+                title={placementText}
+                className={cn(
+                  'ml-1.5 inline-block size-2 shrink-0 rounded-full border border-muted',
+                  node.placement === 'added' ? 'border-dashed' : 'border-solid bg-sunken',
+                )}
+              >
+                <span className="sr-only">({placementText})</span>
+              </span>
+            )}
+          </>
+        );
         const linkProps: TreeNavLinkProps = {
           className: linkClass,
           tabIndex: -1,
@@ -232,13 +250,13 @@ export function TreeNav({
               <span className={linkClass}>{labelEl}</span>
             )}
             {meta !== undefined && (
-              <span className="whitespace-nowrap text-caption tabular-nums text-muted">{meta}</span>
+              <span className="text-caption whitespace-nowrap text-muted tabular-nums">{meta}</span>
             )}
           </div>
         );
       })}
       {footer && (
-        <div className="flex items-center justify-between gap-2.5 px-2 pb-1 pt-2 text-label text-ink-4">
+        <div className="flex items-center justify-between gap-2.5 px-2 pt-2 pb-1 text-label text-ink-4">
           {footer}
         </div>
       )}

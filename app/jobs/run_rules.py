@@ -9,7 +9,8 @@ Each run ADDS a snapshot; older runs stay, and current_recommendations shows onl
 FINISHED run. The run is one transaction: if anything fails, no half-run is left behind.
 
 Rules
-  content_gap : a competitor has a page for the subcategory, the client has none
+  content_gap : a competitor has a page for the subcategory, the client has none. Uses each node's OWN labels
+                (not rolled up), so group nodes like "Fryers" with no labels of their own never fire.
   structure   : the client's page is deeper in its breadcrumb than the strongest competitor
                 CATEGORY page (not brand, not hub). Switches itself on once AI page-type labels exist.
 """

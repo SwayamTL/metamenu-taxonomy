@@ -20,6 +20,41 @@ WITH RECURSIVE tree AS (
 )
 """
 
+# Every (node, node-or-descendant) pair in the project's tree. Append after PROJECT_TREE_CTE with ", ".
+# Numbers for a node are rolled up over its whole subtree: "Fryers" counts the pages and keywords of
+# Air Fryers, Air Fryer Inserts, Deep Fryers and Fry Baskets (each page or keyword once).
+SUBTREE_CTE = """
+subtree AS (
+  SELECT id AS ancestor_id, id FROM tree
+  UNION ALL
+  SELECT s.ancestor_id, c.id FROM subtree s JOIN subcategories c ON c.parent_id = s.id
+)
+"""
+
+# Per node: what to show, where it came from, and where it stands against the client's own menu
+# (see schemas.SitePlacement). "added" = proposed by us (source ai/human), not scraped from the client's site.
+# "moved" = the client's menu page exists, but its breadcrumb parent isn't the page of our parent node.
+# A client node with no menu page (a product type the client lists but has no page for) has nothing
+# to compare, so it counts as "same".
+NODE_LABEL_SQL = """
+SELECT c.id, coalesce(c.display_name, c.name) AS display_name, c.url, c.source,
+       CASE WHEN c.source <> 'client_site' THEN 'added'
+            WHEN c.parent_id IS NULL OR own.id IS NULL THEN 'same'
+            WHEN own.breadcrumb[1:cardinality(own.breadcrumb) - 1] IS NOT DISTINCT FROM up.breadcrumb THEN 'same'
+            ELSE 'moved' END AS placement
+FROM subcategories c
+LEFT JOIN subcategories par ON par.id = c.parent_id
+LEFT JOIN pages own ON own.url = c.url
+LEFT JOIN pages up ON up.url = par.url
+WHERE c.id = ANY(:ids)
+"""
+
+
+def node_labels(db: Session, ids) -> dict:
+    """id -> {display_name, url, source, placement} for the given subcategory ids."""
+    return {r["id"]: r for r in db.execute(text(NODE_LABEL_SQL), {"ids": list(ids)}).mappings()}
+
+
 # Newest stats row per keyword: "the latest snapshot" without hard-coding a date.
 LATEST_KEYWORD_STATS_CTE = """
 latest_stats AS (

@@ -23,6 +23,7 @@ const nodes: TreeNavNode[] = [
         children: [
           { id: 'fd', label: 'French door', href: '#fd' },
           { id: 'gar', label: 'Garage', gap: true, href: '#gar' },
+          { id: 'ret', label: 'Retro', placement: 'added', href: '#ret' },
         ],
       },
       { id: 'cook', label: 'Cooking', meta: '64', children: [{ id: 'rng', label: 'Ranges' }] },
@@ -49,12 +50,18 @@ describe('TreeNav', () => {
   it('renders visible nodes with levels, selection and gap meta', () => {
     renderTree();
     expect(screen.getByRole('tree', { name: 'Category tree' })).toBeInTheDocument();
-    expect(screen.getAllByRole('treeitem')).toHaveLength(6);
+    expect(screen.getAllByRole('treeitem')).toHaveLength(7);
     expect(item('Refrigerators')).toHaveAttribute('aria-level', '2');
     expect(item('Refrigerators')).toHaveAttribute('aria-selected', 'true');
     expect(item('Refrigerators')).toHaveAttribute('aria-expanded', 'true');
     expect(item('French door')).not.toHaveAttribute('aria-expanded');
     expect(within(item('Garage')).getByText('Gap')).toBeInTheDocument();
+  });
+
+  it('marks nodes that are not on the site', () => {
+    renderTree();
+    expect(within(item('Retro')).getByText('(Not on your site yet)')).toBeInTheDocument();
+    expect(within(item('French door')).queryByText(/Not on your site/)).not.toBeInTheDocument();
   });
 
   it('has a single tab stop on the selected node', async () => {
@@ -168,7 +175,14 @@ describe('Sidebar', () => {
 
   it('calls onSwitch from the project switcher', async () => {
     const onSwitch = vi.fn();
-    render(<ProjectSwitcher name="AJ Madison" domain="ajmadison.com" initials="AJ" onSwitch={onSwitch} />);
+    render(
+      <ProjectSwitcher
+        name="AJ Madison"
+        domain="ajmadison.com"
+        initials="AJ"
+        onSwitch={onSwitch}
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Switch project' }));
     expect(onSwitch).toHaveBeenCalled();
   });

@@ -39,14 +39,15 @@ def load(path):
     dsn = settings.database_url
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         page_ids = dict(cur.execute("SELECT url, id FROM pages").fetchall())
-        # Children of the root only: names are unique among siblings, not globally.
-        # Labels in these files use Target's tree. Names are unique only among siblings
-        # within one client's tree, so filter by owner site AND root.
+        # Labels in these files use Target's tree: every node under the root, at any depth
+        # (names are unique per site, checked by the subcategories loader).
         subcategory_ids = dict(cur.execute(
-            "SELECT c.name, c.id FROM subcategories c "
-            "JOIN subcategories r ON r.id = c.parent_id "
-            "JOIN sites s ON s.id = r.site_id "
-            "WHERE s.domain_name = %s AND r.parent_id IS NULL AND r.name = %s",
+            "WITH RECURSIVE tree AS ("
+            "  SELECT r.id, r.name FROM subcategories r JOIN sites s ON s.id = r.site_id"
+            "  WHERE s.domain_name = %s AND r.parent_id IS NULL AND r.name = %s"
+            "  UNION ALL"
+            "  SELECT c.id, c.name FROM subcategories c JOIN tree t ON c.parent_id = t.id"
+            ") SELECT name, id FROM tree",
             (TAXONOMY_DOMAIN, TAXONOMY_ROOT),
         ).fetchall())
 

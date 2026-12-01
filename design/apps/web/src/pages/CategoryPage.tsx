@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { ArrowRight, Download } from 'lucide-react';
+import { Link, useParams } from 'react-router';
+import { Download } from 'lucide-react';
 import {
   AvatarStack,
   BarTrack,
@@ -8,14 +8,14 @@ import {
   BreadcrumbItem,
   BucketCard,
   Button,
+  Callout,
   Card,
   CardHeader,
   CellStack,
-  ChartLegend,
   ComparisonBars,
   InfoTip,
-  LineChart,
   PageHeader,
+  Pill,
   PlanToggleButton,
   RankingStatusPill,
   SegmentedControl,
@@ -28,64 +28,191 @@ import {
   TableHeaderCell,
   TableRow,
   Well,
-  chartPalette,
   cn,
+  formatCompact,
   formatNumber,
   formatSigned,
   rankingStatusMeta,
   type RankingStatus,
 } from '@metamenu/ui';
-import {
-  bucketTotals,
-  buckets,
-  compareSites,
-  subcategories,
-  trendMonths,
-  trendSeries,
-} from '../mocks/category';
-import { project, routes } from '../mocks/project';
+import { setRecommendationInPlan, useApi, useProject } from '../api/client';
+import type { Project, Recommendation, Site, SubcategoryNode } from '../api/types';
+import { routes } from '../mocks/project';
 
 type Filter = RankingStatus | 'all';
 
-const trendColors = [
-  { color: chartPalette.brand, width: 2.25 },
-  { color: chartPalette.slate },
-  { color: chartPalette.silver },
-  { color: chartPalette.stone, dashed: true },
-];
+const statusOrder: RankingStatus[] = ['performing', 'potential', 'not-ranking', 'gap'];
 
-function comparisonRows(value: (s: (typeof compareSites)[number]) => number, display: (v: number) => string) {
-  return compareSites.map((s) => ({
-    label: s.name,
-    value: value(s),
-    display: display(value(s)),
-    highlight: s.you,
-  }));
+const bucketInfo: Record<RankingStatus, string> = {
+  performing: 'You have a page and your best keyword ranks in the top 10 on Google',
+  potential: 'You have a page and your best keyword ranks in positions 11 to 50',
+  'not-ranking': 'You have a page but none of its keywords ranks in the top 50',
+  gap: 'You have no page, and a competitor has one or ranks for its keywords',
+};
+
+/** Big numbers compact (55.7M), small ones exact (8,445). */
+const formatValue = (v: number) => (Math.abs(v) >= 100_000 ? formatCompact(v) : formatNumber(v));
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+/** A node's numbers for one site (zeros when the site has nothing). */
+const coverageOf = (n: SubcategoryNode, siteId: number) =>
+  n.coverage.find((c) => c.site_id === siteId) ?? { pages: 0, traffic: 0 };
+
+/** The competitor with the most traffic in a node, or the first competitor when nobody has any. */
+function topCompetitor(n: SubcategoryNode, competitors: Site[]) {
+  return competitors
+    .map((site) => ({ site, ...coverageOf(n, site.id) }))
+    .reduce<{ site: Site; pages: number; traffic: number } | null>(
+      (best, c) => (!best || c.traffic > best.traffic ? c : best),
+      null,
+    );
 }
 
-export function CategoryPage() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [plan, setPlan] = useState<string[]>(['French door refrigerators', 'Garage refrigerators']);
+const shortPath = (url: string) => url.replace(/^https?:\/\/[^/]+/, '') || '/';
 
-  const rows = filter === 'all' ? subcategories : subcategories.filter((r) => r.status === filter);
-  const maxGap = Math.max(...subcategories.map((r) => Math.abs(r.you - r.top)));
-  const series = trendSeries.map((s, i) => ({ ...s, ...trendColors[i]! }));
+// ------------------------------------------------------------------ data loading
+
+export function CategoryPage() {
+  const { categoryId } = useParams();
+  const project = useProject();
+  const base = project ? `/projects/${project.id}` : null;
+  const tree = useApi<SubcategoryNode[]>(base && `${base}/subcategories`);
+  const recs = useApi<Recommendation[]>(base && `${base}/recommendations`);
+
+  const id = categoryId ?? (project ? String(project.root_subcategory.id) : undefined);
+  const node = tree.data?.find((n) => String(n.id) === id);
+
+  if (tree.error || recs.error || (tree.data && !node)) {
+    return (
+      <>
+        <PageHeader title="Category not found" />
+        <Callout tone="warning" title="Couldn't load this category">
+          {tree.error?.message ??
+            recs.error?.message ??
+            `"${categoryId}" isn't a category in this project. Pick one from the category tree.`}
+        </Callout>
+      </>
+    );
+  }
+  if (!project || !tree.data || !node) return <PageHeader title="Loading category…" />;
+
+  return (
+    <CategoryView
+      key={node.id}
+      project={project}
+      tree={tree.data}
+      node={node}
+      recommendations={recs.data ?? []}
+      onPlanToggle={async (rec, add) => {
+        await setRecommendationInPlan(project.id, rec, add);
+        recs.reload();
+      }}
+    />
+  );
+}
+
+// ------------------------------------------------------------------ page
+
+function CategoryView({
+  project,
+  tree,
+  node,
+  recommendations,
+  onPlanToggle,
+}: {
+  project: Project;
+  tree: SubcategoryNode[];
+  node: SubcategoryNode;
+  recommendations: Recommendation[];
+  onPlanToggle: (rec: Recommendation, add: boolean) => void;
+}) {
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const byId = new Map(tree.map((n) => [n.id, n]));
+  const ancestors: SubcategoryNode[] = [];
+  for (let p = node.parent_id; p != null; p = byId.get(p)?.parent_id ?? null) {
+    const parent = byId.get(p);
+    if (parent) ancestors.unshift(parent);
+  }
+
+  const sites = [project.client, ...project.competitors];
+  const you = coverageOf(node, project.client.id);
+  const top = topCompetitor(node, project.competitors);
+  const headGap = you.traffic - (top?.traffic ?? 0);
+
+  // Rows are the node's direct children, each rolled up over its own subtree.
+  const children = tree
+    .filter((n) => n.parent_id === node.id)
+    .map((n) => {
+      const mine = coverageOf(n, project.client.id);
+      const best = topCompetitor(n, project.competitors);
+      return {
+        node: n,
+        you: mine,
+        top: best,
+        gap: mine.traffic - (best?.traffic ?? 0),
+        rec: recommendations.find((r) => r.rec_type === 'content_gap' && r.subcategory.id === n.id),
+      };
+    })
+    .sort(
+      (a, b) =>
+        statusRank(a.node.status) - statusRank(b.node.status) ||
+        b.node.keywords.search_volume - a.node.keywords.search_volume,
+    );
+  const rows = filter === 'all' ? children : children.filter((r) => r.node.status === filter);
+  const maxGap = Math.max(1, ...children.map((r) => Math.abs(r.gap)));
+
+  const buckets = statusOrder.map((status) => {
+    const inBucket = children.filter((r) => r.node.status === status);
+    return {
+      status,
+      count: inBucket.length,
+      traffic: inBucket.reduce((sum, r) => sum + (r.top?.traffic ?? 0), 0),
+    };
+  });
+
+  const comparison = (
+    value: (pages: number, traffic: number) => number,
+    show: (v: number) => string,
+  ) =>
+    sites.map((s) => {
+      const c = coverageOf(node, s.id);
+      const v = value(c.pages, c.traffic);
+      return { label: s.name, value: v, display: show(v), highlight: s.id === project.client.id };
+    });
 
   return (
     <>
       <PageHeader
         eyebrow={
-          <Breadcrumb>
-            <BreadcrumbItem>Appliances</BreadcrumbItem>
-            <BreadcrumbItem current>Refrigerators</BreadcrumbItem>
-          </Breadcrumb>
+          ancestors.length > 0 && (
+            <Breadcrumb>
+              {ancestors.map((a) => (
+                <BreadcrumbItem key={a.id} asChild>
+                  <Link to={routes.category(a.id)}>{a.display_name}</Link>
+                </BreadcrumbItem>
+              ))}
+            </Breadcrumb>
+          )
         }
-        title="Refrigerators"
+        title={node.display_name}
+        badge={
+          node.level > 0 && node.status && <RankingStatusPill status={node.status} size="lg" />
+        }
         actions={
           <>
             <Button asChild>
               <Link to={routes.competitors}>
-                <AvatarStack initials={['HD', 'L', 'A']} />3 competitors
+                <AvatarStack initials={project.competitors.map((c) => initials(c.name))} />
+                {project.competitors.length}{' '}
+                {project.competitors.length === 1 ? 'competitor' : 'competitors'}
               </Link>
             </Button>
             <Button variant="primary">
@@ -97,35 +224,38 @@ export function CategoryPage() {
       />
 
       <Card aria-label="Category comparison" padding="lg" className="flex flex-col gap-7">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-body text-ink-3">
-              Traffic gap to Home Depot
-              <InfoTip content="Your monthly organic traffic to refrigerator pages minus Home Depot's" />
+        <div className="flex flex-col gap-2.5">
+          <span className="inline-flex items-center gap-1.5 text-body text-ink-3">
+            Traffic gap to {top?.site.name ?? 'competitors'}
+            <InfoTip
+              content={`Monthly organic traffic to your ${node.display_name} pages minus ${top?.site.name ?? 'the top competitor'}'s (pages labelled with this category or one under it)`}
+            />
+          </span>
+          <span className="flex items-baseline gap-2.5">
+            <span className="text-display-sm font-medium tracking-metric tabular-nums">
+              {headGap === 0 ? '0' : `${headGap > 0 ? '+' : '−'}${formatValue(Math.abs(headGap))}`}
             </span>
-            <span className="flex items-baseline gap-2.5">
-              <span className="text-display-sm font-medium tabular-nums tracking-metric">
-                {'−'}79.6K
-              </span>
-              <span className="text-body text-muted">visits a month</span>
-            </span>
-          </div>
-          <span className="text-small text-muted">Nov 2026</span>
+            <span className="text-body text-muted">visits a month</span>
+          </span>
         </div>
         <div className="grid grid-cols-3 gap-x-9 gap-y-7 max-lg:grid-cols-1">
           <ComparisonBars
             title="Organic traffic"
-            rows={comparisonRows((s) => s.traffic, (v) => `${v.toFixed(1)}K`)}
+            info="Monthly organic visits to the site's pages in this category (DataForSEO estimate)"
+            rows={comparison((_, t) => t, formatValue)}
           />
           <ComparisonBars
-            title="Ranking pages"
-            info="Category, product and content pages that earn organic traffic in this category"
-            rows={comparisonRows((s) => s.pages, (v) => formatNumber(v))}
+            title="Category pages"
+            info="The site's pages that the AI mapper labelled with this category or one under it"
+            rows={comparison((p) => p, formatNumber)}
           />
           <ComparisonBars
             title="Traffic per page"
-            info="Monthly organic traffic divided by ranking pages"
-            rows={comparisonRows((s) => (s.traffic * 1000) / s.pages, (v) => String(Math.round(v)))}
+            info="Monthly organic traffic divided by category pages"
+            rows={comparison(
+              (p, t) => (p ? t / p : 0),
+              (v) => formatNumber(Math.round(v)),
+            )}
           />
         </div>
       </Card>
@@ -136,38 +266,23 @@ export function CategoryPage() {
             key={b.status}
             status={b.status}
             count={b.count}
-            traffic={b.traffic}
-            info={b.info}
+            traffic={formatValue(b.traffic)}
+            info={bucketInfo[b.status]}
             selected={filter === b.status}
             onSelect={() => setFilter(filter === b.status ? 'all' : b.status)}
           />
         ))}
       </Well>
 
-      <Card padding="md" className="flex flex-col gap-[22px] pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-body font-semibold text-ink-2">Organic traffic, last 12 months</h2>
-          <ChartLegend aria-label="Sites" items={series} />
-        </div>
-        <LineChart
-          aria-label="Organic traffic to refrigerator pages, last 12 months"
-          series={series}
-          labels={trendMonths}
-          tickLabels={trendMonths.map((m) => m.slice(0, 3))}
-          xTickStep={4}
-          height={200}
-          yMax={130}
-          yTicks={[120, 80, 40, 0]}
-          sortTooltip
-          formatValue={(v) => `${v.toFixed(1)}K`}
-          formatTick={(v) => (v ? `${v}K` : '0')}
-        />
-      </Card>
+      <Callout tone="neutral" title="No traffic trend yet">
+        Page traffic is a single snapshot per page, so there is no monthly history per category. The
+        site-wide trend is on the Overview.
+      </Callout>
 
       <Card aria-label="Subcategories">
         <CardHeader
           title="Subcategories"
-          count={bucketTotals.all}
+          count={children.length}
           actions={
             <SegmentedControl
               aria-label="Filter by status"
@@ -175,7 +290,7 @@ export function CategoryPage() {
               onValueChange={setFilter}
               options={[
                 { value: 'all', label: 'All' },
-                ...buckets.map((b) => ({ value: b.status, label: rankingStatusMeta[b.status].label })),
+                ...statusOrder.map((s) => ({ value: s, label: rankingStatusMeta[s].label })),
               ]}
             />
           }
@@ -200,87 +315,111 @@ export function CategoryPage() {
               >
                 Search vol.
               </TableHeaderCell>
-              <TableHeaderCell align="right" info="Your monthly organic traffic, with the top competitor's below it">
+              <TableHeaderCell
+                align="right"
+                info="Your monthly organic traffic, with the top competitor's below it"
+              >
                 Traffic
               </TableHeaderCell>
               <TableHeaderCell align="right" info="Your traffic minus the top competitor's">
                 Traffic gap
               </TableHeaderCell>
-              <TableHeaderCell align="right">Pages</TableHeaderCell>
+              <TableHeaderCell align="right" info="Your pages / the top competitor's pages">
+                Pages
+              </TableHeaderCell>
               <TableHeaderCell align="right" srOnly>
                 Action plan
               </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((r) => {
-              const gap = r.you - r.top;
-              const inPlan = plan.includes(r.name);
-              return (
-                <TableRow key={r.name}>
-                  <TableCell>
-                    <CellStack
-                      primary={
-                        <Link to={routes.subcategory()} className="block truncate text-ink" title={r.name}>
-                          {r.name}
-                        </Link>
-                      }
-                      secondary={r.url}
-                      monoSecondary
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <RankingStatusPill status={r.status} />
-                  </TableCell>
-                  <TableCell align="right" className="text-ink-3">
-                    {formatNumber(r.volume)}
-                  </TableCell>
-                  <TableCell align="right">
-                    <CellStack primary={formatNumber(r.you)} secondary={`${r.topSite} ${formatNumber(r.top)}`} />
-                  </TableCell>
-                  <TableCell align="right">
-                    <span className={cn('block', gap >= 0 ? 'font-medium text-success-fg' : 'text-ink')}>
-                      {formatSigned(gap)}
-                    </span>
-                    <BarTrack
-                      value={gap}
-                      max={maxGap}
-                      size="sm"
-                      align="end"
-                      tone={gap >= 0 ? 'brand' : 'muted'}
-                      className="mt-2"
-                    />
-                  </TableCell>
-                  <TableCell align="right" className="text-ink-3">
-                    {r.pagesYou} / {r.pagesTop}
-                  </TableCell>
-                  <TableCell align="right">
+            {rows.map(({ node: n, you: mine, top: best, gap, rec }) => (
+              <TableRow key={n.id}>
+                <TableCell>
+                  <CellStack
+                    primary={
+                      <Link
+                        to={routes.subcategory(n.id)}
+                        className="block truncate text-ink"
+                        title={n.display_name}
+                      >
+                        {n.display_name}
+                      </Link>
+                    }
+                    secondary={
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-mono" title={n.url ?? undefined}>
+                          {n.url ? shortPath(n.url) : `Not on ${project.client.name}'s site`}
+                        </span>
+                        {n.child_count > 0 && (
+                          <Link
+                            to={routes.category(n.id)}
+                            className="shrink-0 font-sans whitespace-nowrap"
+                          >
+                            {n.child_count} {n.child_count === 1 ? 'subcategory' : 'subcategories'}
+                          </Link>
+                        )}
+                      </span>
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  {n.status ? <RankingStatusPill status={n.status} /> : <Pill>No data</Pill>}
+                </TableCell>
+                <TableCell align="right" className="text-ink-3">
+                  {n.keywords.keywords ? formatNumber(n.keywords.search_volume) : '–'}
+                </TableCell>
+                <TableCell align="right">
+                  <CellStack
+                    primary={formatNumber(mine.traffic)}
+                    secondary={best ? `${best.site.name} ${formatNumber(best.traffic)}` : undefined}
+                  />
+                </TableCell>
+                <TableCell align="right">
+                  <span
+                    className={cn('block', gap >= 0 ? 'font-medium text-success-fg' : 'text-ink')}
+                  >
+                    {formatSigned(gap)}
+                  </span>
+                  <BarTrack
+                    value={gap}
+                    max={maxGap}
+                    size="sm"
+                    align="end"
+                    tone={gap >= 0 ? 'brand' : 'muted'}
+                    className="mt-2"
+                  />
+                </TableCell>
+                <TableCell align="right" className="text-ink-3">
+                  {mine.pages} / {best?.pages ?? 0}
+                </TableCell>
+                <TableCell align="right">
+                  {rec && (
                     <PlanToggleButton
-                      added={inPlan}
+                      added={rec.in_plan}
                       addLabel="+ Add"
-                      itemName={r.name}
-                      onToggle={(add) =>
-                        setPlan((p) => (add ? [...p, r.name] : p.filter((n) => n !== r.name)))
-                      }
+                      itemName={n.display_name}
+                      onToggle={(add) => onPlanToggle(rec, add)}
                     />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
         <TableFooter>
-          <span className="tabular-nums text-muted">
-            {rows.length} of {bucketTotals[filter]}
+          <span className="text-muted tabular-nums">
+            {rows.length} of {children.length}
           </span>
-          <Link to={routes.subcategory()} className="inline-flex items-center gap-1.5 font-medium">
-            View all
-            <ArrowRight size={14} aria-hidden />
-          </Link>
         </TableFooter>
       </Card>
 
-      <SourceFooter>Traffic, search volume and rankings: {project.source}</SourceFooter>
+      <SourceFooter>
+        Traffic, search volume and rankings: DataForSEO. Each row covers the subcategory and
+        everything under it.
+      </SourceFooter>
     </>
   );
 }
+
+const statusRank = (s: RankingStatus | null) => (s ? statusOrder.indexOf(s) : statusOrder.length);

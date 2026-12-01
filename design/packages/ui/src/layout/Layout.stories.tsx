@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ClipboardCheck, Download, LayoutDashboard, ListTree, TrendingUp, Users } from 'lucide-react';
+import {
+  ClipboardCheck,
+  Download,
+  LayoutDashboard,
+  ListTree,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import { AppShell } from './AppShell';
 import { NavItem, NavSection, ProjectSwitcher, SidebarBrand } from './Sidebar';
 import { TreeNav, type TreeNavNode } from './TreeNav';
@@ -50,6 +57,8 @@ const tree: TreeNavNode[] = [
           { id: 'fd', label: 'French door', href: '#' },
           { id: 'cd', label: 'Counter depth', href: '#' },
           { id: 'gar', label: 'Garage', gap: true, href: '#' },
+          { id: 'ret', label: 'Retro', placement: 'added', href: '#' },
+          { id: 'pr', label: 'Panel ready', placement: 'moved', href: '#' },
         ],
       },
       { id: 'cook', label: 'Cooking', meta: '64', children: [{ id: 'rng', label: 'Ranges' }] },
@@ -92,7 +101,15 @@ function DemoSidebar({ withTree }: { withTree?: boolean }) {
                 From PIM export, 14 Nov<span className="tabular-nums">298</span>
               </>
             }
-            footer={<Switch label="Show content gaps" spread checked={gaps} onCheckedChange={setGaps} className="w-full text-label text-ink-4" />}
+            footer={
+              <Switch
+                label="Show content gaps"
+                spread
+                checked={gaps}
+                onCheckedChange={setGaps}
+                className="w-full text-label text-ink-4"
+              />
+            }
           />
         )}
         <NavItem href="#" icon={<Users size={18} strokeWidth={1.6} aria-hidden />}>
@@ -139,11 +156,19 @@ export const Shell: StoryObj = {
 export const Headers: StoryObj = {
   render: () => (
     <div className="flex flex-col gap-10">
-      <PageHeader title="Action plan" eyebrow="AJ Madison" actions={<Button variant="primary">Export CSV</Button>} />
+      <PageHeader
+        title="Action plan"
+        eyebrow="AJ Madison"
+        actions={<Button variant="primary">Export CSV</Button>}
+      />
       <PageHeader
         size="md"
         title="French door refrigerators"
-        badge={<Pill tone="warning" size="lg">Ranking potential</Pill>}
+        badge={
+          <Pill tone="warning" size="lg">
+            Ranking potential
+          </Pill>
+        }
         eyebrow={
           <Breadcrumb>
             <BreadcrumbItem>Appliances</BreadcrumbItem>
@@ -154,7 +179,9 @@ export const Headers: StoryObj = {
       <PageHeader
         size="md"
         title="Page audit"
-        subtitle={<Mono className="text-small text-ink-4">ajmadison.com/refrigerators/french-door</Mono>}
+        subtitle={
+          <Mono className="text-small text-ink-4">ajmadison.com/refrigerators/french-door</Mono>
+        }
       />
     </div>
   ),
@@ -180,7 +207,9 @@ export const Surfaces: StoryObj = {
         {['Actions', 'New pages', 'Structure changes', 'Page fixes'].map((label, i) => (
           <Tile key={label} className="flex flex-col gap-4 px-5 py-[18px]">
             <span className="text-small text-ink-3">{label}</span>
-            <span className="text-metric-lg font-medium tracking-metric tabular-nums">{[8, 3, 2, 3][i]}</span>
+            <span className="text-metric-lg font-medium tracking-metric tabular-nums">
+              {[8, 3, 2, 3][i]}
+            </span>
           </Tile>
         ))}
       </Well>
@@ -214,8 +243,13 @@ export const Callouts: StoryObj = {
           </>
         }
       >
-        <span>Move French door refrigerators directly under Refrigerators and redirect the old URL.</span>
-        <PathCrumbs variant="onTint" parts={['Home', 'Appliances', 'Refrigerators', 'French door refrigerators']} />
+        <span>
+          Move French door refrigerators directly under Refrigerators and redirect the old URL.
+        </span>
+        <PathCrumbs
+          variant="onTint"
+          parts={['Home', 'Appliances', 'Refrigerators', 'French door refrigerators']}
+        />
       </Callout>
     </div>
   ),

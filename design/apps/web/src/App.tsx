@@ -14,6 +14,7 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route index element={<OverviewPage />} />
         <Route path="competitors" element={<CompetitorsPage />} />
+        <Route path="categories" element={<CategoryPage />} />
         <Route path="categories/:categoryId" element={<CategoryPage />} />
         <Route path="subcategories/:subcategoryId" element={<SubcategoryPage />} />
         <Route path="plan" element={<ActionPlanPage />} />

@@ -1,6 +1,6 @@
 """
 Competitors screen: the client vs each competitor, built from data we already have.
-Site-level totals (whole-site traffic, monthly history, backlinks) need a site_stats table: not built yet.
+Whole-site monthly traffic now lives in site_stats (see routers/overview.py); this screen doesn't use it yet.
 """
 from fastapi import APIRouter, Depends
 from sqlalchemy import text

@@ -4,7 +4,7 @@ They are not the database tables. A response often joins several tables,
 and never exposes columns a screen doesn't need.
 """
 import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,6 +18,17 @@ class SiteOut(BaseModel):
 class SubcategoryRef(BaseModel):
     id: int
     name: str
+    display_name: Optional[str] = None   # what the client's site calls it; set where screens show the tree
+
+
+# Where a tree node stands against the client's own site menu:
+#   same  = the client has this page in the same place
+#   moved = the client has the page, but under another parent (we moved it, e.g. an accessory under its appliance)
+#   added = proposed by us (source ai / human): not on the client's site
+SitePlacement = Literal["same", "moved", "added"]
+
+# Where a node came from: scraped from the client's own site, or proposed by an AI system / a person.
+SubcategorySource = Literal["client_site", "ai", "human"]
 
 
 class ProjectOut(BaseModel):
@@ -44,19 +55,31 @@ class KeywordSummary(BaseModel):
     client_ranked: int = 0           # keywords where the client is in the top 50
     gap_keywords: int = 0            # a competitor is in the top 50, the client isn't
     gap_volume: int = 0
+    client_best_position: Optional[int] = None   # client's best position over these keywords (None = not in top 50)
+
+
+# The four buckets of the Categories screen. None = nobody has a page and nobody ranks.
+RankingStatus = Literal["performing", "potential", "not-ranking", "gap"]
 
 
 class SubcategoryNode(BaseModel):
+    """One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it."""
     id: int
     parent_id: Optional[int]
-    name: str
+    name: str                        # internal name (stable key)
+    display_name: str                # what to show: the client's own label, or name when it has none
+    source: SubcategorySource        # client_site = one of the client's own types; ai / human = our proposal
+    placement: SitePlacement
     level: int                       # 0 = the project's root
+    child_count: int                 # direct children; 0 = leaf (the sidebar shows no expander)
     client_has_page: bool
+    status: Optional[RankingStatus]
     coverage: list[SiteCoverage]
     keywords: KeywordSummary
 
 
 class SubcategoryPage(BaseModel):
+    subcategory: SubcategoryRef      # the node the page is labelled with: this one or one under it
     page_id: int
     site_id: int
     site_name: str
@@ -69,11 +92,27 @@ class SubcategoryPage(BaseModel):
     ranking_keywords: Optional[int]
 
 
+class SitePositions(BaseModel):
+    """One site's Google positions over this subcategory's keywords (latest snapshot)."""
+    site_id: int
+    role: Literal["client", "competitor"]
+    keywords_ranked: int             # keywords where the site is in the top 50
+    avg_position: Optional[float]    # over the ranked keywords only; None = ranks for none
+
+
 class SubcategoryDetail(BaseModel):
+    """One node. status, keywords, positions and pages cover the node AND everything under it."""
     id: int
     name: str
+    display_name: str
+    source: SubcategorySource
+    placement: SitePlacement
+    url: Optional[str]               # the client's own menu page for this node, if it has one
     parent: Optional[SubcategoryRef]
     children: list[SubcategoryRef]
+    status: Optional[RankingStatus]
+    keywords: KeywordSummary
+    positions: list[SitePositions]   # every project site, client first
     pages: list[SubcategoryPage]
 
 
@@ -92,6 +131,7 @@ class KeywordRow(BaseModel):
     keyword: str
     brand: Optional[str]
     search_volume: Optional[int]     # None = no data from the provider
+    serp_features: list[str]         # ai_overview, popular_products… (empty = plain organic results)
     as_of: datetime.date
     subcategories: list[SubcategoryRef]
     positions: list[Position]        # only sites in the top 50; a missing site = not ranking
@@ -101,6 +141,54 @@ class KeywordRow(BaseModel):
 class KeywordPage(BaseModel):
     total: int
     items: list[KeywordRow]
+
+
+# ---------------------------------------------------------------- overview
+
+class Change(BaseModel):
+    """Change vs the same month a year earlier. The frontend formats it (formatDelta)."""
+    percent: float                   # 8.8 means +8.8%
+    direction: Literal["up", "down", "flat"]
+    compared_to: datetime.date       # the month it is compared with
+
+
+class Kpi(BaseModel):
+    """One stat tile. `value` is a raw number (format with formatCompact / formatNumber); None = no data yet."""
+    key: str
+    label: str
+    info: str
+    value: Optional[Union[int, float]]
+    change: Optional[Change] = None
+    split: bool = False              # show the organic/paid SplitBar under this tile
+
+
+class TrafficSplit(BaseModel):
+    organic: float                   # percent of total traffic, latest month
+    paid: float
+
+
+class TrafficSeries(BaseModel):
+    """Parallel arrays, oldest month first: months[i] goes with organic[i] and paid[i]. Raw visits, not thousands."""
+    months: list[datetime.date]      # first day of each month
+    organic: list[int]
+    paid: list[int]
+
+
+class OverviewCallout(BaseModel):
+    key: str
+    text: str
+    action: str
+
+
+class Overview(BaseModel):
+    site: SiteOut
+    role: Literal["client", "competitor"]
+    month: datetime.date             # latest month in the data; KPIs describe this month
+    source: str
+    kpis: list[Kpi]
+    traffic_split: Optional[TrafficSplit]
+    traffic: TrafficSeries
+    callouts: list[OverviewCallout]
 
 
 # ---------------------------------------------------------------- competitors

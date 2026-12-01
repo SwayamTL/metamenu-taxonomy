@@ -13,8 +13,10 @@ export const project = {
 export const routes = {
   overview: '/',
   competitors: '/competitors',
-  category: (id = 'refrigerators') => `/categories/${id}`,
-  subcategory: (id = 'french-door') => `/subcategories/${id}`,
+  // No id = the project's root category.
+  category: (id?: number | string) => (id == null ? '/categories' : `/categories/${id}`),
+  // Mock pages link to Microwave Ovens (id 70), a real subcategory with pages on every loaded site.
+  subcategory: (id: number | string = 70) => `/subcategories/${id}`,
   plan: '/plan',
   audit: (id = 'french-door') => `/audit/${id}`,
   designSystem: '/design-system',

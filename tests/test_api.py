@@ -42,6 +42,60 @@ def test_subcategory_tree_lists_every_site_for_every_subcategory():
         assert c["client_has_page"] == (client_row["pages"] > 0)
 
 
+def _own_data_nodes():
+    """Product types: nodes with their own keywords or AI labels (menu groups and the root have none)."""
+    with engine.connect() as conn:
+        return set(conn.execute(text("""
+            SELECT subcategory_id FROM keyword_subcategories
+            UNION SELECT subcategory_id FROM page_subcategories WHERE source = 'ai'""")).scalars())
+
+
+@needs_data
+def test_menu_group_status_follows_its_subtree():
+    own = _own_data_nodes()
+    for c in client.get(f"/projects/{PROJECT}/subcategories").json():
+        if c["id"] in own:
+            continue
+        best = c["keywords"]["client_best_position"]
+        if c["client_has_page"]:
+            expected = "not-ranking" if best is None else "performing" if best <= 10 else "potential"
+            assert c["status"] == expected, c["name"]
+        else:
+            assert c["status"] in ("gap", None), c["name"]
+
+
+@needs_data
+def test_status_agrees_with_content_gap_suggestions():
+    """The rules job suggests a page where the client has none of its own, so those nodes must show as gaps,
+    even when the client has a page further down (Refrigerators vs Target's mini-fridge page)."""
+    tree = {c["id"]: c for c in client.get(f"/projects/{PROJECT}/subcategories").json()}
+    recs = client.get(f"/projects/{PROJECT}/recommendations").json()
+    for r in recs:
+        if r["rec_type"] == "content_gap":
+            assert tree[r["subcategory"]["id"]]["status"] == "gap", r["subcategory"]["name"]
+
+
+@needs_data
+def test_subcategory_detail_agrees_with_the_tree():
+    project = client.get(f"/projects/{PROJECT}").json()
+    node = next(c for c in client.get(f"/projects/{PROJECT}/subcategories").json() if c["keywords"]["keywords"])
+    detail = client.get(f"/projects/{PROJECT}/subcategories/{node['id']}").json()
+    assert detail["status"] == node["status"]
+    assert detail["keywords"] == node["keywords"]
+    assert [p["site_id"] for p in detail["positions"]] == [project["client"]["id"], *(s["id"] for s in project["competitors"])]
+    client_positions = detail["positions"][0]
+    assert client_positions["keywords_ranked"] == node["keywords"]["client_ranked"]
+    for p in detail["positions"]:
+        assert (p["avg_position"] is None) == (p["keywords_ranked"] == 0)
+
+
+@needs_data
+def test_keywords_carry_serp_features():
+    page = client.get(f"/projects/{PROJECT}/keywords", params={"limit": 50}).json()
+    assert all(isinstance(r["serp_features"], list) for r in page["items"])
+    assert any(r["serp_features"] for r in page["items"])
+
+
 @needs_data
 def test_subcategory_outside_project_is_404():
     assert client.get(f"/projects/{PROJECT}/subcategories/999999").status_code == 404
@@ -94,3 +148,86 @@ def test_trigger_rejects_a_competitor_page():
         "action_type": "page_fix", "subcategory_id": row.subcategory_id, "page_id": row.page_id,
         "recommendation": "should be refused"})
     assert r.status_code == 422 and "not a page of the client" in r.json()["detail"]
+
+
+def _has_site_stats():
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT EXISTS (SELECT 1 FROM site_stats)")).scalar()
+
+
+needs_site_stats = pytest.mark.skipif(PROJECT is None or not _has_site_stats(),
+                                      reason="no site_stats loaded (scripts/site_history.py + app.loaders.site_stats)")
+
+
+@needs_site_stats
+def test_overview_matches_the_frontend_tiles_and_chart():
+    o = client.get(f"/projects/{PROJECT}/overview").json()
+    assert o["role"] == "client"
+    # same tiles, same order as design/apps/web/src/mocks/overview.ts
+    assert [k["label"] for k in o["kpis"]] == [
+        "Total traffic", "Authority score", "Ranking pages", "Category pages",
+        "Organic keywords", "Paid keywords", "Backlinks", "Referring domains"]
+    t = o["traffic"]
+    assert len(t["months"]) == len(t["organic"]) == len(t["paid"]) <= 24
+    assert t["months"] == sorted(t["months"]) and t["months"][-1] == o["month"]
+    total = next(k for k in o["kpis"] if k["key"] == "total_traffic")
+    assert total["value"] == t["organic"][-1] + t["paid"][-1]
+    if o["traffic_split"]:
+        assert abs(o["traffic_split"]["organic"] + o["traffic_split"]["paid"] - 100) < 0.11
+
+
+@needs_site_stats
+def test_overview_range_and_site_checks():
+    assert len(client.get(f"/projects/{PROJECT}/overview?months=6").json()["traffic"]["months"]) <= 6
+    assert client.get(f"/projects/{PROJECT}/overview?site_id=999999").status_code == 404
+    project = client.get(f"/projects/{PROJECT}").json()
+    for s in project["competitors"]:
+        r = client.get(f"/projects/{PROJECT}/overview?site_id={s['id']}")
+        assert r.status_code in (200, 404)          # 404 only when that site has no site_stats yet
+        if r.status_code == 200:
+            assert r.json()["role"] == "competitor"
+
+
+@needs_data
+def test_tree_numbers_roll_up_from_children():
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    by_parent = {}
+    for n in tree:
+        by_parent.setdefault(n["parent_id"], []).append(n)
+
+    def pages(n):
+        return sum(s["pages"] for s in n["coverage"])
+
+    for n in tree:
+        kids = by_parent.get(n["id"], [])
+        assert n["child_count"] == len(kids), n["name"]
+        for k in kids:      # a node covers its whole subtree, so no child can beat its parent
+            assert pages(k) <= pages(n) and k["keywords"]["keywords"] <= n["keywords"]["keywords"], (n["name"], k["name"])
+    root = by_parent[None][0]
+    assert root["keywords"]["keywords"] == client.get(f"/projects/{PROJECT}/keywords").json()["total"]
+
+
+@needs_data
+def test_detail_and_keywords_include_the_subtree():
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    parent = next((n for n in tree if n["child_count"] and n["level"] > 0 and n["keywords"]["keywords"]), None)
+    if parent is None:
+        pytest.skip("flat tree")
+    d = client.get(f"/projects/{PROJECT}/subcategories/{parent['id']}").json()
+    assert d["keywords"] == parent["keywords"]
+    assert len(d["children"]) == parent["child_count"]
+    kw = client.get(f"/projects/{PROJECT}/keywords", params={"subcategory_id": parent["id"]}).json()
+    assert kw["total"] == parent["keywords"]["keywords"]
+
+
+@needs_data
+def test_tree_nodes_say_how_they_compare_with_the_client_site():
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    assert all(n["display_name"] for n in tree)
+    assert {n["placement"] for n in tree} <= {"same", "moved", "added"}
+    root = next(n for n in tree if n["parent_id"] is None)
+    assert root["placement"] == "same"
+    d = client.get(f"/projects/{PROJECT}/subcategories/{tree[-1]['id']}").json()
+    assert d["display_name"] == tree[-1]["display_name"] and d["placement"] == tree[-1]["placement"]
+    assert all((n["placement"] == "added") == (n["source"] != "client_site") for n in tree)
+    assert d["source"] == tree[-1]["source"]

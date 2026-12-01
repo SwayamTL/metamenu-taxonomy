@@ -47,12 +47,14 @@ Load data (paths relative to `metamenu-taxanomy/`, data lives one folder up), in
 uv run python -m app.loaders.pages ../bestbuy_pages_all.jsonl bestbuy.com "Best Buy"
 uv run python -m app.loaders.pages ../target_pages_all.jsonl  target.com  "Target"
 uv run python -m app.loaders.pages "../pages_all(Walmart).jsonl" walmart.com "Walmart"
-uv run python -m app.loaders.subcategories ../target_types_kitchen_appliances.csv target.com
+uv run python -m app.loaders.subcategories ../target_tree_kitchen_appliances.csv target.com   # the tree (python3 ../scripts/build_tree.py rebuilds it)
 uv run python -m app.loaders.golden_matches ../golden/v2/golden_v2_fixed.jsonl
 uv run python -m app.loaders.ai_matches "../pages_all(BestBuy)_categorized.jsonl"
 uv run python -m app.loaders.ai_matches "../pages_all(Target)_categorized.jsonl"
+uv run python -m app.loaders.ai_matches "../pages_all (walmart)_categorized.jsonl"
 uv run python -m app.loaders.page_types golden ../golden/v2/golden_v2_fixed.jsonl
 uv run python -m app.loaders.keywords ../keywords/out/export/keywords.csv
+uv run python -m app.loaders.site_stats ../sites/raw/historical_rank_overview/*.json   # fetch first: python3 ../scripts/site_history.py
 uv run python -m app.jobs.seed            # the first project (needs the data above)
 uv run python -m app.jobs.run_rules 1     # recommendations for project 1
 ```

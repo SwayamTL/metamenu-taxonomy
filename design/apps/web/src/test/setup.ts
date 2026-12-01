@@ -14,3 +14,12 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 Element.prototype.scrollIntoView ??= () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
+
+// Every test talks to an in-memory fake of the backend instead of the network.
+import { beforeEach, vi } from 'vitest';
+import { fakeFetch, resetFakeApi } from './fakeApi';
+
+beforeEach(() => {
+  resetFakeApi();
+  vi.stubGlobal('fetch', vi.fn(fakeFetch));
+});
