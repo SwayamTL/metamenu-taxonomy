@@ -10,20 +10,9 @@ export const project = {
   source: 'DataForSEO, Nov 2026',
 };
 
-export const routes = {
-  overview: '/',
-  competitors: '/competitors',
-  // No id = the project's root category.
-  category: (id?: number | string) => (id == null ? '/categories' : `/categories/${id}`),
-  // Mock pages link to Microwave Ovens (id 70), a real subcategory with pages on every loaded site.
-  subcategory: (id: number | string = 70) => `/subcategories/${id}`,
-  plan: '/plan',
-  audit: (id = 'french-door') => `/audit/${id}`,
-  designSystem: '/design-system',
-};
-
-const sub = routes.subcategory();
-const cat = routes.category();
+// Demo tree for the design-system page; its links go nowhere.
+const sub = '#';
+const cat = '#';
 
 export const categoryTree: TreeNavNode[] = [
   {

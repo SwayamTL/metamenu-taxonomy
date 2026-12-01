@@ -2,3 +2,13 @@
 
 /* Also generate utilities used by the app's own pages. */
 @source './';
+
+/* NavigationProgress: a bar sliding across the top while a route loads. */
+@keyframes nav-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

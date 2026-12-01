@@ -1,8 +1,19 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import type { PlanItem, Project, Recommendation } from './types';
+import createClient from 'openapi-fetch';
+import type { paths } from './schema';
 
-/** Vite proxies /api to the FastAPI backend (see vite.config.ts). */
-const BASE = '/api';
+/**
+ * Typed HTTP client for the FastAPI backend. Paths, params and bodies are checked against
+ * `schema.d.ts` (generated: `pnpm gen:api`). Vite proxies /api to the backend (vite.config.ts).
+ *
+ * Use it through the query options in `queries.ts` and the mutations in `mutations.ts`,
+ * never directly from a component: that is what keeps the cache the single source of truth.
+ */
+export const http = createClient<paths>({
+  // Absolute, so it also works outside a browser (tests run in jsdom).
+  baseUrl: new URL('/api', globalThis.location?.origin ?? 'http://localhost').href,
+  // Look `fetch` up on every call, so tests can stub it after this module loads.
+  fetch: (request) => globalThis.fetch(request),
+});
 
 export class ApiError extends Error {
   constructor(
@@ -10,77 +21,29 @@ export class ApiError extends Error {
     message: string,
   ) {
     super(message);
+    this.name = 'ApiError';
   }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
-    ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
-  });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(res.status, body?.detail ?? res.statusText);
+/** True for "this thing doesn't exist" (404) and "that id makes no sense" (422). */
+export const isNotFound = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 422);
+
+function messageOf(error: unknown, fallback: string): string {
+  const detail = (error as { detail?: unknown } | undefined)?.detail;
+  if (typeof detail === 'string') return detail;
+  // FastAPI validation errors: [{ msg: "..." }, ...]
+  if (Array.isArray(detail) && typeof detail[0]?.msg === 'string') return detail[0].msg as string;
+  return fallback;
+}
+
+/** Turn openapi-fetch's `{ data, error }` into "return the data or throw an ApiError". */
+export async function unwrap<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok || error !== undefined) {
+    throw new ApiError(response.status, messageOf(error, response.statusText || 'Request failed'));
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
-}
-
-interface ApiState<T> {
-  data?: T;
-  error?: Error;
-  path?: string;
-}
-
-/**
- * GET `path` and re-fetch when it changes. Pass null to skip (e.g. while an id is unknown).
- * `reload()` re-fetches and keeps the old data on screen until the new data arrives.
- */
-export function useApi<T>(path: string | null) {
-  const [state, setState] = useState<ApiState<T>>({});
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    if (!path) return;
-    const ctrl = new AbortController();
-    api<T>(path, { signal: ctrl.signal }).then(
-      (data) => setState({ data, path }),
-      (error: Error) => {
-        if (!ctrl.signal.aborted) setState({ error, path });
-      },
-    );
-    return () => ctrl.abort();
-  }, [path, version]);
-
-  const current = state.path === path;
-  return {
-    data: current ? state.data : undefined,
-    error: current ? state.error : undefined,
-    loading: !!path && !current,
-    reload: () => setVersion((v) => v + 1),
-  };
-}
-
-/** The project the app is looking at. Loaded once by AppLayout. */
-export const ProjectContext = createContext<Project | null>(null);
-
-export function useProject(): Project | null {
-  return useContext(ProjectContext);
-}
-
-/** Add a recommendation to the action plan, or remove the plan item made from it. */
-export async function setRecommendationInPlan(
-  projectId: number,
-  rec: Recommendation,
-  add: boolean,
-) {
-  if (add) {
-    await api(`/projects/${projectId}/plan-items`, {
-      method: 'POST',
-      body: JSON.stringify({ recommendation_id: rec.id }),
-    });
-    return;
-  }
-  const items = await api<PlanItem[]>(`/projects/${projectId}/plan-items`);
-  const item = items.find((i) => i.recommendation_id === rec.id);
-  if (item) await api(`/plan-items/${item.id}`, { method: 'DELETE' });
+  return data as T;
 }

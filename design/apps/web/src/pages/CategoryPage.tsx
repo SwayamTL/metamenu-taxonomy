@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import {
   AvatarStack,
@@ -35,13 +35,18 @@ import {
   rankingStatusMeta,
   type RankingStatus,
 } from '@metamenu/ui';
-import { setRecommendationInPlan, useApi, useProject } from '../api/client';
+import { usePlanToggle } from '../api/mutations';
+import { projectQueries } from '../api/queries';
 import type { Project, Recommendation, Site, SubcategoryNode } from '../api/types';
-import { routes } from '../mocks/project';
+import { useLinks, useProject, useProjectId } from '../app/project';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { QueryError } from '../components/QueryError';
+import { enumParam, useUrlState } from '../lib/urlState';
 
 type Filter = RankingStatus | 'all';
 
 const statusOrder: RankingStatus[] = ['performing', 'potential', 'not-ranking', 'gap'];
+const filterParam = enumParam<Filter>(['all', ...statusOrder]);
 
 const bucketInfo: Record<RankingStatus, string> = {
   performing: 'You have a page and your best keyword ranks in the top 10 on Google',
@@ -81,40 +86,58 @@ const shortPath = (url: string) => url.replace(/^https?:\/\/[^/]+/, '') || '/';
 
 export function CategoryPage() {
   const { categoryId } = useParams();
+  const projectId = useProjectId();
   const project = useProject();
-  const base = project ? `/projects/${project.id}` : null;
-  const tree = useApi<SubcategoryNode[]>(base && `${base}/subcategories`);
-  const recs = useApi<Recommendation[]>(base && `${base}/recommendations`);
+  // Both are shared with other screens (the sidebar uses the tree), so usually already cached.
+  const tree = useQuery(projectQueries.tree(projectId));
+  const recs = useQuery(projectQueries.recommendations(projectId));
+  const plan = usePlanToggle(projectId);
 
   const id = categoryId ?? (project ? String(project.root_subcategory.id) : undefined);
   const node = tree.data?.find((n) => String(n.id) === id);
 
-  if (tree.error || recs.error || (tree.data && !node)) {
+  if (tree.error) {
+    return (
+      <>
+        <PageHeader title="Categories" />
+        <QueryError
+          title="Couldn't load the categories"
+          error={tree.error}
+          onRetry={() => void tree.refetch()}
+        />
+      </>
+    );
+  }
+  if (tree.data && project && !node) {
     return (
       <>
         <PageHeader title="Category not found" />
         <Callout tone="warning" title="Couldn't load this category">
-          {tree.error?.message ??
-            recs.error?.message ??
-            `"${categoryId}" isn't a category in this project. Pick one from the category tree.`}
+          {`"${categoryId}" isn't a category in this project. Pick one from the category tree.`}
         </Callout>
       </>
     );
   }
-  if (!project || !tree.data || !node) return <PageHeader title="Loading category…" />;
+  if (!project || !tree.data || !node) return <PageSkeleton label="Loading the category" />;
 
   return (
-    <CategoryView
-      key={node.id}
-      project={project}
-      tree={tree.data}
-      node={node}
-      recommendations={recs.data ?? []}
-      onPlanToggle={async (rec, add) => {
-        await setRecommendationInPlan(project.id, rec, add);
-        recs.reload();
-      }}
-    />
+    <>
+      <CategoryView
+        project={project}
+        tree={tree.data}
+        node={node}
+        recommendations={recs.data ?? []}
+        isPlanPending={plan.isPending}
+        onPlanToggle={plan.toggle}
+      />
+      {recs.error && (
+        <QueryError
+          title="Couldn't load the recommendations"
+          error={recs.error}
+          onRetry={() => void recs.refetch()}
+        />
+      )}
+    </>
   );
 }
 
@@ -125,15 +148,18 @@ function CategoryView({
   tree,
   node,
   recommendations,
+  isPlanPending,
   onPlanToggle,
 }: {
   project: Project;
   tree: SubcategoryNode[];
   node: SubcategoryNode;
   recommendations: Recommendation[];
+  isPlanPending: (rec: Recommendation) => boolean;
   onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('all');
+  const links = useLinks();
+  const [filter, setFilter] = useUrlState<Filter>('status', 'all', filterParam);
 
   const byId = new Map(tree.map((n) => [n.id, n]));
   const ancestors: SubcategoryNode[] = [];
@@ -196,7 +222,7 @@ function CategoryView({
             <Breadcrumb>
               {ancestors.map((a) => (
                 <BreadcrumbItem key={a.id} asChild>
-                  <Link to={routes.category(a.id)}>{a.display_name}</Link>
+                  <Link to={links.category(a.id)}>{a.display_name}</Link>
                 </BreadcrumbItem>
               ))}
             </Breadcrumb>
@@ -209,7 +235,7 @@ function CategoryView({
         actions={
           <>
             <Button asChild>
-              <Link to={routes.competitors}>
+              <Link to={links.competitors()}>
                 <AvatarStack initials={project.competitors.map((c) => initials(c.name))} />
                 {project.competitors.length}{' '}
                 {project.competitors.length === 1 ? 'competitor' : 'competitors'}
@@ -339,7 +365,7 @@ function CategoryView({
                   <CellStack
                     primary={
                       <Link
-                        to={routes.subcategory(n.id)}
+                        to={links.subcategory(n.id)}
                         className="block truncate text-ink"
                         title={n.display_name}
                       >
@@ -353,7 +379,7 @@ function CategoryView({
                         </span>
                         {n.child_count > 0 && (
                           <Link
-                            to={routes.category(n.id)}
+                            to={links.category(n.id)}
                             className="shrink-0 font-sans whitespace-nowrap"
                           >
                             {n.child_count} {n.child_count === 1 ? 'subcategory' : 'subcategories'}
@@ -397,6 +423,7 @@ function CategoryView({
                   {rec && (
                     <PlanToggleButton
                       added={rec.in_plan}
+                      aria-busy={isPlanPending(rec) || undefined}
                       addLabel="+ Add"
                       itemName={n.display_name}
                       onToggle={(add) => onPlanToggle(rec, add)}

@@ -30,11 +30,13 @@ import {
   type WorkStatus,
 } from '@metamenu/ui';
 import { planActions } from '../mocks/plan';
-import { project, routes } from '../mocks/project';
+import { project } from '../mocks/project';
+import { useLinks } from '../app/project';
 
 type Filter = 'all' | ActionType;
 
 export function ActionPlanPage() {
+  const links = useLinks();
   const [filter, setFilter] = useState<Filter>('all');
   const [statuses, setStatuses] = useState<Record<string, WorkStatus>>({});
   const [removed, setRemoved] = useState<string[]>([]);
@@ -76,7 +78,11 @@ export function ActionPlanPage() {
       <Well aria-label="Plan summary" columns={4}>
         <StatTile size="lg" label="Actions" value={live.length} />
         <StatTile size="lg" label="New pages" value={count((a) => a.type === 'new-page')} />
-        <StatTile size="lg" label="Structure changes" value={count((a) => a.type === 'structure')} />
+        <StatTile
+          size="lg"
+          label="Structure changes"
+          value={count((a) => a.type === 'structure')}
+        />
         <StatTile size="lg" label="Page fixes" value={count((a) => a.type === 'page-fix')} />
         <Tile className="col-span-full flex flex-col gap-3.5 px-5 py-[18px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -149,14 +155,18 @@ export function ActionPlanPage() {
           </TableHead>
           <TableBody>
             {visible.map((a) => {
-              const href = a.target === 'subcategory' ? routes.subcategory() : routes.category();
+              const href = a.target === 'subcategory' ? links.subcategory() : links.category();
               return (
                 <TableRow key={a.id}>
                   <TableCell>
                     <CellStack
                       overline={a.parent}
                       primary={
-                        <Link to={href} className="block truncate font-medium text-ink" title={a.name}>
+                        <Link
+                          to={href}
+                          className="block truncate font-medium text-ink"
+                          title={a.name}
+                        >
                           {a.name}
                         </Link>
                       }

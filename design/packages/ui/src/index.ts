@@ -18,6 +18,8 @@ export * from './primitives/Breadcrumb';
 export * from './primitives/PathCrumbs';
 export * from './primitives/Code';
 export * from './primitives/Text';
+export * from './primitives/Skeleton';
+export * from './primitives/Toast';
 
 // Layout
 export * from './layout/AppShell';

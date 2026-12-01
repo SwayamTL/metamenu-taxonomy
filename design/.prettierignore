@@ -2,3 +2,4 @@ design-reference/
 dist/
 storybook-static/
 pnpm-lock.yaml
+apps/web/src/api/schema.d.ts

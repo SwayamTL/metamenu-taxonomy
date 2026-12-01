@@ -11,10 +11,11 @@ import {
   TableRow,
 } from '@metamenu/ui';
 import { auditSites, type ContentElement } from '../mocks/audit';
-import { routes } from '../mocks/project';
+import { useLinks } from '../app/project';
 
 /** Content elements on your page vs each competitor's matched page. */
 export function ContentElementsTable({ elements }: { elements: ContentElement[] }) {
+  const links = useLinks();
   return (
     <Table minWidth={1040}>
       <colgroup>
@@ -50,7 +51,7 @@ export function ContentElementsTable({ elements }: { elements: ContentElement[] 
             <TableCell align="right">
               {e.fixLabel && (
                 <Button asChild size="sm">
-                  <Link to={routes.plan}>{e.fixLabel}</Link>
+                  <Link to={links.plan()}>{e.fixLabel}</Link>
                 </Button>
               )}
             </TableCell>

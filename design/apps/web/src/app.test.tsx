@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { App } from './App';
 import { niceTicks } from './pages/OverviewPage';
+import { renderApp } from './test/renderApp';
 
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
-}
+/** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
+const renderAt = (path: string) => renderApp(`/projects/1${path === '/' ? '' : path}`);
+const h1 = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 describe('routes', () => {
   it.each([
@@ -20,9 +15,9 @@ describe('routes', () => {
     ['/plan', 'Action plan'],
     ['/audit/french-door', 'Page audit'],
     ['/design-system', 'Design system'],
-  ])('%s renders its page', (path, title) => {
+  ])('%s renders its page', async (path, title) => {
     renderAt(path);
-    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(await h1(title)).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 
@@ -40,19 +35,33 @@ describe('routes', () => {
     ).toBeInTheDocument();
   });
 
-  it('redirects unknown paths to the overview', () => {
-    renderAt('/nope');
-    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+  it('redirects unknown paths to the overview', async () => {
+    const { router } = renderAt('/nope');
+    expect(await h1('Overview')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/projects/1');
+  });
+
+  it('opens / and links from before projects were in the URL in the first project', async () => {
+    const { router } = renderApp('/categories/1?status=gap');
+    expect(await h1('Kitchen Appliances')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/projects/1/categories/1');
+    expect(router.state.location.search).toBe('?status=gap');
+  });
+
+  it('explains a project that does not exist', async () => {
+    renderApp('/projects/42');
+    expect(await h1('Project not found')).toBeInTheDocument();
   });
 });
 
 describe('sidebar', () => {
   it('shows the category tree only inside the category section', async () => {
     const { unmount } = renderAt('/');
+    await h1('Overview');
     expect(screen.queryByRole('tree')).toBeNull();
     unmount();
     renderAt('/subcategories/70');
-    const tree = screen.getByRole('tree', { name: 'Category tree' });
+    const tree = await screen.findByRole('tree', { name: 'Category tree' });
     expect(
       await within(tree).findByRole('treeitem', { name: /^Microwave Ovens/, selected: true }),
     ).toBeInTheDocument();
@@ -60,7 +69,7 @@ describe('sidebar', () => {
 
   it("shows Target's names and marks nodes that aren't on Target's site", async () => {
     renderAt('/subcategories/70');
-    const tree = screen.getByRole('tree', { name: 'Category tree' });
+    const tree = await screen.findByRole('tree', { name: 'Category tree' });
     expect(
       await within(tree).findByRole('treeitem', { name: /^Espresso Machines/ }),
     ).toBeInTheDocument();
@@ -73,7 +82,7 @@ describe('sidebar', () => {
 
   it('hides content gaps and our proposals when content gaps are off', async () => {
     renderAt('/subcategories/70');
-    const tree = screen.getByRole('tree', { name: 'Category tree' });
+    const tree = await screen.findByRole('tree', { name: 'Category tree' });
     await within(tree).findByRole('treeitem', { name: /^Breakfast Sandwich Makers/ });
     expect(within(tree).getByRole('treeitem', { name: /^Refrigerators/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('switch', { name: 'Show content gaps' }));
@@ -84,8 +93,9 @@ describe('sidebar', () => {
 
   it('navigates between pages', async () => {
     renderAt('/');
+    await h1('Overview');
     await userEvent.click(screen.getByRole('link', { name: /Action plan/ }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Action plan' })).toBeInTheDocument();
+    expect(await h1('Action plan')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Action plan/ })).toHaveAttribute(
       'aria-current',
       'page',
@@ -96,7 +106,7 @@ describe('sidebar', () => {
 describe('action plan', () => {
   it('filters, cycles status and removes rows', async () => {
     renderAt('/plan');
-    const actions = screen.getByRole('region', { name: 'Actions' });
+    const actions = await screen.findByRole('region', { name: 'Actions' });
     const rows = () => within(actions).getAllByRole('row').length - 1;
     expect(rows()).toBe(8);
 
@@ -129,7 +139,7 @@ describe('category', () => {
     expect(rows()).toBe(1);
     expect(within(table).getByRole('link', { name: 'Refrigerators' })).toHaveAttribute(
       'href',
-      '/subcategories/94',
+      '/projects/1/subcategories/94',
     );
   });
 
@@ -145,9 +155,7 @@ describe('category', () => {
 
   it('explains a category id that does not exist', async () => {
     renderAt('/categories/999');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Category not found' }),
-    ).toBeInTheDocument();
+    expect(await h1('Category not found')).toBeInTheDocument();
   });
 });
 
@@ -188,9 +196,7 @@ describe('subcategory', () => {
 
   it('explains a subcategory id that does not exist', async () => {
     renderAt('/subcategories/999');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Subcategory not found' }),
-    ).toBeInTheDocument();
+    expect(await h1('Subcategory not found')).toBeInTheDocument();
   });
 });
 

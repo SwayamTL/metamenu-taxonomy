@@ -58,6 +58,11 @@ class KeywordSummary(BaseModel):
     client_best_position: Optional[int] = None   # client's best position over these keywords (None = not in top 50)
 
 
+Role = Literal["client", "competitor"]
+RecType = Literal["content_gap", "structure", "page_fix", "proposed_subcategory"]
+ActionType = Literal["new_page", "structure", "page_fix"]
+PlanStatus = Literal["todo", "in_progress", "done"]
+
 # The four buckets of the Categories screen. None = nobody has a page and nobody ranks.
 RankingStatus = Literal["performing", "potential", "not-ranking", "gap"]
 
@@ -70,6 +75,7 @@ class SubcategoryNode(BaseModel):
     display_name: str                # what to show: the client's own label, or name when it has none
     source: SubcategorySource        # client_site = one of the client's own types; ai / human = our proposal
     placement: SitePlacement
+    url: Optional[str]               # the client's own menu page for this node; None = no menu page
     level: int                       # 0 = the project's root
     child_count: int                 # direct children; 0 = leaf (the sidebar shows no expander)
     client_has_page: bool
@@ -83,7 +89,7 @@ class SubcategoryPage(BaseModel):
     page_id: int
     site_id: int
     site_name: str
-    role: str
+    role: Role
     url: str
     breadcrumb: list[str]
     confidence: Optional[float]
@@ -208,8 +214,8 @@ class SiteSummary(BaseModel):
 
 class RecommendationOut(BaseModel):
     id: int
-    rec_type: str
-    action_type: str
+    rec_type: RecType
+    action_type: ActionType
     subcategory: SubcategoryRef
     page_id: Optional[int]
     proposed_name: Optional[str]
@@ -228,14 +234,14 @@ class PlanItemOut(BaseModel):
 
     id: int
     project_id: int
-    action_type: str
+    action_type: ActionType
     subcategory_id: int
     proposed_name: Optional[str]
     page_id: Optional[int]
     recommendation_id: Optional[int]
     recommendation: str
     evidence: Optional[str]
-    status: str
+    status: PlanStatus
     owner: Optional[str]
     source: str
     created_at: datetime.datetime
@@ -245,7 +251,7 @@ class PlanItemOut(BaseModel):
 class PlanItemCreate(BaseModel):
     """Either point at a recommendation (everything is copied from it), or describe the item yourself."""
     recommendation_id: Optional[int] = None
-    action_type: Optional[Literal["new_page", "structure", "page_fix"]] = None
+    action_type: Optional[ActionType] = None
     subcategory_id: Optional[int] = None
     proposed_name: Optional[str] = None
     page_id: Optional[int] = None
@@ -255,7 +261,7 @@ class PlanItemCreate(BaseModel):
 
 
 class PlanItemUpdate(BaseModel):
-    status: Optional[Literal["todo", "in_progress", "done"]] = None
+    status: Optional[PlanStatus] = None
     owner: Optional[str] = None
     recommendation: Optional[str] = None
     evidence: Optional[str] = None

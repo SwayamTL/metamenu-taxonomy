@@ -1,5 +1,6 @@
 // A tiny in-memory stand-in for the FastAPI backend, installed as `fetch` in setup.ts.
 // Shapes follow src/api/types.ts. Plan items are kept in memory so "Add to plan" round-trips.
+// Every call is logged in `requests`, so tests can check which requests a click caused.
 import type {
   KeywordPage,
   Overview,
@@ -283,9 +284,19 @@ const overview: Overview = {
 
 let planItems: PlanItem[] = [];
 
+/** "GET /projects/1/subcategories", in call order. */
+export const requests: string[] = [];
+/** Requests (e.g. "POST /projects/1/plan-items") that answer 500 until reset. */
+export const failing = new Set<string>();
+
 export function resetFakeApi() {
   planItems = [];
+  requests.length = 0;
+  failing.clear();
 }
+
+/** How many logged requests match `call` exactly ("GET /projects/1/overview"). */
+export const countRequests = (call: string) => requests.filter((r) => r === call).length;
 
 const json = (body: unknown, status = 200) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
@@ -294,11 +305,18 @@ const json = (body: unknown, status = 200) =>
   });
 
 export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const url = new URL(String(input), 'http://test');
+  const request =
+    input instanceof Request ? input : new Request(new URL(String(input), 'http://test'), init);
+  const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '');
-  const method = init?.method ?? 'GET';
+  const method = request.method;
+  const call = `${method} ${path}`;
+  requests.push(call);
+  if (failing.has(call)) return json({ detail: 'The fake server failed on purpose' }, 500);
 
   if (path === '/projects') return json([project]);
+  if (path === '/projects/1') return json(project);
+  if (/^\/projects\/\d+$/.test(path)) return json({ detail: 'Project not found' }, 404);
   if (path === '/projects/1/subcategories') return json(tree);
   if (path === '/projects/1/overview') return json(overview);
   const sub = /^\/projects\/1\/subcategories\/(\d+)$/.exec(path);
@@ -316,7 +334,7 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
   }
   if (path === '/projects/1/plan-items' && method === 'GET') return json(planItems);
   if (path === '/projects/1/plan-items' && method === 'POST') {
-    const body = JSON.parse(String(init?.body)) as { recommendation_id: number };
+    const body = (await request.json()) as { recommendation_id: number };
     const item: PlanItem = {
       id: planItems.length + 1,
       project_id: 1,
@@ -330,6 +348,8 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
       status: 'todo',
       owner: null,
       source: 'ai',
+      created_at: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
     };
     planItems.push(item);
     return json(item, 201);

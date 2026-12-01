@@ -6,11 +6,23 @@ import { InfoTip, Tooltip } from './Tooltip';
 import { Avatar, AvatarStack } from './Avatar';
 import { Spinner, Truncate } from './Text';
 import { Button } from './Button';
+import { Skeleton } from './Skeleton';
+import { Toast, ToastProvider, ToastViewport } from './Toast';
 
 const meta: Meta = {
   title: 'Primitives/Status and feedback',
   component: Pill,
-  subcomponents: { StatusChip, Tooltip, InfoTip, Avatar, AvatarStack, Truncate, Spinner },
+  subcomponents: {
+    StatusChip,
+    Tooltip,
+    InfoTip,
+    Avatar,
+    AvatarStack,
+    Truncate,
+    Spinner,
+    Skeleton,
+    Toast,
+  },
 };
 export default meta;
 
@@ -100,4 +112,46 @@ export const TextUtilities: StoryObj = {
       <Spinner />
     </div>
   ),
+};
+
+export const Skeletons: StoryObj = {
+  render: () => (
+    <div aria-busy="true" aria-label="Loading example" className="flex w-80 flex-col gap-3">
+      <Skeleton shape="text" className="w-24" />
+      <Skeleton shape="text" className="h-8 w-48" />
+      <div className="grid grid-cols-2 gap-3">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+    </div>
+  ),
+};
+
+export const Toasts: StoryObj = {
+  render: function Render() {
+    const [open, setOpen] = useState<Array<'neutral' | 'success' | 'error'>>([]);
+    return (
+      <ToastProvider swipeDirection="right">
+        <div className="flex gap-2">
+          {(['neutral', 'success', 'error'] as const).map((tone) => (
+            <Button key={tone} size="sm" onClick={() => setOpen((o) => [...o, tone])}>
+              Show {tone}
+            </Button>
+          ))}
+        </div>
+        {open.map((tone, i) => (
+          <Toast
+            key={i}
+            tone={tone}
+            title={
+              tone === 'error' ? "Couldn't add it to the action plan" : 'Added to the action plan'
+            }
+            description="Create a category page for Refrigerators"
+            onOpenChange={(o) => !o && setOpen((all) => all.filter((_, j) => j !== i))}
+          />
+        ))}
+        <ToastViewport />
+      </ToastProvider>
+    );
+  },
 };

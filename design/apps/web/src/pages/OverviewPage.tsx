@@ -18,11 +18,18 @@ import {
   formatDelta,
   formatNumber,
 } from '@metamenu/ui';
-import { useApi, useProject } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { projectQueries } from '../api/queries';
 import type { Kpi, Overview } from '../api/types';
-import { routes } from '../mocks/project';
+import type { Links } from '../app/paths';
+import { useLinks, useProjectId } from '../app/project';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { QueryError } from '../components/QueryError';
+import { enumParam, useUrlState } from '../lib/urlState';
 
-type Range = '6m' | '1y' | '2y';
+const ranges = ['6m', '1y', '2y'] as const;
+type Range = (typeof ranges)[number];
+const rangeParam = enumParam(ranges);
 const rangeLength: Record<Range, number> = { '6m': 6, '1y': 12, '2y': 24 };
 
 const seriesDefs = [
@@ -31,10 +38,11 @@ const seriesDefs = [
 ] as const;
 
 /** Where each callout's action goes. The keyword screens live under Categories for now. */
-const calloutLinks: Record<string, string> = {
-  organic_keywords_drop: routes.category(),
-  keywords_vs_traffic: routes.category(),
-};
+const calloutLink = (key: string, links: Links): string =>
+  ({
+    organic_keywords_drop: links.category(),
+    keywords_vs_traffic: links.category(),
+  })[key] ?? links.category();
 
 const monthLabel = (iso: string, style: 'short' | 'long') =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', {
@@ -55,8 +63,7 @@ export function niceTicks(max: number): number[] {
 }
 
 export function OverviewPage() {
-  const project = useProject();
-  const overview = useApi<Overview>(project && `/projects/${project.id}/overview`);
+  const overview = useQuery(projectQueries.overview(useProjectId()));
 
   return (
     <>
@@ -70,13 +77,15 @@ export function OverviewPage() {
         }
       />
       {overview.error ? (
-        <Callout tone="warning" title="Couldn't load the overview">
-          {overview.error.message}
-        </Callout>
+        <QueryError
+          title="Couldn't load the overview"
+          error={overview.error}
+          onRetry={() => void overview.refetch()}
+        />
       ) : overview.data ? (
         <OverviewView data={overview.data} />
       ) : (
-        <span className="text-small text-muted">Loading…</span>
+        <PageSkeleton label="Loading the overview" withHeader={false} />
       )}
     </>
   );
@@ -113,7 +122,8 @@ function KpiTile({ kpi, split }: { kpi: Kpi; split: Overview['traffic_split'] })
 }
 
 function OverviewView({ data }: { data: Overview }) {
-  const [range, setRange] = useState<Range>('2y');
+  const links = useLinks();
+  const [range, setRange] = useUrlState<Range>('range', '2y', rangeParam);
   const [hidden, setHidden] = useState<string[]>([]);
 
   const n = Math.min(rangeLength[range], data.traffic.months.length);
@@ -140,7 +150,7 @@ function OverviewView({ data }: { data: Overview }) {
               icon={<TrendingDown size={16} className="text-warning-icon" aria-hidden />}
               addon={
                 <Button asChild variant="text">
-                  <Link to={calloutLinks[c.key] ?? routes.category()}>{c.action}</Link>
+                  <Link to={calloutLink(c.key, links)}>{c.action}</Link>
                 </Button>
               }
             >

@@ -10,7 +10,8 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "pnpm -r test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "gen:api": "pnpm --filter web gen:api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -15,6 +15,8 @@ import { Breadcrumb, BreadcrumbItem } from './Breadcrumb';
 import { PathCrumbs } from './PathCrumbs';
 import { CodeBlock } from './Code';
 import { Truncate } from './Text';
+import { Skeleton } from './Skeleton';
+import { Toast, ToastProvider, ToastViewport } from './Toast';
 
 describe('Button', () => {
   it('is a type=button by default and fires onClick', async () => {
@@ -90,7 +92,9 @@ describe('InfoTip', () => {
     render(<InfoTip content="Monthly organic and paid traffic" />);
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'Monthly organic and paid traffic' })).toHaveFocus();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Monthly organic and paid traffic');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Monthly organic and paid traffic',
+    );
   });
 });
 
@@ -196,9 +200,17 @@ describe('Breadcrumb and PathCrumbs', () => {
 describe('CodeBlock', () => {
   it('copies to the clipboard and confirms', async () => {
     const user = userEvent.setup();
-    render(<CodeBlock title="ItemList markup" code='{"@type":"ItemList"}' copyText="<script>x</script>" />);
+    render(
+      <CodeBlock
+        title="ItemList markup"
+        code='{"@type":"ItemList"}'
+        copyText="<script>x</script>"
+      />,
+    );
     await user.click(screen.getByRole('button', { name: /copy/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /copied/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /copied/i })).toBeInTheDocument(),
+    );
     await expect(navigator.clipboard.readText()).resolves.toBe('<script>x</script>');
   });
 });
@@ -210,5 +222,33 @@ describe('Truncate', () => {
       'title',
       'French door refrigerators with ice maker',
     );
+  });
+});
+
+describe('Skeleton', () => {
+  it('is hidden from assistive tech', () => {
+    const { container } = render(<Skeleton className="h-6" />);
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('Toast', () => {
+  it('shows its title and description and closes from the dismiss button', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ToastProvider>
+        <Toast
+          tone="error"
+          title="Couldn't add it"
+          description="Server said no"
+          onOpenChange={onOpenChange}
+        />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Couldn't add it")).toBeInTheDocument();
+    expect(screen.getByText('Server said no')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

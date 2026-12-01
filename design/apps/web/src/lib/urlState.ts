@@ -1,0 +1,55 @@
+import { useCallback } from 'react';
+import { useSearchParams } from 'react-router';
+
+/** How a value is read from and written to a search param. */
+export interface ParamCodec<T> {
+  /** undefined = not a valid value: the default is used instead. */
+  parse: (raw: string) => T | undefined;
+  serialize: (value: T) => string;
+}
+
+/** One of a fixed set of strings, e.g. a tab or a filter. Anything else falls back to the default. */
+export function enumParam<T extends string>(values: readonly T[]): ParamCodec<T> {
+  return {
+    parse: (raw) => (values.includes(raw as T) ? (raw as T) : undefined),
+    serialize: (value) => value,
+  };
+}
+
+export const stringParam: ParamCodec<string> = { parse: (raw) => raw, serialize: (v) => v };
+
+/**
+ * View state kept in the URL's search params (`?status=gap&tab=keywords`), so it survives a
+ * reload, works with Back, and can be shared as a link.
+ *
+ * - The default value is never written: clean URLs, and links without the param still work.
+ * - Changes replace the history entry, so Back leaves the screen instead of undoing each click.
+ * - Other params are kept.
+ */
+export function useUrlState<T>(
+  key: string,
+  defaultValue: T,
+  codec: ParamCodec<T>,
+): [T, (value: T) => void] {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get(key);
+  const value = raw === null ? defaultValue : (codec.parse(raw) ?? defaultValue);
+
+  const setValue = useCallback(
+    (next: T) => {
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          const serialized = codec.serialize(next);
+          if (serialized === codec.serialize(defaultValue) || serialized === '') out.delete(key);
+          else out.set(key, serialized);
+          return out;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [codec, defaultValue, key, setParams],
+  );
+
+  return [value, setValue];
+}

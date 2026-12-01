@@ -15,11 +15,19 @@ Element.prototype.scrollIntoView ??= () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
 
-// Every test talks to an in-memory fake of the backend instead of the network.
+// jsdom doesn't scroll; the router's ScrollRestoration calls this.
+window.scrollTo = () => {};
+
+// Every test talks to an in-memory fake of the backend instead of the network,
+// and starts with no saved preferences and no toasts.
 import { beforeEach, vi } from 'vitest';
+import { resetLocalPrefs } from '../lib/localPref';
+import { resetToasts } from '../lib/toast';
 import { fakeFetch, resetFakeApi } from './fakeApi';
 
 beforeEach(() => {
   resetFakeApi();
+  resetLocalPrefs();
+  resetToasts();
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
 });

@@ -20,6 +20,7 @@ import {
   PlanToggleButton,
   ProposalCard,
   RankingStatusPill,
+  Skeleton,
   SourceFooter,
   StatTile,
   Switch,
@@ -42,8 +43,10 @@ import {
   type MatchChoice,
   type MatchState,
 } from '@metamenu/ui';
-import { ContentElementsTable } from '../components/ContentElementsTable';
-import { setRecommendationInPlan, useApi, useProject } from '../api/client';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isNotFound } from '../api/client';
+import { usePlanToggle } from '../api/mutations';
+import { projectQueries } from '../api/queries';
 import type {
   KeywordPage,
   KeywordRow,
@@ -52,9 +55,18 @@ import type {
   SubcategoryDetail,
   SubcategoryPage as ApiPage,
 } from '../api/types';
+import { useLinks, useProject, useProjectId } from '../app/project';
+import { ContentElementsTable } from '../components/ContentElementsTable';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { QueryError } from '../components/QueryError';
+import { enumParam, useUrlState } from '../lib/urlState';
 import { contentElements, schemaTypes } from '../mocks/audit';
-import { routes } from '../mocks/project';
 import { subcategoryElementNames } from '../mocks/subcategory';
+
+const tabs = ['overview', 'keywords', 'audit'] as const;
+type Tab = (typeof tabs)[number];
+const tabParam = enumParam(tabs);
+const brandedParam = enumParam(['hide', 'show'] as const);
 
 /** AI matches at or above this confidence are accepted automatically; below it they need a review. */
 const autoMatchThreshold = 90;
@@ -65,48 +77,74 @@ const maxCandidates = 8;
 
 export function SubcategoryPage() {
   const { subcategoryId = '' } = useParams();
+  const projectId = useProjectId();
   const project = useProject();
-  const valid = /^\d+$/.test(subcategoryId);
-  const base = project && valid ? `/projects/${project.id}` : null;
+  const id = /^\d+$/.test(subcategoryId) ? Number(subcategoryId) : null;
 
-  const detail = useApi<SubcategoryDetail>(base && `${base}/subcategories/${subcategoryId}`);
-  const keywords = useApi<KeywordPage>(
-    base && `${base}/keywords?subcategory_id=${subcategoryId}&limit=500`,
-  );
-  const recs = useApi<Recommendation[]>(base && `${base}/recommendations`);
+  // Moving to another subcategory keeps the current one on screen (dimmed) until the new one
+  // arrives, instead of flashing an empty page.
+  const detail = useQuery({
+    ...projectQueries.subcategory(projectId, id ?? 0),
+    enabled: id !== null,
+    placeholderData: keepPreviousData,
+  });
+  // Keywords are their own section: they load (or fail) without holding up the page.
+  const keywords = useQuery({
+    ...projectQueries.keywords(projectId, id ?? 0),
+    enabled: id !== null,
+  });
+  // One project-wide list, shared with Categories.
+  const recs = useQuery(projectQueries.recommendations(projectId));
+  const plan = usePlanToggle(projectId);
 
-  if (!valid || detail.error || keywords.error) {
+  if (id === null || (detail.error && isNotFound(detail.error))) {
     return (
       <>
         <PageHeader size="md" title="Subcategory not found" />
         <Callout tone="warning" title="Couldn't load this subcategory">
-          {detail.error?.message ??
-            keywords.error?.message ??
-            `"${subcategoryId}" isn't a subcategory id. Pick one from the category tree.`}
+          {`"${subcategoryId}" isn't a subcategory in this project. Pick one from the category tree.`}
         </Callout>
       </>
     );
   }
-  if (!project || !detail.data || !keywords.data) {
-    return <PageHeader size="md" title="Loading subcategory…" />;
+  if (detail.error) {
+    return (
+      <>
+        <PageHeader size="md" title="Subcategory" />
+        <QueryError
+          title="Couldn't load this subcategory"
+          error={detail.error}
+          onRetry={() => void detail.refetch()}
+        />
+      </>
+    );
+  }
+  if (!project || !detail.data) {
+    return <PageSkeleton label="Loading the subcategory" tiles={5} />;
   }
 
-  // Add or remove a recommendation from the action plan, then refresh `in_plan`.
-  const setInPlan = async (rec: Recommendation, add: boolean) => {
-    await setRecommendationInPlan(project.id, rec, add);
-    recs.reload();
-  };
-
+  const switching = detail.isPlaceholderData;
+  const subId = detail.data.id;
   return (
-    <SubcategoryView
-      // A new subcategory starts with fresh match decisions and tabs.
-      key={subcategoryId}
-      project={project}
-      detail={detail.data}
-      keywords={keywords.data}
-      recommendations={(recs.data ?? []).filter((r) => r.subcategory.id === detail.data!.id)}
-      onPlanToggle={(rec, add) => void setInPlan(rec, add)}
-    />
+    <div
+      aria-busy={switching || undefined}
+      className={cn(
+        'flex flex-col gap-7 transition-opacity',
+        switching && 'pointer-events-none opacity-60',
+      )}
+    >
+      <SubcategoryView
+        // A new subcategory starts with fresh match decisions.
+        key={subId}
+        project={project}
+        detail={detail.data}
+        keywords={switching || keywords.isPlaceholderData ? undefined : keywords.data}
+        keywordsError={keywords.error}
+        onRetryKeywords={() => void keywords.refetch()}
+        recommendations={(recs.data ?? []).filter((r) => r.subcategory.id === subId)}
+        onPlanToggle={plan.toggle}
+      />
+    </div>
   );
 }
 
@@ -202,18 +240,26 @@ function SubcategoryView({
   project,
   detail,
   keywords,
+  keywordsError,
+  onRetryKeywords,
   recommendations,
   onPlanToggle,
 }: {
   project: Project;
   detail: SubcategoryDetail;
-  keywords: KeywordPage;
+  /** undefined while loading. */
+  keywords: KeywordPage | undefined;
+  keywordsError: Error | null;
+  onRetryKeywords: () => void;
   recommendations: Recommendation[];
   onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
+  const links = useLinks();
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [picking, setPicking] = useState<string | null>(null);
-  const [hideBranded, setHideBranded] = useState(true);
+  const [tab, setTab] = useUrlState<Tab>('tab', 'overview', tabParam);
+  const [branded, setBranded] = useUrlState('branded', 'hide', brandedParam);
+  const hideBranded = branded === 'hide';
 
   const matches = buildMatches(project, detail.pages);
   const you = matches[0]!;
@@ -321,8 +367,8 @@ function SubcategoryView({
   const yourDepth = you.page?.breadcrumb.length || null;
   const deeper = yourDepth && shallowest ? yourDepth - shallowest : null;
 
-  const visibleKeywords = keywords.items.filter((k) => !(hideBranded && k.brand));
-  const asOf = keywords.items[0]?.as_of;
+  const visibleKeywords = keywords?.items.filter((k) => !(hideBranded && k.brand)) ?? [];
+  const asOf = keywords?.items[0]?.as_of;
 
   return (
     <>
@@ -332,7 +378,7 @@ function SubcategoryView({
           detail.parent && (
             <Breadcrumb>
               <BreadcrumbItem asChild>
-                <Link to={routes.category()}>
+                <Link to={links.category()}>
                   {detail.parent.display_name ?? detail.parent.name}
                 </Link>
               </BreadcrumbItem>
@@ -377,7 +423,7 @@ function SubcategoryView({
         ))}
       </section>
 
-      <Tabs defaultValue="overview" className="flex flex-col gap-7">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex flex-col gap-7">
         <TabsList aria-label="Subcategory sections">
           <TabsTrigger value="overview">Overview and structure</TabsTrigger>
           <TabsTrigger value="keywords">Keywords</TabsTrigger>
@@ -588,7 +634,7 @@ function SubcategoryView({
               }
               actions={
                 <Button asChild variant="text">
-                  <Link to={routes.audit()}>View crawled pages</Link>
+                  <Link to={links.audit()}>View crawled pages</Link>
                 </Button>
               }
             />
@@ -692,13 +738,25 @@ function SubcategoryView({
 
         {/* ---------------------------------------------------------- Keywords */}
         <TabsContent value="keywords">
-          <KeywordsCard
-            project={project}
-            rows={visibleKeywords}
-            total={keywords.total}
-            hideBranded={hideBranded}
-            onHideBrandedChange={setHideBranded}
-          />
+          {keywordsError ? (
+            <QueryError
+              title="Couldn't load the keywords"
+              error={keywordsError}
+              onRetry={onRetryKeywords}
+            />
+          ) : keywords ? (
+            <KeywordsCard
+              project={project}
+              rows={visibleKeywords}
+              total={keywords.total}
+              hideBranded={hideBranded}
+              onHideBrandedChange={(hide) => setBranded(hide ? 'hide' : 'show')}
+            />
+          ) : (
+            <div role="status" aria-busy="true" aria-label="Loading the keywords">
+              <Skeleton className="h-[480px] rounded-2xl" />
+            </div>
+          )}
         </TabsContent>
 
         {/* ------------------------------------------------------------- Audit */}
@@ -711,7 +769,7 @@ function SubcategoryView({
               title="Content elements"
               actions={
                 <Button asChild variant="text">
-                  <Link to={routes.audit()}>Open full page audit</Link>
+                  <Link to={links.audit()}>Open full page audit</Link>
                 </Button>
               }
             />

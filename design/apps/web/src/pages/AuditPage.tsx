@@ -25,9 +25,11 @@ import {
   schemaTypes,
   technicalChecks,
 } from '../mocks/audit';
-import { project, routes } from '../mocks/project';
+import { project } from '../mocks/project';
+import { useLinks } from '../app/project';
 
 export function AuditPage() {
+  const links = useLinks();
   const [schemaName, setSchemaName] = useState('CollectionPage');
   const [added, setAdded] = useState<string[]>([]);
   const schema = schemaTypes.find((s) => s.name === schemaName) ?? schemaTypes[0]!;
@@ -40,10 +42,10 @@ export function AuditPage() {
         eyebrow={
           <Breadcrumb>
             <BreadcrumbItem asChild>
-              <Link to={routes.category()}>Refrigerators</Link>
+              <Link to={links.category()}>Refrigerators</Link>
             </BreadcrumbItem>
             <BreadcrumbItem asChild>
-              <Link to={routes.subcategory()}>French door refrigerators</Link>
+              <Link to={links.subcategory()}>French door refrigerators</Link>
             </BreadcrumbItem>
           </Breadcrumb>
         }
@@ -69,7 +71,9 @@ export function AuditPage() {
         <CardHeader
           title="Content elements"
           actions={
-            <span className="text-small text-ink-4">Compared with each competitor's matched page</span>
+            <span className="text-small text-ink-4">
+              Compared with each competitor's matched page
+            </span>
           }
         />
         <ContentElementsTable elements={contentElements} />
@@ -106,7 +110,11 @@ export function AuditPage() {
 
       <section className="flex flex-wrap gap-5">
         <Card className="flex-[1_1_440px]">
-          <CardHeader size="md" title="Technical SEO" count={`${passed} of ${technicalChecks.length} passing`} />
+          <CardHeader
+            size="md"
+            title="Technical SEO"
+            count={`${passed} of ${technicalChecks.length} passing`}
+          />
           {technicalChecks.map((c) => (
             <ListRow
               key={c.label}
@@ -122,7 +130,9 @@ export function AuditPage() {
           <CardHeader
             size="md"
             title="Internal linking opportunities"
-            addon={<InfoTip content="Pages that should link here, ranked by their organic traffic" />}
+            addon={
+              <InfoTip content="Pages that should link here, ranked by their organic traffic" />
+            }
           />
           {linkOpportunities.map((l) => (
             <ListRow

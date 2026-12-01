@@ -1,19 +1,28 @@
-import { useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useMemo } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { ClipboardCheck, LayoutDashboard, ListTree, Users } from 'lucide-react';
 import {
   AppShell,
+  Callout,
   NavItem,
   NavSection,
+  PageHeader,
   ProjectSwitcher,
   SidebarBrand,
   Switch,
   TreeNav,
   type TreeNavNode,
 } from '@metamenu/ui';
-import { project as mockProject, routes } from '../mocks/project';
-import { ProjectContext, useApi } from '../api/client';
-import type { Project, SubcategoryNode } from '../api/types';
+import { isNotFound } from '../api/client';
+import { projectQueries } from '../api/queries';
+import type { SubcategoryNode } from '../api/types';
+import { paths, type Links } from '../app/paths';
+import { useLinks, useProjectId } from '../app/project';
+import { NavigationProgress } from '../components/NavigationProgress';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { QueryError } from '../components/QueryError';
+import { useLocalPref } from '../lib/localPref';
 import logoUrl from '../assets/metamenu-logo.svg';
 
 const iconProps = { size: 18, strokeWidth: 1.6, 'aria-hidden': true } as const;
@@ -43,7 +52,7 @@ const nodeId = (id: number) => `sub-${id}`;
  * The project's subcategories as a nav tree. Content gaps (the "gap" status) are italic;
  * nodes we propose (source ai / human) get placement "added": a dashed ring.
  */
-function buildTree(nodes: SubcategoryNode[], clientName: string): TreeNavNode[] {
+function buildTree(nodes: SubcategoryNode[], clientName: string, links: Links): TreeNavNode[] {
   const children = new Map<number, SubcategoryNode[]>();
   for (const n of nodes) {
     if (n.parent_id !== null) children.set(n.parent_id, [...(children.get(n.parent_id) ?? []), n]);
@@ -63,14 +72,14 @@ function buildTree(nodes: SubcategoryNode[], clientName: string): TreeNavNode[] 
             : `On ${clientName}'s site, under another parent`,
       }),
       // The root opens the Categories page, every other node its Subcategory page.
-      href: n.level === 0 ? routes.category() : routes.subcategory(n.id),
+      href: n.level === 0 ? links.category() : links.subcategory(n.id),
       ...(kids && { meta: String(kids.length), children: kids.map(toNav).sort(byLabel) }),
     };
   };
   return nodes.filter((n) => n.level === 0).map(toNav);
 }
 
-/** Which tree node is current for a route, if the route sits in the category tree. */
+/** Which tree node is current for a route (path inside the project), if it sits in the category tree. */
 function treeSelection(pathname: string, rootId: number | undefined): string | null {
   const cat = /^\/categories\/(\d+)/.exec(pathname);
   if (cat) return nodeId(Number(cat[1]));
@@ -83,20 +92,35 @@ function treeSelection(pathname: string, rootId: number | undefined): string | n
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const [showGaps, setShowGaps] = useState(true);
-  const projects = useApi<Project[]>('/projects');
-  const project = projects.data?.[0] ?? null; // one project today; the switcher picks later
-  const subcategories = useApi<SubcategoryNode[]>(
-    project && `/projects/${project.id}/subcategories`,
+  const projectId = useProjectId();
+  const links = useLinks();
+  const valid = !Number.isNaN(projectId);
+
+  const project = useQuery({ ...projectQueries.detail(projectId), enabled: valid });
+  const subcategories = useQuery({ ...projectQueries.tree(projectId), enabled: valid });
+  // Only the count: the sidebar re-renders when the number changes, not on every refetch.
+  const planCount = useQuery({
+    ...projectQueries.planItems(projectId),
+    enabled: valid,
+    select: (items) => items.length,
+  });
+
+  const [showGaps, setShowGaps] = useLocalPref('sidebar.showGaps', true);
+  // null = only the root open.
+  const [expanded, setExpanded] = useLocalPref<string[] | null>(
+    `sidebar.expanded.${projectId}`,
+    null,
   );
-  const clientName = project?.client.name ?? 'the client';
+
+  const client = project.data?.client;
+  const clientName = client?.name ?? 'the client';
   const tree = useMemo(
-    () => buildTree(subcategories.data ?? [], clientName),
-    [subcategories.data, clientName],
+    () => buildTree(subcategories.data ?? [], clientName, links),
+    [subcategories.data, clientName, links],
   );
-  const [expanded, setExpanded] = useState<string[] | null>(null); // null = root open
-  const selected = treeSelection(pathname, project?.root_subcategory.id);
   const nodes = useMemo(() => (showGaps ? tree : withoutGaps(tree)), [showGaps, tree]);
+  const inProject = pathname.slice(paths.overview(projectId).length) || '/';
+  const selected = treeSelection(inProject, project.data?.root_subcategory.id);
   // The client's own types and groups, without the root; proposals aren't counted.
   const subcategoryCount =
     (subcategories.data?.filter((n) => n.source === 'client_site').length ?? 1) - 1;
@@ -104,36 +128,50 @@ export function AppLayout() {
   const sidebar = (
     <>
       <SidebarBrand>
-        <Link to={routes.overview}>
+        <Link to={links.overview()}>
           <img src={logoUrl} alt="Metamenu" width={139} height={24} className="block h-6 w-auto" />
         </Link>
       </SidebarBrand>
       <ProjectSwitcher
-        name={project?.client.name ?? 'Loading…'}
-        domain={project?.client.domain_name ?? ''}
-        initials={project?.client.name.slice(0, 2).toUpperCase() ?? ''}
+        name={client?.name ?? 'Loading…'}
+        domain={client?.domain_name ?? ''}
+        initials={client?.name.slice(0, 2).toUpperCase() ?? ''}
       />
       <NavSection label="Analysis">
         <NavItem asChild icon={<LayoutDashboard {...iconProps} />}>
-          <NavLink to={routes.overview} end>
+          <NavLink to={links.overview()} end>
             Overview
           </NavLink>
         </NavItem>
         {/* Categories stays active on every page inside the tree. */}
         <NavItem asChild active={!!selected} icon={<ListTree {...iconProps} />}>
-          <Link to={routes.category()}>Categories</Link>
+          <Link to={links.category()}>Categories</Link>
         </NavItem>
-        {selected && (
+        {selected && subcategories.error && (
+          <p className="px-3 text-small text-muted">
+            Couldn&apos;t load the category tree.{' '}
+            <button
+              type="button"
+              className="cursor-pointer text-ink underline"
+              onClick={() => void subcategories.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        {selected && !subcategories.error && (
           <TreeNav
             label="Category tree"
             nodes={nodes}
             selectedId={selected}
-            expandedIds={expanded ?? (project ? [nodeId(project.root_subcategory.id)] : [])}
+            expandedIds={
+              expanded ?? (project.data ? [nodeId(project.data.root_subcategory.id)] : [])
+            }
             onExpandedChange={setExpanded}
-            renderLink={(node, props) => <Link to={node.href ?? routes.category()} {...props} />}
+            renderLink={(node, props) => <Link to={node.href ?? links.category()} {...props} />}
             header={
               <>
-                {project ? `${project.client.name} product types` : 'Loading…'}
+                {client ? `${client.name} product types` : 'Loading…'}
                 <span className="tabular-nums">{subcategoryCount > 0 ? subcategoryCount : ''}</span>
               </>
             }
@@ -158,20 +196,50 @@ export function AppLayout() {
           />
         )}
         <NavItem asChild icon={<Users {...iconProps} />}>
-          <NavLink to={routes.competitors}>Competitors</NavLink>
+          <NavLink to={links.competitors()}>Competitors</NavLink>
         </NavItem>
-        <NavItem asChild icon={<ClipboardCheck {...iconProps} />} count={mockProject.planCount}>
-          <NavLink to={routes.plan}>Action plan</NavLink>
+        <NavItem
+          asChild
+          icon={<ClipboardCheck {...iconProps} />}
+          count={planCount.data ? planCount.data : undefined}
+        >
+          <NavLink to={links.plan()}>Action plan</NavLink>
         </NavItem>
       </NavSection>
     </>
   );
 
+  let content;
+  if (!valid || (project.error && isNotFound(project.error))) {
+    content = (
+      <>
+        <PageHeader title="Project not found" />
+        <Callout tone="warning" title="There's no project at this address">
+          <Link to={paths.root} className="underline">
+            Open your first project
+          </Link>
+        </Callout>
+      </>
+    );
+  } else if (project.error) {
+    content = (
+      <QueryError
+        title="Couldn't load this project"
+        error={project.error}
+        onRetry={() => void project.refetch()}
+      />
+    );
+  } else if (!project.data) {
+    content = <PageSkeleton label="Loading the project" />;
+  } else {
+    content = <Outlet />;
+  }
+
   return (
-    <ProjectContext.Provider value={project}>
-      <AppShell sidebar={sidebar}>
-        <Outlet />
-      </AppShell>
-    </ProjectContext.Provider>
+    <>
+      <NavigationProgress />
+      <AppShell sidebar={sidebar}>{content}</AppShell>
+      <ScrollRestoration />
+    </>
   );
 }
