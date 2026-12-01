@@ -6,11 +6,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs';
 import { Switch } from './Switch';
 import { TextField } from './TextField';
 import { InfoTip } from './Tooltip';
+import { CountTabs } from './CountTabs';
+import { Select } from './Select';
+import { RankingStatusDot, type RankingStatus } from '../patterns/StatusPills';
 
 const meta: Meta = {
   title: 'Primitives/Inputs and navigation',
   component: SegmentedControl,
-  subcomponents: { Tabs, TabsTrigger, Switch, TextField },
+  subcomponents: { Tabs, TabsTrigger, Switch, TextField, CountTabs, Select },
 };
 export default meta;
 
@@ -94,4 +97,56 @@ export const TextFields: StoryObj = {
       <TextField label="Or paste a URL" hideLabel size="sm" placeholder="Or paste a URL" />
     </div>
   ),
+};
+
+export const CountTabsAndFilters: StoryObj = {
+  render: function Render() {
+    const [group, setGroup] = useState<RankingStatus>('potential');
+    const [type, setType] = useState('all');
+    const [query, setQuery] = useState('');
+    return (
+      <div className="w-[760px]">
+        <CountTabs
+          label="Page groups"
+          value={group}
+          onValueChange={setGroup}
+          tabs={[
+            { value: 'performing', label: 'Performing well', count: 4 },
+            { value: 'potential', label: 'Ranking potential', count: 5 },
+            { value: 'not-ranking', label: 'Not ranking', count: 4 },
+            { value: 'gap', label: 'Content gap', count: 5 },
+          ].map((t) => ({
+            ...t,
+            value: t.value as RankingStatus,
+            icon: <RankingStatusDot status={t.value as RankingStatus} />,
+          }))}
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <TextField
+              label="Filter pages"
+              hideLabel
+              size="sm"
+              type="search"
+              placeholder="Filter by page, URL or keyword"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="max-w-[360px] flex-[1_1_240px]"
+            />
+            <Select
+              label="Page type"
+              hideLabel
+              value={type}
+              onValueChange={setType}
+              options={[
+                { value: 'all', label: 'All page types' },
+                { value: 'collection', label: 'Collection' },
+                { value: 'product', label: 'Product' },
+              ]}
+            />
+            <span className="ml-auto text-small text-muted">Showing {group}</span>
+          </div>
+        </CountTabs>
+      </div>
+    );
+  },
 };

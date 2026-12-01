@@ -17,3 +17,20 @@ export const chartPalette = {
 } as const;
 
 export type ChartColor = (typeof chartPalette)[keyof typeof chartPalette] | (string & {});
+
+/**
+ * Site colours in project order: the client first, then each competitor. Pick with `siteColor(i)`
+ * so the same site has the same colour in every dot, bar, line and table on every screen.
+ */
+export const siteColors = [
+  'var(--color-site-1)',
+  'var(--color-site-2)',
+  'var(--color-site-3)',
+  'var(--color-site-4)',
+  'var(--color-site-5)',
+] as const;
+
+/** Colour for the site at `index` in the project (0 = the client). Wraps after five sites. */
+export function siteColor(index: number): string {
+  return siteColors[((index % siteColors.length) + siteColors.length) % siteColors.length]!;
+}

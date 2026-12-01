@@ -3,10 +3,9 @@ import type { TreeNavNode } from '@metamenu/ui';
 // Mock data lifted from design-reference/*.dc.html. Replace with API data later.
 
 export const project = {
-  name: 'AJ Madison',
-  domain: 'ajmadison.com',
-  initials: 'AJ',
-  planCount: 8,
+  name: 'Target',
+  domain: 'target.com',
+  initials: 'TA',
   source: 'DataForSEO, Nov 2026',
 };
 

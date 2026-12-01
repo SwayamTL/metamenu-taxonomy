@@ -1,11 +1,13 @@
-export const youName = 'AJ Madison';
+// Mock data from design-reference/Compare.dc.html (Target vs Best Buy and Walmart, Nov 2026).
+// Replaced by the API in Phase 5.
 
-/** [site, organic traffic a month, ranking pages] */
+export const youName = 'Target';
+
+/** Whole-site organic traffic a month and ranking pages. */
 export const siteTraffic = [
-  { name: 'The Home Depot', organic: 69_689_433, pages: 1_474_306 },
-  { name: "Lowe's", organic: 48_110_663, pages: 965_048 },
-  { name: 'AJ Madison', organic: 379_106, pages: 22_831 },
-  { name: 'Abt Electronics', organic: 361_779, pages: 26_669 },
+  { name: 'Walmart', organic: 214_906_300, pages: 6_812_450 },
+  { name: 'Target', organic: 98_412_600, pages: 2_104_310 },
+  { name: 'Best Buy', organic: 51_873_900, pages: 638_920 },
 ];
 
 export type PageType = 'collection' | 'product' | 'blog' | 'other';
@@ -17,16 +19,44 @@ export const pageTypes: Array<{ key: PageType; label: string }> = [
   { key: 'other', label: 'Other' },
 ];
 
+/** Organic traffic a month by page type. */
 export const trafficMix: Array<{ name: string } & Record<PageType, number>> = [
-  { name: 'The Home Depot', product: 8_816_863, collection: 27_482_631, blog: 4_592_860, other: 45_503_108 },
-  { name: "Lowe's", product: 3_084_827, collection: 3_203_503, blog: 2_138_049, other: 41_936_397 },
-  { name: 'AJ Madison', product: 286_704, collection: 18_735, blog: 6_268, other: 67_399 },
-  { name: 'Abt Electronics', product: 32_409, collection: 88_219, blog: 33_667, other: 207_484 },
+  {
+    name: 'Walmart',
+    product: 98_204_100,
+    collection: 61_412_800,
+    blog: 4_108_300,
+    other: 51_181_100,
+  },
+  {
+    name: 'Target',
+    product: 46_812_400,
+    collection: 31_602_700,
+    blog: 6_904_300,
+    other: 13_093_200,
+  },
+  {
+    name: 'Best Buy',
+    product: 21_708_600,
+    collection: 18_921_400,
+    blog: 3_196_200,
+    other: 8_047_700,
+  },
 ];
 
-export const trafficPerPage = [
-  { name: 'The Home Depot', product: 6.7, collection: 280.4, blog: 468.7, other: 805.3 },
-  { name: "Lowe's", product: 3.5, collection: 52.5, blog: 281.3, other: 1585.6 },
-  { name: 'AJ Madison', product: 15.2, collection: 6.4, blog: 15.3, other: 118.0 },
-  { name: 'Abt Electronics', product: 1.5, collection: 26.7, blog: 52.6, other: 329.9 },
-];
+/** Ranking pages by page type; each site's four types add up to its ranking pages above. */
+export const rankingPagesByType: Record<PageType, Record<string, number>> = {
+  collection: { Walmart: 489_330, Target: 171_080, 'Best Buy': 65_215 },
+  product: { Walmart: 5_295_506, Target: 1_675_370, 'Best Buy': 436_798 },
+  blog: { Walmart: 14_951, Target: 28_345, 'Best Buy': 24_208 },
+  other: { Walmart: 1_012_663, Target: 229_515, 'Best Buy': 112_699 },
+};
+
+/** Monthly organic traffic per ranking page, by page type. */
+export const trafficPerPage = trafficMix.map((row) => ({
+  name: row.name,
+  product: row.product / rankingPagesByType.product[row.name]!,
+  collection: row.collection / rankingPagesByType.collection[row.name]!,
+  blog: row.blog / rankingPagesByType.blog[row.name]!,
+  other: row.other / rankingPagesByType.other[row.name]!,
+}));

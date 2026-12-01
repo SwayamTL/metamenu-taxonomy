@@ -86,6 +86,21 @@
   --color-chart-bar: #c9cfd9;
   --color-chart-bar-muted: #b4bccb;
 
+  /* ---------- Colour: sites ----------
+   * One colour per site in a comparison, in project order: the client, then each competitor.
+   * Used for dots, bars, chart lines and the winner tint in comparison tables. */
+  --color-site-1: var(--color-brand);
+  --color-site-2: #0f8b7f;
+  --color-site-3: #d97706;
+  --color-site-4: #7c3aed;
+  --color-site-5: #64748b;
+
+  /* ---------- Colour: ranking status dots ---------- */
+  --color-status-performing: #2e8a57;
+  --color-status-potential: #d4930f;
+  --color-status-not-ranking: #9aa3b2;
+  --color-status-gap: #3a56d6;
+
   /* ---------- Colour: avatars ---------- */
   --color-avatar-1: #dde1e8;
   --color-avatar-2: #ccd2db;

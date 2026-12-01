@@ -60,8 +60,7 @@ import { ContentElementsTable } from '../components/ContentElementsTable';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
 import { enumParam, useUrlState } from '../lib/urlState';
-import { contentElements, schemaTypes } from '../mocks/audit';
-import { subcategoryElementNames } from '../mocks/subcategory';
+import { contentElements, schemaTypes, subcategoryElementNames } from '../mocks/audit';
 
 const tabs = ['overview', 'keywords', 'audit'] as const;
 type Tab = (typeof tabs)[number];

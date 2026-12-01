@@ -6,6 +6,7 @@ import {
   type ThHTMLAttributes,
 } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { InfoTip } from '../primitives/Tooltip';
 import { Truncate } from '../primitives/Text';
@@ -141,6 +142,69 @@ export function TableHeaderCell({
   );
 }
 
+export type SortDirection = 'asc' | 'desc';
+
+export interface SortableHeaderCellProps extends Omit<TableHeaderCellProps, 'srOnly'> {
+  /** This column's current sort, or undefined when the table is sorted by another column. */
+  sort?: SortDirection;
+  /** Called when the header is clicked. The caller decides the next direction. */
+  onSort: () => void;
+  /** Show a faint ⇅ while unsorted, hinting that the column can be sorted. */
+  showUnsorted?: boolean;
+  /** Before the label, e.g. a `SiteDot`. */
+  leading?: ReactNode;
+}
+
+/**
+ * Column header that sorts the table (`.sortbtn`). Sets `aria-sort` on the sorted column and
+ * puts a real button in the header, so it works with the keyboard.
+ */
+export function SortableHeaderCell({
+  sort,
+  onSort,
+  showUnsorted,
+  leading,
+  align = 'left',
+  info,
+  className,
+  children,
+  ...props
+}: SortableHeaderCellProps) {
+  const Icon = sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ArrowUpDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined}
+      className={cn(
+        'whitespace-nowrap border-b-[1.5px] border-line-strong bg-surface px-3.5 py-3.5 text-label font-semibold text-ink-2',
+        'first:pl-6 last:pr-6',
+        alignClass[align],
+        className,
+      )}
+      {...props}
+    >
+      <span
+        className={cn('inline-flex items-center gap-1.5', align === 'right' && 'justify-end')}
+      >
+        <button
+          type="button"
+          onClick={onSort}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xs font-semibold hover:text-ink"
+        >
+          {leading}
+          {children}
+          <Icon
+            size={12}
+            aria-hidden
+            className={cn('shrink-0 text-muted', !sort && !showUnsorted && 'invisible')}
+          />
+        </button>
+        {info && <InfoTip content={info} size={13} align={align === 'right' ? 'end' : 'center'} />}
+      </span>
+    </th>
+  );
+}
+
 export interface TableCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
   align?: Align;
   /** Tabular figures for numbers. Implied by `align="right"`. */
@@ -215,6 +279,90 @@ export function CellStack({
         </span>
       )}
     </div>
+  );
+}
+
+const siteValueTone = {
+  default: 'text-ink-3',
+  /** The row's winner: bold. */
+  winner: 'font-semibold text-ink',
+  /** Nothing to compare, e.g. "No page". */
+  empty: 'italic text-subtle',
+  /** A problem, e.g. "Not ranking". */
+  danger: 'text-small font-medium text-danger-fg',
+  /** Not collected, e.g. "No data". */
+  muted: 'text-subtle',
+} as const;
+
+export interface SiteValueCellProps extends Omit<TableCellProps, 'children'> {
+  /** The site's colour; tints the cell when it's the row's winner. */
+  color: string;
+  /** This site has the most in the row: tinted background, bold value, and said to screen readers. */
+  winner?: boolean;
+  /** Main line: a number, or a word like "No page". */
+  value: ReactNode;
+  /** How the main line reads. Defaults to `winner` for winners, else `default`. */
+  tone?: Exclude<keyof typeof siteValueTone, 'winner'>;
+  /** Muted second line, e.g. "41 pages" or "Not collected". Ignored when `link` is set. */
+  sub?: ReactNode;
+  /** Second line as a link to the site's page, opening in a new tab. */
+  link?: { href: string; text: string; title?: string; siteName: string };
+}
+
+/**
+ * One site's figure in a comparison row (Category and Subcategory tables): value on top,
+ * detail or link below, and a tint in the site's colour on the row's winner.
+ */
+export function SiteValueCell({
+  color,
+  winner,
+  value,
+  tone,
+  sub,
+  link,
+  align = 'right',
+  className,
+  style,
+  ...props
+}: SiteValueCellProps) {
+  return (
+    <TableCell
+      align={align}
+      className={className}
+      style={{
+        ...(winner && {
+          backgroundColor: `color-mix(in srgb, ${color} 9%, var(--color-surface))`,
+        }),
+        ...style,
+      }}
+      {...props}
+    >
+      <span
+        className={cn(
+          'block truncate text-[14.5px] tabular-nums',
+          siteValueTone[tone ?? (winner ? 'winner' : 'default')],
+        )}
+      >
+        {value}
+        {winner && <span className="sr-only"> (most traffic)</span>}
+      </span>
+      {link ? (
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={link.title ?? link.href}
+          className="mt-1 block truncate font-mono text-caption text-muted underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-ink"
+        >
+          {link.text}
+          <span className="sr-only">, opens the {link.siteName} page in a new tab</span>
+        </a>
+      ) : (
+        sub !== undefined && (
+          <span className="mt-1 block truncate text-caption text-muted tabular-nums">{sub}</span>
+        )
+      )}
+    </TableCell>
   );
 }
 

@@ -22,6 +22,15 @@
         "cd design && exec pnpm dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "web-build",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd design/apps/web && exec npx vite preview --port 4173 --strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

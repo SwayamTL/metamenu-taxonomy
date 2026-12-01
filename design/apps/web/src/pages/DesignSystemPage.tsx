@@ -26,6 +26,8 @@ import {
   ChartLegend,
   CheckIcon,
   CodeBlock,
+  CountTabs,
+  EmptyState,
   ComparisonBars,
   ElementStatusPill,
   IconButton,
@@ -45,9 +47,15 @@ import {
   ProgressBar,
   ProjectSwitcher,
   ProposalCard,
+  RankingStatusDot,
   RankingStatusPill,
+  Select,
+  SelectableStatTile,
   SegmentedControl,
   SelectableCard,
+  SiteName,
+  SiteValueCell,
+  SortableHeaderCell,
   SourceFooter,
   Spinner,
   SplitBar,
@@ -73,6 +81,8 @@ import {
   Truncate,
   Well,
   chartPalette,
+  rankingStatusMeta,
+  siteColor,
   type RankingStatus,
   type WorkStatus,
 } from '@metamenu/ui';
@@ -89,6 +99,7 @@ const sections = [
   ['navigation', 'Navigation'],
   ['surfaces', 'Surfaces'],
   ['data', 'Data display'],
+  ['comparison', 'Site comparison'],
   ['charts', 'Charts'],
   ['patterns', 'Domain patterns'],
 ] as const;
@@ -142,7 +153,7 @@ const typeScale: Array<[string, string, string]> = [
   ['body · 14', 'Body text for tables and descriptions.', 'text-body'],
   ['small · 13', 'Secondary text and controls.', 'text-small'],
   ['caption · 12', 'Captions, sub-lines and sources.', 'text-caption text-muted'],
-  ['mono · 12', 'ajmadison.com/refrigerators/french-door', 'font-mono text-caption'],
+  ['mono · 12', 'target.com/refrigerators/french-door', 'font-mono text-caption'],
 ];
 
 /* -------------------------------------------------------------------- page */
@@ -157,6 +168,10 @@ export function DesignSystemPage() {
   const [bucket, setBucket] = useState<RankingStatus | null>('potential');
   const [pick, setPick] = useState<string | null>('b');
   const [schema, setSchema] = useState('ItemList');
+  const [kpi, setKpi] = useState('traffic');
+  const [group, setGroup] = useState<RankingStatus>('potential');
+  const [pageType, setPageType] = useState('all');
+  const [gapSort, setGapSort] = useState<'asc' | 'desc'>('desc');
   const [levels, setLevels] = useState(['Home', 'Appliances', 'Refrigerators', 'French door refrigerators']);
 
   const months = trafficMonths.slice(-12);
@@ -327,9 +342,9 @@ export function DesignSystemPage() {
               Authority score
               <InfoTip content="Strength of your backlink profile on a 0 to 100 scale" />
             </span>
-            <Tooltip content="ajmadison.com/refrigerators/full-size/french-door" maxWidth={320}>
+            <Tooltip content="target.com/refrigerators/full-size/french-door" maxWidth={320}>
               <span tabIndex={0} className="font-mono text-caption text-muted">
-                ajmadison.com/…/french-door
+                target.com/…/french-door
               </span>
             </Tooltip>
           </Specimen>
@@ -381,7 +396,7 @@ export function DesignSystemPage() {
                 <SelectableCard key={id} size="sm" showCheck selected={pick === id} onClick={() => setPick(id)}>
                   <span className="flex flex-col gap-1">
                     <span className="text-[13.5px] font-medium">Candidate {id.toUpperCase()}</span>
-                    <Mono className="text-muted">lowes.com/pl/{id}</Mono>
+                    <Mono className="text-muted">bestbuy.com/site/{id}</Mono>
                   </span>
                 </SelectableCard>
               ))}
@@ -451,7 +466,7 @@ export function DesignSystemPage() {
               <div className="w-full rounded-xl border border-line-faint p-5">
                 <PageHeader
                   size="md"
-                  eyebrow="AJ Madison"
+                  eyebrow="Target"
                   title="Action plan"
                   badge={<RankingStatusPill status="potential" size="lg" />}
                   actions={<Button variant="primary" size="sm">Export</Button>}
@@ -541,7 +556,7 @@ export function DesignSystemPage() {
               <TableBody>
                 <TableRow tone="selected">
                   <TableCell>
-                    <CellStack primary="AJ Madison (you)" primaryClassName="font-semibold" secondary="ajmadison.com/refrigerators/french-door" monoSecondary />
+                    <CellStack primary="Target (you)" primaryClassName="font-semibold" secondary="target.com/refrigerators/french-door" monoSecondary />
                   </TableCell>
                   <TableCell>
                     <MatchPill state="yours" />
@@ -551,7 +566,7 @@ export function DesignSystemPage() {
                 </TableRow>
                 <TableRow>
                   <TableCell>
-                    <CellStack primary="Home Depot" secondary="homedepot.com/b/…/N-5yc1vZc3oo" monoSecondary />
+                    <CellStack primary="Walmart" secondary="walmart.com/browse/…/4044_90548_90791_1101429" monoSecondary />
                   </TableCell>
                   <TableCell>
                     <MatchPill state="auto" confidence={98} />
@@ -564,7 +579,7 @@ export function DesignSystemPage() {
                 </TableRow>
                 <TableRow tone="review">
                   <TableCell>
-                    <CellStack primary="Abt" secondary="abt.com/refrigerators/bottom-freezer-french-door" monoSecondary />
+                    <CellStack primary="Best Buy" secondary="bestbuy.com/site/…/abcat0901004.c" monoSecondary />
                   </TableCell>
                   <TableCell>
                     <MatchPill state="review" confidence={71} />
@@ -574,7 +589,7 @@ export function DesignSystemPage() {
                 </TableRow>
                 <TableRow tone="dim">
                   <TableCell>
-                    <CellStack primary="Lowe's" secondary="lowes.com/pl/…/4294857946" monoSecondary />
+                    <CellStack primary="Best Buy" secondary="bestbuy.com/site/…/abcat0901005.c" monoSecondary />
                   </TableCell>
                   <TableCell>
                     <MatchPill state="rejected" />
@@ -619,6 +634,128 @@ export function DesignSystemPage() {
         </Grid>
       </Section>
 
+      {/* ------------------------------------------------- Site comparison */}
+      <Section id="comparison" title="Site comparison">
+        <Grid>
+          <Specimen name="siteColor · SiteDot · SiteName" note="client first, then competitors">
+            <div className="flex flex-wrap gap-5">
+              {['Target', 'Best Buy', 'Walmart'].map((s, i) => (
+                <SiteName key={s} name={s} color={siteColor(i)} you={i === 0} />
+              ))}
+            </div>
+          </Specimen>
+          <Specimen name="SelectableStatTile" note="picks the chart's metric">
+            <div className="grid grid-cols-2 gap-3">
+              <SelectableStatTile
+                label="Total traffic"
+                value="179.2M"
+                delta={{ value: '+8.8%', direction: 'up' }}
+                info="Monthly organic and paid traffic"
+                hint="View 24-month trend"
+                selected={kpi === 'traffic'}
+                onSelect={() => setKpi('traffic')}
+              />
+              <SelectableStatTile
+                label="Organic keywords"
+                value="28.6M"
+                delta={{ value: '−9.2%', direction: 'down' }}
+                info="Keywords you rank for in the top 100"
+                hint="View 24-month trend"
+                selected={kpi === 'keywords'}
+                onSelect={() => setKpi('keywords')}
+              />
+            </div>
+          </Specimen>
+        </Grid>
+        <Specimen name="SortableHeaderCell · SiteValueCell" note="winner tinted; click the gap header">
+          <Card>
+            <Table minWidth={720}>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Page</TableHeaderCell>
+                  {['Target', 'Best Buy', 'Walmart'].map((s, i) => (
+                    <TableHeaderCell key={s} align="right">
+                      <SiteName name={s} color={siteColor(i)} />
+                    </TableHeaderCell>
+                  ))}
+                  <SortableHeaderCell
+                    align="right"
+                    sort={gapSort}
+                    onSort={() => setGapSort(gapSort === 'desc' ? 'asc' : 'desc')}
+                  >
+                    Traffic gap
+                  </SortableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <TableRow>
+                  <TableCell>
+                    <CellStack primary="French door refrigerators" secondary="Collection · french door refrigerator" />
+                  </TableCell>
+                  <SiteValueCell color={siteColor(0)} value="4,880" link={{ href: 'https://www.target.com/refrigerators/full-size/french-door', text: '/refrigerators/full-size/…', siteName: 'Target' }} />
+                  <SiteValueCell color={siteColor(1)} value="15,300" link={{ href: 'https://www.bestbuy.com/site/refrigerators/french-door-refrigerators/abcat0901005.c', text: '/site/refrigerators/…', siteName: 'Best Buy' }} />
+                  <SiteValueCell color={siteColor(2)} winner value="21,400" link={{ href: 'https://www.walmart.com/browse/appliances/french-door-refrigerators/4044_90548_90791_1101429', text: '/browse/appliances/…', siteName: 'Walmart' }} />
+                  <TableCell align="right">
+                    <CellStack primary="16,520" secondary="behind Walmart" />
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell>
+                    <CellStack primary="Smart French door refrigerators" secondary="Collection · smart french door refrigerator" />
+                  </TableCell>
+                  <SiteValueCell color={siteColor(0)} value="Not ranking" tone="danger" sub="/refrigerators/…/smart" />
+                  <SiteValueCell color={siteColor(1)} value="No page" tone="empty" />
+                  <SiteValueCell color={siteColor(2)} value="No data" tone="muted" sub="Not collected" />
+                  <TableCell align="right">
+                    <CellStack primary="No data" secondary="Walmart data missing" />
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </Card>
+        </Specimen>
+        <Specimen name="CountTabs · RankingStatusDot · Select" note="arrow keys move between tabs">
+          <CountTabs
+            label="Page groups"
+            value={group}
+            onValueChange={setGroup}
+            tabs={(['performing', 'potential', 'not-ranking', 'gap'] as const).map((s, i) => ({
+              value: s,
+              label: rankingStatusMeta[s].label,
+              count: [4, 5, 4, 5][i]!,
+              icon: <RankingStatusDot status={s} />,
+            }))}
+          >
+            <div className="flex flex-wrap items-center gap-2.5">
+              <TextField label="Filter pages" hideLabel size="sm" type="search" placeholder="Filter by page, URL or keyword" className="max-w-[360px] flex-[1_1_240px]" />
+              <Select
+                label="Page type"
+                hideLabel
+                value={pageType}
+                onValueChange={setPageType}
+                options={[
+                  { value: 'all', label: 'All page types' },
+                  { value: 'Collection', label: 'Collection' },
+                  { value: 'Product', label: 'Product' },
+                ]}
+              />
+            </div>
+          </CountTabs>
+        </Specimen>
+        <Grid>
+          <Specimen name="EmptyState" note="a whole section without data">
+            <EmptyState title="No data for Garage refrigerators yet" aria-label="Empty state example">
+              We show nothing rather than estimates. Comparisons appear here once the data is collected.
+            </EmptyState>
+          </Specimen>
+          <Specimen name="EmptyState inline" note="in place of one chart">
+            <EmptyState variant="inline" title="History not available" className="h-[180px]">
+              We don&apos;t have 24 months of data for this metric, so no trend is drawn.
+            </EmptyState>
+          </Specimen>
+        </Grid>
+      </Section>
+
       {/* --------------------------------------------------------- Charts */}
       <Section id="charts" title="Charts">
         <Specimen name="LineChart · ChartLegend" note="hover, or focus and use arrow keys">
@@ -648,9 +785,9 @@ export function DesignSystemPage() {
               title="Organic traffic"
               className="w-full"
               rows={[
-                { label: 'AJ Madison', value: 38.4, display: '38.4K', highlight: true },
-                { label: 'Home Depot', value: 118, display: '118.0K' },
-                { label: "Lowe's", value: 81, display: '81.0K' },
+                { label: 'Target', value: 38.4, display: '38.4K', highlight: true },
+                { label: 'Walmart', value: 118, display: '118.0K' },
+                { label: 'Best Buy', value: 81, display: '81.0K' },
               ]}
             />
           </Specimen>
@@ -724,7 +861,7 @@ export function DesignSystemPage() {
                 url="/refrigerators/french-door/36-inch"
                 need="Shoppers replacing a fridge in a fixed 36 inch opening."
                 volume="12,100"
-                competitors="Home Depot, Lowe’s, Abt"
+                competitors="Walmart, Best Buy"
                 action={<PlanToggleButton added={added} onToggle={setAdded} />}
               />
             </div>
@@ -738,11 +875,11 @@ export function DesignSystemPage() {
         <Specimen name="PageMatchPicker">
           <div className="w-full">
             <PageMatchPicker
-              title="Choose the right Lowe's page"
+              title="Choose the right Best Buy page"
               candidates={[
-                { id: '1', name: 'Counter Depth French Door', url: 'lowes.com/pl/refrigerators/french-door-counter-depth/4294857960', meta: '7,400 visits a month · avg. position 4.0' },
-                { id: '2', name: '4 Door Refrigerators', url: 'lowes.com/pl/refrigerators/4-door-refrigerators/4294857962', meta: '3,900 visits a month · avg. position 5.2' },
-                { id: '3', name: 'French Door with Ice Maker', url: 'lowes.com/pl/refrigerators/french-door-ice-maker/4294857964', meta: '2,100 visits a month · avg. position 7.3' },
+                { id: '1', name: 'Counter Depth French Door', url: 'bestbuy.com/site/refrigerators/counter-depth-refrigerators/pcmcat367400050001.c', meta: '7,400 visits a month · avg. position 4.0' },
+                { id: '2', name: '4 Door Refrigerators', url: 'bestbuy.com/site/refrigerators/4-door-refrigerators/pcmcat1488992116632.c', meta: '3,900 visits a month · avg. position 5.2' },
+                { id: '3', name: 'French Door with Ice Maker', url: 'bestbuy.com/site/refrigerators/french-door-ice-maker/pcmcat1601234567890.c', meta: '2,100 visits a month · avg. position 7.3' },
               ]}
               onUse={() => {}}
               onCancel={() => {}}

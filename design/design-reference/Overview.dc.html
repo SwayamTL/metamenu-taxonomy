@@ -89,6 +89,13 @@ input,textarea,select{font:inherit;accent-color:var(--p)}
 .iconbtn:hover{background:#f5f6f8;color:#161a22}
 .iconbtn:focus-visible{outline:2px solid #161a22;outline-offset:1px}
 .radio{width:16px;height:16px;margin:0;cursor:pointer}
+.kpi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:18px;width:100%;height:100%;padding:20px;border-radius:14px;background:#ffffff;border:1px solid #e6e9ee;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08);transition:border-color .15s, box-shadow .15s, background .15s}
+.kpi:hover{border-color:#c9cfd9}
+.kpi.on{border-color:var(--p);background:color-mix(in srgb,var(--p) 4%,#ffffff);box-shadow:0 0 0 1px var(--p),0 10px 28px -12px rgba(16,24,40,.16)}
+.kpi:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.kpi .flag{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#5f6878;opacity:0;transition:opacity .15s}
+.kpi:hover .flag,.kpi:focus-visible .flag,.kpi.on .flag{opacity:1}
+.kpi.on .flag{color:var(--p);font-weight:500}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{animation:spin 1s linear infinite}
 @media (prefers-reduced-motion: reduce){.spin{animation:none}}
@@ -110,10 +117,10 @@ th{font-weight:600}
   <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
     <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
     <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
-      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">T</div>
       <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
-        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
-        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+        <span style="font-size: 14px; font-weight: 500">Target</span>
+        <span style="font-size: 12px; color: #5f6878">target.com</span>
       </div>
       <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
     </div>
@@ -152,11 +159,9 @@ th{font-weight:600}
 
     <section aria-label="Site metrics" class="well" style="padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
       <sc-for list="{{kpis}}" as="k" hint-placeholder-count="8">
-        <div class="card" style="border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08)">
-          <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
-            <span style="font-size: 14px; color: #353c48">{{k.label}}</span>
-            <span class="tt r"><button aria-label="{{k.tip}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">{{k.tip}}</span></span>
-          </span>
+        <div style="position: relative; min-width: 0">
+          <button class="kpi {{k.cls}}" onClick="{{k.pick}}" aria-pressed="{{k.pressed}}">
+          <span style="font-size: 14px; color: #353c48; padding-right: 26px">{{k.label}}</span>
           <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
             <span class="num" style="font-size: 30px; line-height: 1; font-weight: 500; letter-spacing: -0.03em">{{k.value}}</span>
             <sc-if value="{{k.hasChange}}" hint-placeholder-val="{{ true }}">
@@ -165,10 +170,13 @@ th{font-weight:600}
           </span>
           <sc-if value="{{k.hasSplit}}" hint-placeholder-val="{{ false }}">
             <span style="display: flex; flex-direction: column; gap: 8px">
-              <span style="display: flex; height: 4px; border-radius: 999px; overflow: hidden; background: #eceff4"><span style="width: 85.1%; background: var(--p)"></span><span style="width: 14.9%; background: #b7bfcc"></span></span>
-              <span style="display: flex; justify-content: space-between; font-size: 12px; color: #5f6878"><span class="num">Organic 85%</span><span class="num">Paid 15%</span></span>
+              <span style="display: flex; height: 4px; border-radius: 999px; overflow: hidden; background: #eceff4"><span style="width: 88.4%; background: var(--p)"></span><span style="width: 11.6%; background: #b7bfcc"></span></span>
+              <span style="display: flex; justify-content: space-between; font-size: 12px; color: #5f6878"><span class="num">Organic 88%</span><span class="num">Paid 12%</span></span>
             </span>
           </sc-if>
+          <span class="flag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>{{k.flag}}</span>
+          </button>
+          <span class="tt r" style="position: absolute; top: 21px; right: 20px"><button aria-label="{{k.tip}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">{{k.tip}}</span></span>
         </div>
       </sc-for>
     </section>
@@ -187,7 +195,16 @@ th{font-weight:600}
 
     <section style="display: flex; flex-wrap: wrap; gap: 20px">
       <div class="card" style="flex: 2 1 560px; min-width: 0; padding: 24px 24px 20px; display: flex; flex-direction: column; gap: 24px">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{chartTitle}}</h2>
+            <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px">
+              <span class="num" style="font-size: 26px; line-height: 1; font-weight: 500; letter-spacing: -0.03em">{{chartValue}}</span>
+              <span class="num" style="font-size: 13px; {{chartDeltaStyle}}">{{chartDelta}}</span>
+            </span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+          <sc-if value="{{showToggles}}" hint-placeholder-val="{{ true }}">
           <div role="group" aria-label="Series" style="display: flex; flex-wrap: wrap; gap: 8px">
             <sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
               <button onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; {{t.style}}">
@@ -195,12 +212,16 @@ th{font-weight:600}
               </button>
             </sc-for>
           </div>
+          </sc-if>
           <div class="segs" role="group" aria-label="Range">
             <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
               <button class="seg {{r.cls}}" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}">{{r.label}}</button>
             </sc-for>
           </div>
+          </div>
         </div>
+
+        <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
 
         <div style="display: flex; gap: 12px">
           <div style="position: relative; width: 40px; height: 260px; flex: 0 0 40px; font-size: 12px; color: #5f6878">
@@ -210,7 +231,7 @@ th{font-weight:600}
           </div>
           <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px">
             <div style="position: relative; height: 260px" onMouseLeave="{{clearHover}}">
-              <svg width="100%" height="260" viewBox="0 0 1000 260" preserveAspectRatio="none" role="img" aria-label="Monthly organic and paid traffic for ajmadison.com" style="display: block; overflow: visible">
+              <svg width="100%" height="260" viewBox="0 0 1000 260" preserveAspectRatio="none" role="img" aria-label="{{chartAria}}" style="display: block; overflow: visible">
                 <defs>
                   <linearGradient id="orgFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" style="stop-color: var(--p); stop-opacity: 0.14"></stop>
@@ -253,17 +274,21 @@ th{font-weight:600}
             </div>
           </div>
         </div>
+        </sc-if>
+        <sc-if value="{{noData}}" hint-placeholder-val="{{ false }}">
+          <div style="height: 288px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px dashed #d3d8e0; border-radius: 12px; text-align: center; padding: 24px">
+            <span style="font-size: 14px; font-weight: 500">History not available</span>
+            <span style="font-size: 13px; color: #5f6878; max-width: 380px">We don't have 24 months of data for this metric, so no trend is drawn.</span>
+          </div>
+        </sc-if>
       </div>
-
-      </section></main></div>
-    
+    </section>
 
     <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Source: DataForSEO, Nov 2026</footer>
-
-  
-
+  </main>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1300}}">
 class Component extends DCLogic {
   renderVals() {
     const P = this.props.primary ?? '#2f4ad9';
@@ -277,18 +302,36 @@ class Component extends DCLogic {
     const mNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     for (let i = 0; i < 24; i++) { const m = (11 + i) % 12; const y = 2024 + Math.floor((11 + i) / 12); monthsAll.push({ short: mNames[m], long: mNames[m] + ' ' + y }); }
     const full = {
-      organic: [352,349,356,361,358,355,362,366,360,357,363,368,365,361,367,372,370,374,379,383,380,386,391,396.1],
-      paid: [61,58,63,66,60,57,62,67,72,65,61,63,64,60,62,66,63,61,64,68,66,65,64.8,69.2]
+      organic: [140.8,139.6,142.4,144.4,143.2,142.0,144.8,146.4,144.0,142.8,145.2,147.2,146.0,144.4,146.8,148.8,148.0,149.6,151.6,153.2,152.0,154.4,156.4,158.4],
+      paid: [18.3,17.4,18.9,19.8,18.0,17.1,18.6,20.1,21.6,19.5,18.3,18.9,19.2,18.0,18.6,19.8,18.9,18.3,19.2,20.4,19.8,19.5,19.4,20.8]
     };
+    const metricKey = st.metric || 'total';
+    const kKeys = ['total', 'authority', 'pages', 'catPages', 'orgKw', 'paidKw', 'backlinks', 'refDomains'];
+    const total24 = full.organic.map(function (v, i) { return Math.round((v + full.paid[i]) * 10) / 10; });
+    const metrics = {
+      total: { label: 'Total traffic', unit: 'M', dec: 1, axis: [0, 60, 120, 180], split: true, data: total24 },
+      authority: { label: 'Authority score', unit: '', dec: 0, axis: [86, 88, 90, 92], points: true, data: [89,89,89,89,90,90,90,90,90,90,90,90,90,90,90,91,91,91,91,91,91,91,91,91] },
+      pages: { label: 'Ranking pages', unit: 'M', dec: 2, axis: [1.6, 1.8, 2.0, 2.2], data: [1.86,1.87,1.89,1.90,1.90,1.91,1.93,1.94,1.94,1.95,1.97,1.98,1.98,1.99,2.00,2.01,2.02,2.03,2.04,2.05,2.06,2.07,2.09,2.10] },
+      catPages: { label: 'Category pages', unit: '', dec: 0, axis: [9000, 9200, 9400, 9600], data: [9104,9112,9120,9131,9139,9150,9158,9171,9180,9192,9204,9213,9228,9240,9251,9263,9280,9296,9310,9327,9348,9366,9389,9412] },
+      orgKw: { label: 'Organic keywords', unit: 'M', dec: 1, axis: [26, 28, 30, 32], data: [30.2,30.4,30.6,30.9,31.0,31.2,31.1,31.3,31.4,31.2,31.5,31.5,31.3,31.0,30.8,30.4,30.1,29.9,29.6,29.3,29.1,28.9,28.8,28.6] },
+      paidKw: { label: 'Paid keywords', unit: 'K', dec: 0, axis: [300, 340, 380, 420], data: [352,349,355,358,354,360,362,359,365,361,363,364.6,368,372,370,379,384,388,392,397,401,404,409,412] },
+      backlinks: { label: 'Backlinks', unit: 'M', dec: 1, axis: [190, 200, 210, 220], data: [196.2,197.0,197.9,198.5,199.4,200.1,200.8,201.9,202.6,203.4,204.0,204.9,205.8,206.5,207.4,208.1,209.0,209.8,210.6,211.4,212.1,212.9,213.8,214.6] },
+      refDomains: { label: 'Referring domains', unit: 'K', dec: 0, axis: [400, 420, 440, 460], data: [432,435,437,440,442,445,446,448,446,444,441,439,437,434,431,429,426,424,421,419,417,415,413,412] }
+    };
+    const M = metrics[metricKey] || metrics.total;
+    const isTotal = !!M.split;
+    const hasData = Array.isArray(M.data) && M.data.length === 24;
+    const fmtVal = function (v) { return M.unit === '' ? Math.round(v).toLocaleString('en-US') : v.toFixed(M.dec) + M.unit; };
     const n = range === '6m' ? 6 : range === '1y' ? 12 : 24;
     const startIdx = 24 - n;
     const months = monthsAll.slice(startIdx);
     const data = {};
     Object.keys(full).forEach(function (k) { data[k] = full[k].slice(startIdx); });
 
-    const W = 1000, T = 12, PH = 236, MAX = 450;
+    const AX = M.axis, LO = AX[0], HI = AX[AX.length - 1];
+    const W = 1000, T = 12, PH = 236;
     const px = function (i) { return i * (W / (n - 1)); };
-    const py = function (v) { return T + (1 - v / MAX) * PH; };
+    const py = function (v) { return T + (1 - (v - LO) / (HI - LO)) * PH; };
     const smooth = function (arr) {
       const pts = arr.map(function (v, i) { return [px(i), py(v)]; });
       let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
@@ -299,12 +342,18 @@ class Component extends DCLogic {
       }
       return d;
     };
-    const orgPath = smooth(data.organic);
-    const paths = {
-      organic: show.organic ? orgPath : '',
-      orgArea: show.organic ? orgPath + ' L1000 248 L0 248 Z' : '',
-      paid: show.paid ? smooth(data.paid) : ''
-    };
+    let paths = { organic: '', orgArea: '', paid: '' };
+    if (isTotal) {
+      const orgPath = smooth(data.organic);
+      paths = {
+        organic: show.organic ? orgPath : '',
+        orgArea: show.organic ? orgPath + ' L1000 248 L0 248 Z' : '',
+        paid: show.paid ? smooth(data.paid) : ''
+      };
+    } else if (hasData) {
+      const mPath = smooth(M.data.slice(startIdx));
+      paths = { organic: mPath, orgArea: mPath + ' L1000 248 L0 248 Z', paid: '' };
+    }
 
     const seriesDefs = [
       { key: 'organic', label: 'Organic', color: 'var(--p)', dash: 'solid' },
@@ -323,7 +372,7 @@ class Component extends DCLogic {
       return { label: r.l, cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ range: r.k, hover: null }); } };
     });
 
-    const yTicks = [450, 300, 150, 0].map(function (v) { return { label: v ? v + 'K' : '0', style: 'top: ' + (py(v) / 260 * 100).toFixed(2) + '%;' }; });
+    const yTicks = AX.slice().reverse().map(function (v) { return { label: v === 0 ? '0' : (M.unit === '' ? v.toLocaleString('en-US') : v + M.unit), style: 'top: ' + (py(v) / 260 * 100).toFixed(2) + '%;' }; });
     const step = n === 24 ? 4 : n === 12 ? 2 : 1;
     const xTicks = [];
     for (let i = 0; i < n; i += step) {
@@ -341,33 +390,59 @@ class Component extends DCLogic {
     const hits = months.map(function (m, i) { return { enter: function () { self.setState({ hover: i }); } }; });
 
     let guideStyle = '', tipStyle = '', hoverDots = [], hoverRows = [], hoverMonth = '';
-    const h = (hover !== null && hover < n) ? hover : null;
+    const h = (hasData && hover !== null && hover < n) ? hover : null;
     if (h !== null) {
       const leftPct = px(h) / W * 100;
       guideStyle = 'left: ' + leftPct.toFixed(2) + '%;';
       tipStyle = leftPct > 60 ? ('right: ' + (100 - leftPct + 2).toFixed(2) + '%;') : ('left: ' + (leftPct + 2).toFixed(2) + '%;');
       hoverMonth = months[h].long;
-      seriesDefs.forEach(function (s) {
-        if (!show[s.key]) return;
-        hoverDots.push({ style: 'left: ' + leftPct.toFixed(2) + '%; top: ' + (py(data[s.key][h]) / 260 * 100).toFixed(2) + '%; border: 2px solid ' + s.color + ';' });
-        hoverRows.push({ name: s.label, val: data[s.key][h].toFixed(1) + 'K', dot: 'background: ' + s.color + ';' });
-      });
+      if (isTotal) {
+        seriesDefs.forEach(function (s) {
+          if (!show[s.key]) return;
+          hoverDots.push({ style: 'left: ' + leftPct.toFixed(2) + '%; top: ' + (py(data[s.key][h]) / 260 * 100).toFixed(2) + '%; border: 2px solid ' + s.color + ';' });
+          hoverRows.push({ name: s.label, val: data[s.key][h].toFixed(1) + 'M', dot: 'background: ' + s.color + ';' });
+        });
+      } else {
+        const hv = M.data[startIdx + h];
+        hoverDots.push({ style: 'left: ' + leftPct.toFixed(2) + '%; top: ' + (py(hv) / 260 * 100).toFixed(2) + '%; border: 2px solid var(--p);' });
+        hoverRows.push({ name: M.label, val: fmtVal(hv), dot: 'background: var(--p);' });
+      }
     }
 
     const up = 'color: var(--p);', down = 'color: #b03a2e;';
     const kpis = [
-      { label: 'Total traffic', value: '465.3K', change: '+8.8%', changeStyle: up, tip: 'Monthly organic and paid traffic', split: true },
-      { label: 'Authority score', value: '37', tip: 'Strength of your backlink profile on a 0 to 100 scale' },
-      { label: 'Ranking pages', value: '22,831', tip: 'Pages that rank and earn organic traffic in the US' },
-      { label: 'Category pages', value: '1,936', tip: 'Category and subcategory pages we found in your site tree' },
-      { label: 'Organic keywords', value: '172.9K', change: '−9.2%', changeStyle: down, tip: 'Keywords you rank for in the top 100' },
-      { label: 'Paid keywords', value: '2K', change: '+13%', changeStyle: up, tip: 'Keywords you bid on in paid search' },
-      { label: 'Backlinks', value: '335.1K', tip: 'Links to your site from other sites' },
-      { label: 'Referring domains', value: '15.7K', tip: 'Sites that link to you' }
-    ].map(function (k) { return Object.assign({ hasChange: !!k.change, hasSplit: !!k.split, change: '', changeStyle: '' }, k); });
+      { label: 'Total traffic', value: '179.2M', change: '+8.8%', changeStyle: up, tip: 'Monthly organic and paid traffic', split: true },
+      { label: 'Authority score', value: '91', tip: 'Strength of your backlink profile on a 0 to 100 scale' },
+      { label: 'Ranking pages', value: '2.1M', tip: 'Pages that rank and earn organic traffic in the US' },
+      { label: 'Category pages', value: '9,412', tip: 'Category and subcategory pages we found in your site tree' },
+      { label: 'Organic keywords', value: '28.6M', change: '−9.2%', changeStyle: down, tip: 'Keywords you rank for in the top 100' },
+      { label: 'Paid keywords', value: '412K', change: '+13%', changeStyle: up, tip: 'Keywords you bid on in paid search' },
+      { label: 'Backlinks', value: '214.6M', tip: 'Links to your site from other sites' },
+      { label: 'Referring domains', value: '412K', tip: 'Sites that link to you' }
+    ].map(function (k, i) {
+      const key = kKeys[i];
+      const on = key === metricKey;
+      return Object.assign({ hasChange: !!k.change, hasSplit: !!k.split, change: '', changeStyle: '' }, k, {
+        cls: on ? 'on' : '', pressed: on ? 'true' : 'false',
+        flag: on ? 'Showing in chart' : 'View 24-month trend',
+        pick: function () { self.setState({ metric: key, hover: null }); }
+      });
+    });
+    const selK = kpis[kKeys.indexOf(metricKey)] || kpis[0];
+    let chartDelta = '', chartDeltaStyle = 'color: #5f6878;';
+    if (hasData) {
+      const a = M.data[startIdx], b = M.data[23], d = b - a;
+      if (M.points) {
+        chartDelta = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + ' pts since ' + months[0].long;
+      } else {
+        const pc = d / a * 100;
+        chartDelta = (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc).toFixed(1) + '% since ' + months[0].long;
+      }
+      chartDeltaStyle = d >= 0 ? up : down;
+    }
 
     const callouts = [
-      { text: 'Referring domains fell from 29K to 15.7K since July 2025.', action: 'View referring domains' },
+      { text: 'Referring domains fell from 448K to 412K since July 2025.', action: 'View referring domains' },
       { text: 'Organic keywords are down 9.2% while organic traffic is up 9.1%.', action: 'View keywords' }
     ];
 
@@ -375,7 +450,10 @@ class Component extends DCLogic {
       primary: P,
       kpis: kpis, callouts: callouts,
       toggles: toggles, ranges: ranges, paths: paths,
-      g1: py(450).toFixed(1), g2: py(300).toFixed(1), g3: py(150).toFixed(1),
+      g1: py(AX[3]).toFixed(1), g2: py(AX[2]).toFixed(1), g3: py(AX[1]).toFixed(1),
+      chartTitle: M.label, chartValue: selK.value, chartDelta: chartDelta, chartDeltaStyle: chartDeltaStyle,
+      chartAria: 'Monthly ' + M.label.toLowerCase() + ' for target.com, ' + months[0].long + ' to ' + months[n - 1].long,
+      showToggles: isTotal, hasData: hasData, noData: !hasData,
       yTicks: yTicks, xTicks: xTicks, hitStyle: hitStyle, hits: hits,
       clearHover: function () { self.setState({ hover: null }); },
       hasHover: h !== null, guideStyle: guideStyle, tipStyle: tipStyle, hoverDots: hoverDots, hoverRows: hoverRows, hoverMonth: hoverMonth
@@ -384,5 +462,6 @@ class Component extends DCLogic {
   }
 }
 </script>
-</body>
-</html>
+
+
+</body></html>

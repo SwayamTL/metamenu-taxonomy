@@ -13,7 +13,7 @@
     },
     "CategoryV2.dc.html": {
       "expand": "fill",
-      "h": 2120,
+      "h": 1840,
       "is_interactive": true,
       "title": "3. Category",
       "w": 1440,
@@ -22,7 +22,7 @@
     },
     "Compare.dc.html": {
       "expand": "fill",
-      "h": 1400,
+      "h": 1880,
       "is_interactive": true,
       "title": "2. Competitors",
       "w": 1440,
@@ -31,7 +31,7 @@
     },
     "Overview.dc.html": {
       "expand": "fill",
-      "h": 1240,
+      "h": 1300,
       "is_interactive": true,
       "title": "1. Overview",
       "w": 1440,
@@ -49,7 +49,7 @@
     },
     "SubcategoryV2.dc.html": {
       "expand": "fill",
-      "h": 2140,
+      "h": 2600,
       "is_interactive": true,
       "title": "4. Subcategory",
       "w": 1440,

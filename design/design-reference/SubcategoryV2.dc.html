@@ -119,6 +119,33 @@ th{font-weight:600}
 .addlvl{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border-radius:8px;border:1px dashed #a9b6ea;font-size:12.5px;font-weight:500;color:#2238a8}
 .addlvl:hover{background:#ffffff}
 .pill.blue{background:#e6ecff;color:#2238a8}
+.seg{all:unset;cursor:pointer;height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:#5f6878;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg:hover{color:#161a22}
+.seg.on{background:#ffffff;color:#161a22;box-shadow:0 1px 2px rgba(16,24,40,.06),0 0 0 1px #e1e5eb}
+.segs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:#f5f6f8}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.ptab{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:10px;border:1px solid #e1e5eb;background:#ffffff;font-size:13.5px;color:#444b58;white-space:nowrap;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.ptab:hover{border-color:#c9cfd9;color:#161a22}
+.ptab.on{border-color:var(--p);color:#161a22;font-weight:500;box-shadow:0 0 0 1px var(--p)}
+.ptab .cnt{min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:6px;background:#eceef2;color:#232833;font-size:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center}
+.ptab.on .cnt{background:color-mix(in srgb,var(--p) 12%,#ffffff);color:var(--p)}
+.tdot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.tdot.perf{background:#2e8a57}
+.tdot.pot{background:#d4930f}
+.tdot.not{background:#9aa3b2}
+.tdot.gap{background:#3a56d6}
+.sortbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sortbtn:hover{color:#161a22}
+.sorti{display:inline-block;min-width:10px;color:#5f6878;font-weight:400}
+.selwrap{position:relative;display:inline-flex;align-items:center}
+.selwrap svg{position:absolute;right:9px;pointer-events:none;color:#5f6878}
+.sel{appearance:none;-webkit-appearance:none;height:34px;padding:0 28px 0 10px;border:1px solid #e1e5eb;border-radius:8px;background:#ffffff;font:inherit;font-size:13px;color:#161a22;cursor:pointer}
+.sel:hover{border-color:#c9cfd9}
+.seg:focus-visible,.ptab:focus-visible,.sortbtn:focus-visible,.sel:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.urla{display:block;margin-top:4px;color:#5f6878;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-decoration-color:#d3d8e0;text-underline-offset:2px}
+.urla:hover{color:#161a22;text-decoration-color:#161a22}
+.urla:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.keyline{display:inline-flex;align-items:center;gap:8px}
 </style>
 </helmet>
 
@@ -127,10 +154,10 @@ th{font-weight:600}
   <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
     <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
     <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
-      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">T</div>
       <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
-        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
-        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+        <span style="font-size: 14px; font-weight: 500">Target</span>
+        <span style="font-size: 12px; color: #5f6878">target.com</span>
       </div>
       <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
     </div>
@@ -146,7 +173,7 @@ th{font-weight:600}
               <button class="tnode-btn" aria-label="{{n.toggleLabel}}" onClick="{{n.toggle}}"><span class="chev {{n.chevCls}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button>
             </sc-if>
             <sc-if value="{{n.leaf}}" hint-placeholder-val="{{ true }}"><span style="width: 24px; flex: 0 0 24px"></span></sc-if>
-            <a href="{{n.href}}" aria-current="{{n.current}}"><span>{{n.name}}</span></a>
+            <a href="{{n.href}}" aria-current="{{n.current}}" onClick="{{n.go}}"><span>{{n.name}}</span></a>
             <span class="meta">{{n.meta}}</span>
           </div>
         </sc-for>
@@ -165,13 +192,15 @@ th{font-weight:600}
     <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
       <div style="display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #5f6878">
-          <span>Appliances</span>
+          <sc-if value="{{hasCrumbTop}}" hint-placeholder-val="{{ true }}">
+          <span>{{crumbTop}}</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-          <a href="CategoryV2.dc.html" style="color: #5f6878">Refrigerators</a>
+          </sc-if>
+          <a href="CategoryV2.dc.html" style="color: #5f6878">{{crumbParent}}</a>
         </div>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
-          <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">French door refrigerators</h1>
-          <span class="pill pot" style="height: 28px; padding: 0 12px; font-size: 13px">Ranking potential</span>
+          <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">{{subTitle}}</h1>
+          <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}"><span class="pill pot" style="height: 28px; padding: 0 12px; font-size: 13px">Ranking potential</span></sc-if>
         </div>
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
@@ -186,6 +215,7 @@ th{font-weight:600}
       </div>
     </header>
 
+    <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
     <section aria-label="Subcategory metrics" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
       <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
         <div class="tile" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
@@ -199,6 +229,75 @@ th{font-weight:600}
           </span>
         </div>
       </sc-for>
+    </section>
+
+    <section aria-label="Page-level performance and opportunities" class="card" style="overflow: hidden">
+      <div style="display: flex; flex-direction: column; gap: 18px; padding: 22px 24px 18px">
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Page-level performance and opportunities</h2>
+          <span style="font-size: 13px; color: #5f6878">{{plContext}}</span>
+        </div>
+        <div role="tablist" aria-label="Page groups" style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{plTabs}}" as="t" hint-placeholder-count="4">
+            <button class="ptab {{t.cls}}" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}"><span class="tdot {{t.key}}"></span>{{t.label}}<span class="cnt num">{{t.count}}</span></button>
+          </sc-for>
+        </div>
+        <span style="font-size: 13.5px; line-height: 1.5; color: #353c48">{{plDesc}}</span>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+          <span class="field" style="flex: 1 1 240px; max-width: 360px; gap: 8px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6878" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <label class="sr" for="plSearch">Filter pages</label>
+            <input id="plSearch" type="search" placeholder="Filter by page, URL or keyword" value="{{plQuery}}" onChange="{{plOnQuery}}">
+          </span>
+          <span class="selwrap"><label class="sr" for="plType">Page type</label><sc-raw-select id="plType" class="sel" value="{{plType}}" onChange="{{plOnType}}"><option value="all">All page types</option><option value="Collection">Collection</option><option value="Product">Product</option><option value="Blog">Blog</option><option value="Other">Other</option></sc-raw-select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span>
+          <sc-if value="{{plFiltered}}" hint-placeholder-val="{{ false }}"><button class="textbtn" onClick="{{plClear}}">Clear filters</button></sc-if>
+          <span class="num" style="margin-left: auto; font-size: 13px; color: #5f6878">{{plShown}}</span>
+        </div>
+      </div>
+      <div style="overflow-x: auto; border-top: 1px solid #e9ecf1">
+        <sc-raw-table class="tbl" style="min-width: 1060px">
+          <sc-raw-thead>
+            <sc-raw-tr>
+              <sc-for list="{{plCols}}" as="c" hint-placeholder-count="5">
+                <sc-raw-th class="{{c.thCls}}" style="{{c.width}}" aria-sort="{{c.ariaSort}}"><button class="sortbtn" onClick="{{c.sort}}"><sc-if value="{{c.hasDot}}" hint-placeholder-val="{{ false }}"><span class="sdot" style="{{c.dot}}"></span></sc-if>{{c.label}}<span class="sorti" aria-hidden="true">{{c.arrow}}</span></button></sc-raw-th>
+              </sc-for>
+              <sc-raw-th class="r" style="width: 96px"><span class="sr">Action plan</span></sc-raw-th>
+            </sc-raw-tr>
+          </sc-raw-thead>
+          <sc-raw-tbody>
+            <sc-for list="{{plRows}}" as="r" hint-placeholder-count="5">
+              <sc-raw-tr>
+                <sc-raw-td>
+                  <span class="trunc" title="{{r.title}}" style="color: #161a22; font-weight: 500">{{r.title}}</span>
+                  <span class="sub" title="{{r.meta}}">{{r.meta}}</span>
+                </sc-raw-td>
+                <sc-for list="{{r.sites}}" as="s" hint-placeholder-count="3">
+                  <sc-raw-td class="r" style="{{s.tdStyle}}">
+                    <span class="trunc num" style="font-size: 14.5px; {{s.mainStyle}}">{{s.main}}<span class="sr">{{s.srWin}}</span></span>
+                    <sc-if value="{{s.hasUrl}}" hint-placeholder-val="{{ true }}"><a class="urla mono" href="{{s.href}}" target="_blank" rel="noopener" title="{{s.url}}">{{s.urlShort}}<span class="sr">{{s.openLabel}}</span></a></sc-if>
+                    <sc-if value="{{s.noUrl}}" hint-placeholder-val="{{ false }}"><span class="sub">{{s.note}}</span></sc-if>
+                  </sc-raw-td>
+                </sc-for>
+                <sc-raw-td class="r">
+                  <span class="trunc num" style="font-size: 14.5px; {{r.gapStyle}}">{{r.gap}}</span>
+                  <span class="sub">{{r.gapNote}}</span>
+                  <span class="track" style="height: 5px; margin-top: 6px"><span class="fill" style="margin-left: auto; {{r.gapFill}}"></span></span>
+                </sc-raw-td>
+                <sc-raw-td class="r"><button class="ghost sm {{r.planCls}}" aria-pressed="{{r.planPressed}}" aria-label="{{r.planAria}}" onClick="{{r.togglePlan}}">{{r.planLabel}}</button></sc-raw-td>
+              </sc-raw-tr>
+            </sc-for>
+            <sc-if value="{{plEmpty}}" hint-placeholder-val="{{ false }}">
+              <sc-raw-tr><sc-raw-td colspan="6" style="text-align: center; color: #5f6878; padding: 32px 24px">No pages match these filters.</sc-raw-td></sc-raw-tr>
+            </sc-if>
+          </sc-raw-tbody>
+        </sc-raw-table>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 24px; border-top: 1px solid #e9ecf1; font-size: 12.5px; color: #444b58">
+        <span class="keyline"><span style="width: 12px; height: 12px; border-radius: 3px; background: #eef1fb; border: 1px solid #d6defc"></span>Shaded and bold: most traffic in the row</span>
+        <span class="keyline"><span style="color: #9a2f24; font-weight: 500">Not ranking</span>page exists, no top 50 ranking</span>
+        <span class="keyline"><span style="color: #7d8696; font-style: italic">No page</span>no equivalent page on that site</span>
+        <span class="keyline"><span style="color: #7d8696">No data</span>not collected yet, left out of the gap</span>
+      </div>
     </section>
 
     <div role="tablist" aria-label="Subcategory sections" style="display: flex; flex-wrap: wrap; gap: 28px; border-bottom: 1px solid #e1e5eb; margin-bottom: -8px">
@@ -219,25 +318,25 @@ th{font-weight:600}
             <span class="pill {{pmSummaryCls}}">{{pmSummary}}</span>
           </div>
           <div style="overflow-x: auto">
-            <table class="tbl" style="min-width: 990px">
+            <sc-raw-table class="tbl" style="min-width: 990px">
               
-              <thead>
-                <tr><th>Page</th><th>Match</th><th class="r">Traffic a month</th><th class="r">Avg. position</th><th class="r"><span class="sr">Review</span></th></tr>
-              </thead>
-              <tbody>
+              <sc-raw-thead>
+                <sc-raw-tr><sc-raw-th style="width: 340px">Page</sc-raw-th><sc-raw-th style="width: 140px">Match</sc-raw-th><sc-raw-th class="r" style="width: 140px">Traffic a month</sc-raw-th><sc-raw-th class="r" style="width: 120px">Avg. position</sc-raw-th><sc-raw-th class="r" style="width: 250px"><span class="sr">Review</span></sc-raw-th></sc-raw-tr>
+              </sc-raw-thead>
+              <sc-raw-tbody>
                 <sc-for list="{{pm}}" as="m" hint-placeholder-count="4">
-                  <tr class="{{m.rowCls}}">
-                    <td>
+                  <sc-raw-tr class="{{m.rowCls}}">
+                    <sc-raw-td>
                       <span class="trunc" style="{{m.nameStyle}}">{{m.site}}</span>
                       <span class="urlline">
                         <span class="mono trunc" title="{{m.url}}" style="color: #5f6878">{{m.urlShort}}</span>
                         <a class="iconlink" href="{{m.href}}" aria-label="{{m.openLabel}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></a>
                       </span>
-                    </td>
-                    <td><span class="pill {{m.pillCls}}">{{m.pill}}</span></td>
-                    <td class="r"><span class="num" style="{{m.valStyle}}">{{m.traffic}}</span></td>
-                    <td class="r"><span class="num" style="{{m.valStyle}}">{{m.pos}}</span></td>
-                    <td class="r">
+                    </sc-raw-td>
+                    <sc-raw-td><span class="pill {{m.pillCls}}">{{m.pill}}</span></sc-raw-td>
+                    <sc-raw-td class="r"><span class="num" style="{{m.valStyle}}">{{m.traffic}}</span></sc-raw-td>
+                    <sc-raw-td class="r"><span class="num" style="{{m.valStyle}}">{{m.pos}}</span></sc-raw-td>
+                    <sc-raw-td class="r">
                       <sc-if value="{{m.showReview}}" hint-placeholder-val="{{ false }}">
                         <span class="acts">
                           <button class="primary sm" onClick="{{m.confirm}}">Confirm</button>
@@ -248,11 +347,11 @@ th{font-weight:600}
                       <sc-if value="{{m.showQuiet}}" hint-placeholder-val="{{ true }}">
                         <span class="acts"><button class="textbtn" onClick="{{m.quietAct}}">{{m.quietLabel}}</button></span>
                       </sc-if>
-                    </td>
-                  </tr>
+                    </sc-raw-td>
+                  </sc-raw-tr>
                   <sc-if value="{{m.picking}}" hint-placeholder-val="{{ false }}">
-                    <tr class="pickrow">
-                      <td colspan="5">
+                    <sc-raw-tr class="pickrow">
+                      <sc-raw-td colspan="5">
                         <div class="picker">
                           <span style="font-size: 13px; font-weight: 600; color: #232833">{{m.pickTitle}}</span>
                           <div class="pickgrid">
@@ -276,12 +375,12 @@ th{font-weight:600}
                             <button class="ghost sm" onClick="{{m.cancel}}">Cancel</button>
                           </div>
                         </div>
-                      </td>
-                    </tr>
+                      </sc-raw-td>
+                    </sc-raw-tr>
                   </sc-if>
                 </sc-for>
-              </tbody>
-            </table>
+              </sc-raw-tbody>
+            </sc-raw-table>
           </div>
         </section>
 
@@ -308,7 +407,7 @@ th{font-weight:600}
           </div>
           <div style="padding: 14px 16px; border-radius: 12px; background: #f8f9fb; border: 1px solid #eceef2; display: flex; flex-direction: column; gap: 6px">
             <span style="font-size: 12px; font-weight: 600; color: #444b58">Finding</span>
-            <span style="font-size: 14px; line-height: 1.5">Your page sits under Refrigeration and Full size. All three competitors place it directly under Refrigerators.</span>
+            <span style="font-size: 14px; line-height: 1.5">Your page sits under Refrigeration and Full size. Both competitors place it directly under Refrigerators.</span>
           </div>
           <div class="rec">
             <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
@@ -345,93 +444,9 @@ th{font-weight:600}
           </div>
         </section>
 
-        <section aria-label="Proposed related subcategories" style="display: flex; flex-direction: column; gap: 16px">
-          <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
-            <div style="display: flex; align-items: baseline; gap: 10px">
-              <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Proposed related subcategories</h2>
-              <span class="num" style="font-size: 14px; color: #5f6878">4</span>
-            </div>
-            <span style="font-size: 13px; color: #5f6878">Competitors rank with a dedicated page. You don't have one.</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-            <sc-for list="{{proposals}}" as="s" hint-placeholder-count="4">
-              <div class="tile" style="padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; align-items: start">
-                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-                  <span class="trunc" style="font-size: 15px; font-weight: 500" title="{{s.name}}">{{s.name}}</span>
-                  <span class="mono trunc" style="color: #444b58">{{s.url}}</span>
-                  <span class="trunc" style="font-size: 13px; color: #444b58; margin-top: 4px">{{s.need}}</span>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
-                  <span class="num" style="font-size: 18px; font-weight: 500; letter-spacing: -0.02em">{{s.vol}}</span>
-                  <span style="font-size: 12px; color: #5f6878; white-space: nowrap">Search vol. a month</span>
-                </div>
-                <div style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #eceef2">
-                  <span class="trunc" style="font-size: 12.5px; color: #444b58">Have a page: <span style="color: #161a22">{{s.comps}}</span></span>
-                  <button class="ghost sm {{s.planCls}}" aria-pressed="{{s.planPressed}}" onClick="{{s.toggle}}">{{s.planLabel}}</button>
-                </div>
-              </div>
-            </sc-for>
-          </div>
-        </section>
       </div>
     </sc-if>
-
-    <sc-if value="{{isKeywords}}" hint-placeholder-val="{{ false }}">
-      <div style="display: flex; flex-direction: column; gap: 24px">
-        <section aria-label="Keywords" class="card" style="overflow: hidden">
-          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px">
-            <div style="display: flex; align-items: baseline; gap: 10px">
-              <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Keywords</h2>
-              <span class="num" style="font-size: 14px; color: #5f6878">86</span>
-            </div>
-            <span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #353c48"><span id="hb">Exclude branded</span><button class="sw {{hbCls}}" role="switch" aria-checked="{{hbChecked}}" aria-labelledby="hb" onClick="{{toggleBranded}}"></button></span>
-          </div>
-          <div style="overflow-x: auto">
-            <table class="tbl" style="min-width: 1024px">
               
-              <thead>
-                <tr>
-                  <th>Keyword and ranking URL</th>
-                  <th class="r">Search vol.</th>
-                  <th class="r">You</th>
-                  <th class="r">Home Depot</th>
-                  <th class="r">Lowe's</th>
-                  <th class="r">Abt</th>
-                  <th>SERP feature</th>
-                  <th><span style="display: inline-flex; align-items: center; gap: 6px">Why you're behind
-                    <span class="tt r"><button aria-label="The main reason a competitor outranks you for this keyword"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">The main reason a competitor outranks you for this keyword</span></span></span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <sc-for list="{{kws}}" as="k" hint-placeholder-count="9">
-                  <tr>
-                    <td>
-                      <span style="display: flex; align-items: center; gap: 8px; min-width: 0">
-                        <span class="trunc" title="{{k.kw}}">{{k.kw}}</span>
-                        <sc-if value="{{k.primary}}" hint-placeholder-val="{{ false }}"><span class="pill neutral" style="height: 20px; padding: 0 8px; font-size: 11px">Primary</span></sc-if>
-                      </span>
-                      <span class="tt l" style="display: flex; margin-top: 4px">
-                        <span class="mono trunc" tabindex="0" style="color: #5f6878">{{k.urlShort}}</span>
-                        <span class="tb" role="tooltip">{{k.urlFull}}</span>
-                      </span>
-                    </td>
-                    <td class="r">{{k.vol}}</td>
-                    <td class="r" style="font-weight: 600">{{k.you}}</td>
-                    <td class="r" style="color: #444b58">{{k.hd}}</td>
-                    <td class="r" style="color: #444b58">{{k.lowes}}</td>
-                    <td class="r" style="color: #444b58">{{k.abt}}</td>
-                    <td><span class="pill {{k.typeCls}}">{{k.type}}</span></td>
-                    <td><span class="pill warn">{{k.why}}</span></td>
-                  </tr>
-                </sc-for>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-      </div>
-    </sc-if>
-
     <sc-if value="{{isAudit}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 24px">
         <section aria-label="Content elements" class="card" style="overflow: hidden">
@@ -440,23 +455,23 @@ th{font-weight:600}
             <a class="link" href="Audit.dc.html">Open full page audit</a>
           </div>
           <div style="overflow-x: auto">
-            <table class="tbl" style="min-width: 1020px">
+            <sc-raw-table class="tbl" style="min-width: 1020px">
               
-              <thead>
-                <tr><th>Element</th><th>You</th><th>Home Depot</th><th>Lowe's</th><th>Abt</th><th class="r"><span class="sr">Action</span></th></tr>
-              </thead>
-              <tbody>
+              <sc-raw-thead>
+                <sc-raw-tr><sc-raw-th style="width: 360px">Element</sc-raw-th><sc-raw-th style="width: 150px">You</sc-raw-th><sc-raw-th style="width: 150px">Walmart</sc-raw-th><sc-raw-th style="width: 150px">Best Buy</sc-raw-th><sc-raw-th class="r" style="width: 210px"><span class="sr">Action</span></sc-raw-th></sc-raw-tr>
+              </sc-raw-thead>
+              <sc-raw-tbody>
                 <sc-for list="{{elements}}" as="e" hint-placeholder-count="8">
-                  <tr>
-                    <td><span class="trunc">{{e.name}}</span><span class="sub">{{e.tip}}</span></td>
+                  <sc-raw-tr>
+                    <sc-raw-td><span class="trunc">{{e.name}}</span><span class="sub">{{e.tip}}</span></sc-raw-td>
                     <sc-for list="{{e.cells}}" as="c" hint-placeholder-count="4">
-                      <td><span class="pill {{c.cls}}">{{c.label}}</span></td>
+                      <sc-raw-td><span class="pill {{c.cls}}">{{c.label}}</span></sc-raw-td>
                     </sc-for>
-                    <td class="r"><sc-if value="{{e.fix}}" hint-placeholder-val="{{ false }}"><a class="ghost sm" href="PlanV2.dc.html">{{e.fixLabel}}</a></sc-if></td>
-                  </tr>
+                    <sc-raw-td class="r"><sc-if value="{{e.fix}}" hint-placeholder-val="{{ false }}"><a class="ghost sm" href="PlanV2.dc.html">{{e.fixLabel}}</a></sc-if></sc-raw-td>
+                  </sc-raw-tr>
                 </sc-for>
-              </tbody>
-            </table>
+              </sc-raw-tbody>
+            </sc-raw-table>
           </div>
         </section>
 
@@ -466,23 +481,32 @@ th{font-weight:600}
             <span style="font-size: 13px; color: #5f6878">1 of 4 recommended types present</span>
           </div>
           <div style="overflow-x: auto">
-            <table class="tbl" style="min-width: 1020px">
+            <sc-raw-table class="tbl" style="min-width: 1020px">
               
-              <thead><tr><th>Type</th><th>What it does</th><th>Priority</th><th>Status</th></tr></thead>
-              <tbody>
+              <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 220px">Type</sc-raw-th><sc-raw-th style="width: 520px">What it does</sc-raw-th><sc-raw-th style="width: 120px">Priority</sc-raw-th><sc-raw-th style="width: 160px">Status</sc-raw-th></sc-raw-tr></sc-raw-thead>
+              <sc-raw-tbody>
                 <sc-for list="{{schemas}}" as="s" hint-placeholder-count="4">
-                  <tr>
-                    <td><span class="mono trunc" style="font-size: 13px; color: #161a22">{{s.name}}</span></td>
-                    <td><span class="trunc" style="color: #353c48">{{s.purpose}}</span></td>
-                    <td><span class="pill neutral">{{s.priority}}</span></td>
-                    <td><span class="pill {{s.cls}}">{{s.status}}</span></td>
-                  </tr>
+                  <sc-raw-tr>
+                    <sc-raw-td><span class="mono trunc" style="font-size: 13px; color: #161a22">{{s.name}}</span></sc-raw-td>
+                    <sc-raw-td><span class="trunc" style="color: #353c48">{{s.purpose}}</span></sc-raw-td>
+                    <sc-raw-td><span class="pill neutral">{{s.priority}}</span></sc-raw-td>
+                    <sc-raw-td><span class="pill {{s.cls}}">{{s.status}}</span></sc-raw-td>
+                  </sc-raw-tr>
                 </sc-for>
-              </tbody>
-            </table>
+              </sc-raw-tbody>
+            </sc-raw-table>
           </div>
         </section>
       </div>
+    </sc-if>
+
+    </sc-if>
+    <sc-if value="{{noData}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="No data for this subcategory" class="card" style="padding: 56px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7d8696" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 16h.01"></path><path d="M11 12h.01"></path><path d="M15 14h.01"></path><path d="M19 9h.01"></path></svg>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 500">No data for {{subTitle}} yet</h2>
+        <span style="font-size: 14px; color: #5f6878; max-width: 480px; line-height: 1.5">We don't have page-level traffic or rankings for this subcategory, so we show nothing rather than estimates. Pages and opportunities appear here once the data is collected.</span>
+      </section>
     </sc-if>
 
     <footer style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 16px; font-size: 12px; color: #5f6878">
@@ -491,7 +515,7 @@ th{font-weight:600}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":2140}}'>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:2600}}">
 class Component extends DCLogic {
   renderVals() {
     const self = this;
@@ -529,7 +553,7 @@ class Component extends DCLogic {
       { id: 'out', name: 'Outdoor', meta: '46', kids: [{ id: 'gr', name: 'Grills' }, { id: 'or', name: 'Outdoor refrigerators' }] },
       { id: 'plb', name: 'Plumbing', meta: '38', kids: [{ id: 'ks', name: 'Kitchen sinks' }, { id: 'kf', name: 'Kitchen faucets' }] }
     ];
-    const selected = 'fd';
+    const selected = st.sub || 'fd';
     const tree = [];
     const walk = function (nodes, depth) {
       nodes.forEach(function (n) {
@@ -539,6 +563,7 @@ class Component extends DCLogic {
         const sel = n.id === selected;
         tree.push({
           name: n.name, href: n.href || 'CategoryV2.dc.html',
+          go: !has ? function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ sub: n.id, plQuery: '', plType: 'all', plSort: null }); } : function () {},
           meta: n.gap ? 'Gap' : (n.meta || ''), level: String(depth + 1),
           pad: 'padding-left: ' + (depth * 12) + 'px;',
           cls: (sel ? 'sel' : '') + (n.gap ? ' gap' : ''), current: sel ? 'page' : 'false',
@@ -550,10 +575,23 @@ class Component extends DCLogic {
       });
     };
     walk(treeData, 0);
+    const findPath = function (nodes, id, path) {
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n.id === id) return { name: n.name, path: path };
+        if (n.kids) { const f = findPath(n.kids, id, path.concat([n.name])); if (f) return f; }
+      }
+      return null;
+    };
+    const subInfo = findPath(treeData, selected, []) || { name: 'French door', path: ['Appliances', 'Refrigerators'] };
+    const crumbParent = subInfo.path[subInfo.path.length - 1] || '';
+    const crumbTop = subInfo.path.length > 1 ? subInfo.path[subInfo.path.length - 2] : '';
+    const subTitle = crumbParent === 'Refrigerators' ? subInfo.name + ' refrigerators' : subInfo.name;
+    // Only French door refrigerators has collected data in this project
+    const hasData = selected === 'fd';
 
     const tabs = [
       { key: 'overview', label: 'Overview and structure' },
-      { key: 'kw', label: 'Keywords' },
       { key: 'audit', label: 'Page audit and schema' }
     ].map(function (t) {
       const on = tab === t.key;
@@ -565,13 +603,11 @@ class Component extends DCLogic {
     const pmPick = st.pmPick || null;
     const fmtN = function (n) { return n.toLocaleString('en-US'); };
     const pmDefs = [
-      { id: 'you', site: 'AJ Madison (you)', host: 'ajmadison.com', path: '/refrigerators/full-size/french-door', traffic: 4880, pos: 18.6, you: true },
-      { id: 'hd', site: 'Home Depot', short: 'Home Depot', host: 'homedepot.com', path: '/b/Appliances-Refrigerators-French-Door-Refrigerators/N-5yc1vZc3oo', traffic: 21400, pos: 2.4, conf: 98,
-        cands: [['Counter Depth French Door Refrigerators', '/b/Appliances-Refrigerators-French-Door-Counter-Depth/N-5yc1vZc3ooZ1z0', 9800, 3.1], ['4 Door French Door Refrigerators', '/b/Appliances-Refrigerators-French-Door-4-Door/N-5yc1vZc3ooZ1z1', 5200, 4.4], ['Smart French Door Refrigerators', '/b/Appliances-Refrigerators-French-Door-Smart/N-5yc1vZc3ooZ1z2', 3100, 6.0]] },
-      { id: 'lowes', site: "Lowe's", short: "Lowe's", host: 'lowes.com', path: '/pl/refrigerators/french-door-refrigerators/4294857946', traffic: 15300, pos: 3.9, conf: 96,
-        cands: [['Counter Depth French Door', '/pl/refrigerators/french-door-counter-depth/4294857960', 7400, 4.0], ['4 Door Refrigerators', '/pl/refrigerators/4-door-refrigerators/4294857962', 3900, 5.2], ['French Door with Ice Maker', '/pl/refrigerators/french-door-ice-maker/4294857964', 2100, 7.3]] },
-      { id: 'abt', site: 'Abt', short: 'Abt', host: 'abt.com', path: '/refrigerators/bottom-freezer-french-door', traffic: 4100, pos: 21.0, conf: 71,
-        cands: [['French Door Refrigerators', '/french-door-refrigerators', 6200, 6.8], ['Counter Depth French Door', '/counter-depth-french-door-refrigerators', 1900, 11.2], ['4 Door French Door', '/4-door-french-door-refrigerators', 1400, 9.5]] }
+      { id: 'you', site: 'Target (you)', host: 'target.com', path: '/refrigerators/full-size/french-door', traffic: 4880, pos: 18.6, you: true },
+      { id: 'hd', site: 'Walmart', short: 'Walmart', host: 'walmart.com', path: '/browse/appliances/french-door-refrigerators/4044_90548_90791_1101429', traffic: 21400, pos: 2.4, conf: 98,
+        cands: [['Counter Depth French Door Refrigerators', '/browse/appliances/counter-depth-french-door-refrigerators/4044_90548_90791_8762043', 9800, 3.1], ['4 Door French Door Refrigerators', '/browse/appliances/4-door-french-door-refrigerators/4044_90548_90791_9083512', 5200, 4.4], ['Smart Refrigerators', '/browse/appliances/smart-refrigerators/4044_90548_90791_7726210', 3100, 6.0]] },
+      { id: 'lowes', site: "Best Buy", short: "Best Buy", host: 'bestbuy.com', path: '/site/refrigerators/bottom-freezer-refrigerators/abcat0901004.c', traffic: 6900, pos: 9.4, conf: 72,
+        cands: [['French Door Refrigerators', '/site/refrigerators/french-door-refrigerators/abcat0901005.c', 15300, 3.9], ['Counter-Depth Refrigerators', '/site/refrigerators/counter-depth-refrigerators/pcmcat367400050001.c', 7400, 4.0], ['4-Door Refrigerators', '/site/refrigerators/4-door-refrigerators/pcmcat1488992116632.c', 3900, 5.2]] }
     ];
     const setDec = function (id, v) { const d = Object.assign({}, pmDec); if (v) d[id] = v; else delete d[id]; self.setState({ pmDec: d, pmPick: null }); };
     let toReview = 0;
@@ -633,7 +669,7 @@ class Component extends DCLogic {
     const kpis = [
       { label: 'Your traffic', value: fmtN(youT), sub: 'visits a month', tip: 'Monthly organic visits to your French door page' },
       { label: top.short + ' traffic', value: fmtN(top.traffic), sub: 'visits a month', tip: 'Monthly organic visits to the strongest matched competitor page' },
-      { label: 'Traffic gap', value: (gap < 0 ? '−' : '+') + fmtN(Math.abs(gap)), sub: 'vs ' + top.short, tip: 'Your traffic minus the top competitor page' },
+      { label: 'Traffic gap', value: fmtN(Math.max(0, -gap)), sub: gap >= 0 ? 'Target leads' : 'behind ' + top.short, tip: 'Traffic of the leading competitor page minus yours. Zero when you lead.' },
       { label: 'Your avg. position', value: pmDefs[0].pos.toFixed(1), sub: 'across 86 keywords', tip: 'Your average Google position across this subcategory’s keywords' },
       { label: top.short + ' avg. position', value: top.pos.toFixed(1), sub: 'across 86 keywords', tip: 'The top competitor’s average Google position for the same keywords' }
     ];
@@ -687,10 +723,9 @@ class Component extends DCLogic {
     if (!bc.addLevel) bc.addLevel = function () {};
 
     const crumbDefs = [
-      { name: 'AJ Madison', parts: ['Home', 'Appliances', 'Refrigeration', 'Refrigerators', 'Full size', 'French door'], you: true },
-      { name: 'Home Depot', parts: ['Home', 'Appliances', 'Refrigerators', 'French door refrigerators'] },
-      { name: "Lowe's", parts: ['Home', 'Appliances', 'Refrigerators', 'French door refrigerators'] },
-      { name: 'Abt', parts: ['Home', 'Appliances', 'Refrigerators', 'French door'] }
+      { name: 'Target', parts: ['Home', 'Appliances', 'Refrigeration', 'Refrigerators', 'Full size', 'French door'], you: true },
+      { name: 'Walmart', parts: ['Home', 'Appliances', 'Refrigerators', 'French door refrigerators'] },
+      { name: "Best Buy", parts: ['Home', 'Appliances', 'Refrigerators', 'French door refrigerators'] }
     ];
     const crumbs = crumbDefs.map(function (c) {
       return {
@@ -703,10 +738,10 @@ class Component extends DCLogic {
     });
 
     const propDefs = [
-      { name: '36 inch French door refrigerators', url: '/refrigerators/french-door/36-inch', need: 'Shoppers replacing a fridge in a fixed 36 inch opening.', vol: 12100, comps: 'Home Depot, Lowe’s, Abt' },
-      { name: '4 door French door refrigerators', url: '/refrigerators/french-door/4-door', need: 'An extra flex drawer for drinks and snacks.', vol: 8100, comps: 'Home Depot' },
-      { name: 'French door refrigerators with ice maker', url: '/refrigerators/french-door/ice-maker', need: 'Shoppers who want a door dispenser or craft ice.', vol: 6600, comps: 'Home Depot, Lowe’s' },
-      { name: 'Black stainless French door refrigerators', url: '/refrigerators/french-door/black-stainless', need: 'A finish filter that competitors turn into a page.', vol: 5400, comps: 'Lowe’s' }
+      { name: '36 inch French door refrigerators', url: '/refrigerators/french-door/36-inch', need: 'Shoppers replacing a fridge in a fixed 36 inch opening.', vol: 12100, comps: 'Walmart, Best Buy' },
+      { name: '4 door French door refrigerators', url: '/refrigerators/french-door/4-door', need: 'An extra flex drawer for drinks and snacks.', vol: 8100, comps: 'Walmart' },
+      { name: 'French door refrigerators with ice maker', url: '/refrigerators/french-door/ice-maker', need: 'Shoppers who want a door dispenser or craft ice.', vol: 6600, comps: 'Walmart, Best Buy' },
+      { name: 'Black stainless French door refrigerators', url: '/refrigerators/french-door/black-stainless', need: 'A finish filter that competitors turn into a page.', vol: 5400, comps: 'Best Buy' }
     ];
     const proposals = propDefs.map(function (p) {
       const inPlan = !!plan[p.name];
@@ -718,18 +753,18 @@ class Component extends DCLogic {
     });
 
     const pos = function (v) { return v === null ? '50+' : String(v); };
-    const fdUrl = 'ajmadison.com/refrigerators/full-size/french-door';
+    const fdUrl = 'target.com/refrigerators/full-size/french-door';
     const kwRaw = [
       ['french door refrigerator', 74000, 14, 2, 4, 21, 'Organic', 'Page too deep', fdUrl, true, false],
       ['best french door refrigerator', 22200, 19, 6, 9, 33, 'AI Overview', 'No buying guide', fdUrl, false, false],
-      ['french door refrigerator counter depth', 18100, 12, 3, 2, 15, 'Organic', 'Two pages compete', 'ajmadison.com/refrigerators/counter-depth', false, false],
+      ['french door refrigerator counter depth', 18100, 12, 3, 2, 15, 'Organic', 'Two pages compete', 'target.com/refrigerators/counter-depth', false, false],
       ['samsung french door refrigerator', 14800, 16, 3, 6, 12, 'Organic', 'No brand page', fdUrl, false, false],
-      ['36 inch french door refrigerator', 12100, 23, 1, 5, 18, 'Organic', 'No subcategory page', 'ajmadison.com/cgi-bin/ajmadison/LRFXS2503S.html', false, false],
+      ['36 inch french door refrigerator', 12100, 23, 1, 5, 18, 'Organic', 'No subcategory page', 'target.com/p/lg-36-inch-french-door-refrigerator/-/A-89234510', false, false],
       ['french door fridge', 9900, 21, 2, 6, 19, 'Organic', 'Keyword not in title', fdUrl, false, false],
       ['4 door french door refrigerator', 8100, 17, 4, 7, 26, 'Organic', 'No subcategory page', fdUrl, false, false],
       ['french door refrigerator with ice maker', 6600, 28, 5, 3, 40, 'Organic', 'No subcategory page', fdUrl, false, false],
       ['black stainless french door refrigerator', 5400, 24, 7, 4, 31, 'AI Overview', 'No filter page', fdUrl, false, false],
-      ['aj madison french door refrigerators', 320, 1, null, null, null, 'Organic', 'Defend position', fdUrl, false, true]
+      ['target french door refrigerators', 320, 1, null, null, null, 'Organic', 'Defend position', fdUrl, false, true]
     ];
     const kws = kwRaw.filter(function (r) { return !(hideBranded && r[10]); }).map(function (r) {
       return {
@@ -749,7 +784,7 @@ class Component extends DCLogic {
       ['Comparison tools', 'Product comparison across key specs', ['H', 'P', 'P', 'P'], 'View examples'],
       ['Structured data', 'Only BreadcrumbList is present on your page', ['H', 'P', 'P', 'P'], 'Add schema']
     ].map(function (e) {
-      return { name: e[0], tip: e[1], fix: !!e[3], fixLabel: e[3], cells: e[2].map(function (v) { return { cls: cls[v], label: word[v] }; }) };
+      return { name: e[0], tip: e[1], fix: !!e[3], fixLabel: e[3], cells: e[2].slice(0, 3).map(function (v) { return { cls: cls[v], label: word[v] }; }) };
     });
     const schemas = [
       ['CollectionPage', 'Defines the page as a category page', 'High', 'Missing'],
@@ -757,6 +792,140 @@ class Component extends DCLogic {
       ['FAQPage', 'Expands results and answers buying questions', 'High', 'Missing'],
       ['BreadcrumbList', 'Shows where the page sits in your site', 'High', 'Present']
     ].map(function (s) { return { name: s[0], purpose: s[1], priority: s[2], status: s[3], cls: s[3] === 'Missing' ? 'miss' : 'ok' }; });
+
+    // Page-level performance and opportunities: one row per page topic, matched across sites by purpose and search intent
+    const PL_SITES = ['Target', 'Walmart', 'Best Buy'];
+    const SITE = { 'Target': 'var(--p)', 'Walmart': '#d97706', 'Best Buy': '#0f8b7f' };
+    const HOST = { 'Target': 'target.com', 'Walmart': 'walmart.com', 'Best Buy': 'bestbuy.com' };
+    const plTab = st.plTab || 'perf';
+    const plQuery = st.plQuery || '';
+    const plType = st.plType || 'all';
+    const plSortSt = st.plSort || null;
+    // Row: tab, page type, topic, main keyword, then one cell each for Target, Walmart, Best Buy.
+    // Cell: [traffic a month, path] = ranking page; [0, path] = page exists but has no top 50 ranking;
+    // null = no equivalent page; 'na' = data not collected.
+    const PL = {
+      fd: [
+        ['perf', 'Blog', 'French door vs side by side refrigerators', 'french door vs side by side', [1410, '/c/french-door-vs-side-by-side-refrigerators/-/N-4y8pz'], null, null],
+        ['perf', 'Product', 'LG 36 inch French door refrigerator, 26 cu ft', 'lg french door refrigerator', [1240, '/p/lg-36-inch-french-door-refrigerator/-/A-89234510'], [980, '/ip/lg-36-inch-french-door-refrigerator/492011837'], [2310, '/site/lg-26-cu-ft-36-inch-french-door-refrigerator/6501234.p']],
+        ['perf', 'Product', 'Frigidaire 27.8 cu ft French door refrigerator', 'frigidaire french door refrigerator', [860, '/p/frigidaire-27-8-cu-ft-french-door-refrigerator/-/A-87120344'], [1120, '/ip/frigidaire-27-8-cu-ft-french-door-refrigerator/601234511'], 'na'],
+        ['perf', 'Product', 'Samsung Bespoke 4-door French door refrigerator', 'samsung bespoke french door', [520, '/p/samsung-bespoke-4-door-french-door-refrigerator/-/A-88410273'], [610, '/ip/samsung-bespoke-4-door-flex-refrigerator/893456120'], [1480, '/site/samsung-bespoke-4-door-flex-french-door-refrigerator/6512345.p']],
+        ['pot', 'Collection', 'French door refrigerators', 'french door refrigerator', [4880, '/refrigerators/full-size/french-door'], [21400, '/browse/appliances/french-door-refrigerators/4044_90548_90791_1101429'], [15300, '/site/refrigerators/french-door-refrigerators/abcat0901005.c']],
+        ['pot', 'Collection', 'Counter depth French door refrigerators', 'french door refrigerator counter depth', [3120, '/refrigerators/counter-depth'], [9800, '/browse/appliances/counter-depth-french-door-refrigerators/4044_90548_90791_8762043'], [7400, '/site/refrigerators/counter-depth-refrigerators/pcmcat367400050001.c']],
+        ['pot', 'Product', 'Samsung 28 cu ft French door refrigerator', 'samsung 28 cu ft french door refrigerator', [390, '/p/samsung-28-cu-ft-french-door-refrigerator/-/A-86120911'], [2650, '/ip/samsung-28-cu-ft-french-door-refrigerator/518220934'], [940, '/site/samsung-28-cu-ft-french-door-refrigerator/6401234.p']],
+        ['pot', 'Product', 'GE Profile 4-door French door refrigerator', 'ge profile french door refrigerator', [430, '/p/ge-profile-4-door-french-door-refrigerator/-/A-85512034'], [760, '/ip/ge-profile-4-door-french-door-refrigerator/774512309'], [1190, '/site/ge-profile-4-door-french-door-refrigerator/6498765.p']],
+        ['pot', 'Blog', 'How to choose a French door refrigerator', 'how to choose a french door refrigerator', [150, '/c/how-to-choose-a-french-door-refrigerator/-/N-5q7rt'], [0, '/cp/french-door-refrigerator-buying-guide/9871234'], [680, '/site/buying-guides/refrigerator-buying-guide/pcmcat310300050004.c']],
+        ['not', 'Collection', 'Smart French door refrigerators', 'smart french door refrigerator', [0, '/refrigerators/full-size/french-door/smart'], [3100, '/browse/appliances/smart-refrigerators/4044_90548_90791_7726210'], null],
+        ['not', 'Other', 'Cheap French door refrigerators', 'cheap french door refrigerator', [0, '/refrigerators/full-size/french-door/deals'], [1460, '/cp/french-door-refrigerator-deals/1229861'], null],
+        ['not', 'Blog', 'French door refrigerator dimensions', 'french door refrigerator dimensions', [0, '/c/french-door-refrigerator-dimensions/-/N-7k2ld'], null, [1020, '/site/buying-guides/french-door-refrigerator-dimensions/pcmcat1645123456789.c']],
+        ['not', 'Collection', 'Stainless steel French door refrigerators', 'stainless steel french door refrigerator', [0, '/refrigerators/full-size/french-door/stainless-steel'], 'na', [920, '/site/refrigerators/stainless-steel-french-door/pcmcat1611112223334.c']],
+        ['gap', 'Collection', '4 door French door refrigerators', '4 door french door refrigerator', null, [5200, '/browse/appliances/4-door-french-door-refrigerators/4044_90548_90791_9083512'], null],
+        ['gap', 'Collection', 'Samsung French door refrigerators', 'samsung french door refrigerator', null, null, [1890, '/site/refrigerators/samsung-french-door-refrigerators/pcmcat1590012345678.c']],
+        ['gap', 'Collection', '36 inch French door refrigerators', '36 inch french door refrigerator', null, [1840, '/browse/appliances/36-inch-french-door-refrigerators/4044_90548_90791_3361208'], [1320, '/site/refrigerators/36-inch-french-door/pcmcat1599988877766.c']],
+        ['gap', 'Collection', 'French door refrigerators with ice maker', 'french door refrigerator with ice maker', null, [980, '/browse/appliances/french-door-refrigerators-ice-maker/4044_90548_90791_6612480'], [1150, '/site/refrigerators/french-door-ice-maker/pcmcat1601234567890.c']],
+        ['gap', 'Collection', 'Black stainless French door refrigerators', 'black stainless french door refrigerator', null, null, [870, '/site/refrigerators/black-stainless-french-door/pcmcat1572345698231.c']]
+      ]
+    };
+    const tvOf = function (c) { return Array.isArray(c) ? c[0] : null; };
+    // Winner: the site with the most organic traffic in the row (Target on a tie).
+    // Traffic gap: winner's traffic minus Target's; 0 when Target wins. With no Target page, the winner's traffic is a directional benchmark.
+    const allPl = (PL[selected] || []).map(function (r) {
+      const cells = [r[4], r[5], r[6]];
+      let w = -1, best = 0;
+      cells.forEach(function (c, i) { const v = tvOf(c); if (v !== null && v > best) { best = v; w = i; } });
+      const tT = cells[0] === 'na' ? null : (tvOf(cells[0]) || 0);
+      const gap = tT === null ? null : (w <= 0 ? 0 : best - tT);
+      return { tab: r[0], type: r[1], title: r[2], kw: r[3], cells: cells, tv: cells.map(tvOf), w: w, gap: gap };
+    });
+    const rawList = allPl.filter(function (o) { return o.tab === plTab; });
+    const q = plQuery.trim().toLowerCase();
+    const list = rawList.filter(function (o) {
+      if (plType !== 'all' && o.type !== plType) return false;
+      if (q) {
+        const paths = o.cells.map(function (c) { return Array.isArray(c) ? c[1] : ''; }).join(' ');
+        if ((o.title + ' ' + o.kw + ' ' + paths).toLowerCase().indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    const colDefs = [
+      { key: 'title', label: plTab === 'gap' ? 'Content opportunity' : 'Page', w: 304 },
+      { key: 's0', label: 'Target', w: 168, num: true, site: 0 },
+      { key: 's1', label: 'Walmart', w: 168, num: true, site: 1 },
+      { key: 's2', label: 'Best Buy', w: 168, num: true, site: 2 },
+      { key: 'gap', label: 'Traffic gap', w: 156, num: true }
+    ];
+    const sortVal = function (o, key) {
+      if (key === 'title') return o.title;
+      if (key === 'gap') return o.gap === null ? -1 : o.gap;
+      const v = o.tv[Number(key.slice(1))];
+      return v === null ? -1 : v;
+    };
+    const ownSort = !!(plSortSt && plSortSt.tab === plTab && colDefs.some(function (c) { return c.key === plSortSt.key; }));
+    const sortKey = ownSort ? plSortSt.key : 'gap';
+    const sortDir = ownSort ? plSortSt.dir : 'desc';
+    list.sort(function (a, b) {
+      const va = sortVal(a, sortKey), vb = sortVal(b, sortKey);
+      const r = (typeof va === 'number' && typeof vb === 'number') ? va - vb : String(va).localeCompare(String(vb));
+      return sortDir === 'asc' ? r : -r;
+    });
+    const plCols = colDefs.map(function (c) {
+      const on = c.key === sortKey;
+      const isSite = c.site !== undefined;
+      return {
+        label: c.label, width: 'width: ' + c.w + 'px;', thCls: c.num ? 'r' : '',
+        hasDot: isSite, dot: isSite ? 'background: ' + SITE[PL_SITES[c.site]] + ';' : '',
+        ariaSort: on ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none',
+        arrow: on ? (sortDir === 'asc' ? '↑' : '↓') : '',
+        sort: function () { const dir = on ? (sortDir === 'asc' ? 'desc' : 'asc') : (c.num ? 'desc' : 'asc'); self.setState({ plSort: { tab: plTab, key: c.key, dir: dir } }); }
+      };
+    });
+    const maxGap = Math.max.apply(null, list.map(function (o) { return o.gap || 0; }).concat([1]));
+    const plRows = list.map(function (o) {
+      const k = 'pl|' + o.title;
+      const inPlan = !!plan[k];
+      const tNoPage = o.cells[0] === null;
+      let gap, gapNote, gapStyle, gapFill = 'width: 0;';
+      if (o.gap === null) { gap = 'No data'; gapNote = 'Target data missing'; gapStyle = 'color: #7d8696;'; }
+      else if (o.w <= 0) { gap = '0'; gapNote = o.w === 0 ? 'Target leads' : 'No traffic yet'; gapStyle = 'color: #1c5b3a; font-weight: 600;'; }
+      else {
+        gap = fmtN(o.gap);
+        gapNote = 'behind ' + PL_SITES[o.w] + (tNoPage ? ', benchmark' : '');
+        gapStyle = 'color: #161a22; font-weight: 600;';
+        gapFill = 'width: ' + (o.gap / maxGap * 100).toFixed(1) + '%; background: ' + SITE[PL_SITES[o.w]] + ';';
+      }
+      return {
+        title: o.title, meta: o.type + ' · ' + o.kw,
+        sites: o.cells.map(function (c, i) {
+          const s = PL_SITES[i];
+          const win = i === o.w;
+          const v = { main: '', mainStyle: '', srWin: win ? ' (most traffic)' : '', tdStyle: win ? 'background: color-mix(in srgb, ' + SITE[s] + ' 9%, #ffffff);' : '', hasUrl: false, noUrl: true, href: '', url: '', urlShort: '', note: '', openLabel: '' };
+          if (c === 'na') { v.main = 'No data'; v.mainStyle = 'color: #7d8696;'; v.note = 'Not collected'; }
+          else if (c === null) { v.main = 'No page'; v.mainStyle = 'color: #7d8696; font-style: italic;'; }
+          else {
+            if (c[0] === 0) { v.main = 'Not ranking'; v.mainStyle = 'color: #9a2f24; font-weight: 500; font-size: 13px;'; }
+            else { v.main = fmtN(c[0]); v.mainStyle = win ? 'color: #161a22; font-weight: 600;' : 'color: #353c48;'; }
+            v.hasUrl = true; v.noUrl = false;
+            v.url = HOST[s] + c[1]; v.href = 'https://www.' + v.url; v.urlShort = mid(c[1], 26);
+            v.openLabel = ', opens the ' + s + ' page in a new tab';
+          }
+          return v;
+        }),
+        gap: gap, gapNote: gapNote, gapStyle: gapStyle, gapFill: gapFill,
+        planCls: inPlan ? 'added' : '', planPressed: inPlan ? 'true' : 'false', planLabel: inPlan ? 'In plan' : '+ Add',
+        planAria: (inPlan ? 'Remove ' : 'Add ') + o.title + (inPlan ? ' from' : ' to') + ' the action plan',
+        togglePlan: function () { const p2 = Object.assign({}, plan); if (inPlan) { delete p2[k]; } else { p2[k] = true; } self.setState({ plan: p2 }); }
+      };
+    });
+    const tabDefs = [
+      { key: 'perf', label: 'Performing well', desc: 'Target pages in the top 10 for their main keyword, next to the matching page on each competitor site. Protect these first.' },
+      { key: 'pot', label: 'Ranking potential', desc: 'Target pages ranking 11 to 50. The traffic gap is how much more the leading site earns from its equivalent page.' },
+      { key: 'not', label: 'Not ranking', desc: 'Target pages that exist but have no top 50 ranking for the keyword they target. Competitor pages show what that keyword is worth.' },
+      { key: 'gap', label: 'Content gap', desc: 'Topics competitors cover with their own page and Target does not. The leading competitor\'s traffic is a directional benchmark for a new page.' }
+    ];
+    const plTabs = tabDefs.map(function (t) {
+      const on = plTab === t.key;
+      return { key: t.key, label: t.label, count: allPl.filter(function (o) { return o.tab === t.key; }).length, cls: on ? 'on' : '', selected: on ? 'true' : 'false', pick: function () { self.setState({ plTab: t.key }); } };
+    });
 
     const headIn = !!plan.head;
     return {
@@ -773,10 +942,22 @@ class Component extends DCLogic {
       kws: kws,
       hbCls: hideBranded ? 'on' : '', hbChecked: hideBranded ? 'true' : 'false',
       toggleBranded: function () { self.setState({ hideBranded: !hideBranded }); },
-      elements: elements, schemas: schemas
+      elements: elements, schemas: schemas,
+      hasData: hasData, noData: !hasData, subTitle: subTitle, crumbParent: crumbParent, crumbTop: crumbTop, hasCrumbTop: !!crumbTop,
+      plTabs: plTabs, plCols: plCols, plRows: plRows,
+      plContext: subTitle + ' · Target vs Walmart and Best Buy · Nov 2026',
+      plDesc: tabDefs.filter(function (t) { return t.key === plTab; })[0].desc,
+      plQuery: plQuery, plType: plType,
+      plOnQuery: function (e) { self.setState({ plQuery: e && e.target ? e.target.value : '' }); },
+      plOnType: function (e) { self.setState({ plType: e && e.target ? e.target.value : 'all' }); },
+      plFiltered: !!q || plType !== 'all',
+      plClear: function () { self.setState({ plQuery: '', plType: 'all' }); },
+      plShown: 'Showing ' + list.length + ' of ' + rawList.length,
+      plEmpty: list.length === 0
     };
   }
 }
 </script>
-</body>
-</html>
+
+
+</body></html>

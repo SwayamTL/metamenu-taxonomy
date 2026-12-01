@@ -15,6 +15,7 @@ import { PageHeader } from './PageHeader';
 import { Card, CardHeader, Tile, Well } from './Card';
 import { Callout } from './Callout';
 import { SourceFooter } from './SourceFooter';
+import { EmptyState } from './EmptyState';
 import { Button } from '../primitives/Button';
 import { Pill } from '../primitives/Pill';
 import { Switch } from '../primitives/Switch';
@@ -251,6 +252,20 @@ export const Callouts: StoryObj = {
           parts={['Home', 'Appliances', 'Refrigerators', 'French door refrigerators']}
         />
       </Callout>
+    </div>
+  ),
+};
+
+export const EmptyStates: StoryObj = {
+  render: () => (
+    <div className="flex w-[760px] flex-col gap-6">
+      <EmptyState title="No data for Garage refrigerators yet" aria-label="No data">
+        We don&apos;t have traffic or page counts for this category, so we show nothing rather than
+        estimates. Comparisons appear here once the data is collected.
+      </EmptyState>
+      <EmptyState variant="inline" title="History not available" className="h-[288px]">
+        We don&apos;t have 24 months of data for this metric, so no trend is drawn.
+      </EmptyState>
     </div>
   ),
 };

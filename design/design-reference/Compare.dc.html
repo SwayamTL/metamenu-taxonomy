@@ -106,6 +106,9 @@ input,textarea,select{font:inherit;accent-color:var(--p)}
 .tbl .r{text-align:right;font-variant-numeric:tabular-nums}
 .tbl tr.row{border-top:0}
 .trunc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.track{display:block;height:8px;border-radius:999px;background:#eceff4;overflow:hidden}
+.fill{display:block;height:100%;border-radius:999px}
 th{font-weight:600}
 </style>
 </helmet>
@@ -113,10 +116,10 @@ th{font-weight:600}
   <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
     <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
     <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
-      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">T</div>
       <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
-        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
-        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+        <span style="font-size: 14px; font-weight: 500">Target</span>
+        <span style="font-size: 12px; color: #5f6878">target.com</span>
       </div>
       <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
     </div>
@@ -156,31 +159,31 @@ th{font-weight:600}
         <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Organic traffic</h2>
       </div>
       <div style="overflow-x: auto">
-        <table class="tbl" style="min-width: 1000px">
+        <sc-raw-table class="tbl" style="min-width: 1000px">
           
-          <thead>
-            <tr>
-              <th>Site</th>
-              <th class="r">Organic traffic a month</th>
-              <th class="r">Ranking pages</th>
-              <th class="r">
+          <sc-raw-thead>
+            <sc-raw-tr>
+              <sc-raw-th style="width: 340px">Site</sc-raw-th>
+              <sc-raw-th class="r" style="width: 240px">Organic traffic a month</sc-raw-th>
+              <sc-raw-th class="r" style="width: 240px">Ranking pages</sc-raw-th>
+              <sc-raw-th class="r" style="width: 220px">
                 <span style="display: inline-flex; align-items: center; gap: 6px">Traffic per page
                   <span class="tt r"><button aria-label="Monthly organic traffic divided by ranking pages"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages</span></span>
                 </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </sc-raw-th>
+            </sc-raw-tr>
+          </sc-raw-thead>
+          <sc-raw-tbody>
             <sc-for list="{{traffic}}" as="t" hint-placeholder-count="4">
-              <tr class="row {{t.cls}}">
-                <td style="white-space: nowrap; {{t.nameStyle}}">{{t.name}}</td>
-                <td class="num r">{{t.us}}</td>
-                <td class="num r">{{t.pages}}</td>
-                <td class="num r">{{t.per}}</td>
-              </tr>
+              <sc-raw-tr class="row {{t.cls}}">
+                <sc-raw-td style="white-space: nowrap; {{t.nameStyle}}">{{t.name}}</sc-raw-td>
+                <sc-raw-td class="num r">{{t.us}}</sc-raw-td>
+                <sc-raw-td class="num r">{{t.pages}}</sc-raw-td>
+                <sc-raw-td class="num r">{{t.per}}</sc-raw-td>
+              </sc-raw-tr>
             </sc-for>
-          </tbody>
-        </table>
+          </sc-raw-tbody>
+        </sc-raw-table>
       </div>
     </section>
 
@@ -194,11 +197,6 @@ th{font-weight:600}
             </span>
             <button class="sw {{exCls}}" role="switch" aria-checked="{{exChecked}}" aria-labelledby="exOther" onClick="{{toggleEx}}"></button>
           </span>
-          <div class="segs" role="group" aria-label="Show as">
-            <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
-              <button class="seg {{m.cls}}" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}">{{m.label}}</button>
-            </sc-for>
-          </div>
           <span class="tt r">
             <button aria-label="Page type rules" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e1e5eb; color: #444b58"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg></button>
             <span class="tb" role="tooltip">Page type rules</span>
@@ -215,7 +213,7 @@ th{font-weight:600}
       <div style="display: flex; flex-direction: column; gap: 18px">
         <sc-for list="{{mix}}" as="x" hint-placeholder-count="4">
           <div style="display: grid; grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) minmax(72px, 96px); align-items: center; gap: 20px">
-            <span style="font-size: 14px; {{x.nameStyle}}">{{x.name}}</span>
+            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; {{x.nameStyle}}"><span class="sdot" style="{{x.dot}}"></span>{{x.name}}</span>
             <span style="display: flex; gap: 2px; height: 28px; border-radius: 8px; overflow: hidden; background: #f4f5f8; {{x.trackStyle}}">
               <sc-for list="{{x.segs}}" as="s" hint-placeholder-count="4">
                 <span style="height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; overflow: hidden; white-space: nowrap; {{s.style}}" title="{{s.title}}"><span class="num">{{s.label}}</span></span>
@@ -227,33 +225,107 @@ th{font-weight:600}
       </div>
     </section>
 
-    <section style="display: flex; flex-wrap: wrap; gap: 20px">
-      <div class="card" style="flex: 3 1 520px; min-width: 0; overflow: hidden">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px">
-          <span style="display: inline-flex; align-items: center; gap: 10px">
-            <h2 style="margin: 0; font-size: 16px; font-weight: 500">Traffic per page</h2>
-            <span class="tt"><button aria-label="Monthly organic traffic divided by ranking pages of each type"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages of each type</span></span>
-          </span>
+    <section aria-label="Page type performance" class="card" style="overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 20px 24px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Page type performance</h2>
+          <span style="font-size: 13px; color: #5f6878">Pick a page type to compare sites. The chart below follows this choice.</span>
         </div>
-        <div style="overflow-x: auto">
-          <table class="tbl" style="min-width: 520px">
-            
-            <thead><tr><th>Site</th><th class="r">Product</th><th class="r">Collection</th><th class="r">Blog</th><th class="r">Other</th></tr></thead>
-            <tbody>
-              <sc-for list="{{perPage}}" as="p" hint-placeholder-count="4">
-                <tr class="row {{p.cls}}">
-                  <td style="white-space: nowrap; {{p.nameStyle}}">{{p.name}}</td>
-                  <td class="num r">{{p.product}}</td>
-                  <td class="num r" style="font-weight: 500">{{p.collection}}</td>
-                  <td class="num r">{{p.blog}}</td>
-                  <td class="num r">{{p.other}}</td>
-                </tr>
-              </sc-for>
-            </tbody>
-          </table>
+        <div class="segs" role="group" aria-label="Page type">
+          <sc-for list="{{ptTypes}}" as="p" hint-placeholder-count="4">
+            <button class="seg {{p.cls}}" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}">{{p.label}}</button>
+          </sc-for>
         </div>
       </div>
-
+      <div style="overflow-x: auto">
+        <sc-raw-table class="tbl" style="min-width: 860px">
+          <sc-raw-thead>
+            <sc-raw-tr>
+              <sc-raw-th style="width: 240px">Website</sc-raw-th>
+              <sc-raw-th class="r" style="width: 280px">Monthly organic traffic</sc-raw-th>
+              <sc-raw-th class="r" style="width: 170px">Ranking pages</sc-raw-th>
+              <sc-raw-th class="r" style="width: 200px"><span style="display: inline-flex; align-items: center; gap: 6px">Avg. traffic per page
+                <span class="tt r"><button aria-label="Monthly organic traffic divided by ranking pages, for the selected page type"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages, for the selected page type</span></span>
+              </span></sc-raw-th>
+            </sc-raw-tr>
+          </sc-raw-thead>
+          <sc-raw-tbody>
+            <sc-for list="{{ptRows}}" as="t" hint-placeholder-count="3">
+              <sc-raw-tr class="row {{t.cls}}">
+                <sc-raw-td><span style="display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; {{t.nameStyle}}"><span class="sdot" style="{{t.dot}}"></span>{{t.name}}</span></sc-raw-td>
+                <sc-raw-td class="r"><span style="display: flex; align-items: center; justify-content: flex-end; gap: 14px"><span class="track" style="flex: 0 1 110px; height: 6px"><span class="fill" style="{{t.bar}}"></span></span><span class="num" style="font-weight: 500; min-width: 96px">{{t.traffic}}</span></span></sc-raw-td>
+                <sc-raw-td class="num r">{{t.pages}}</sc-raw-td>
+                <sc-raw-td class="num r">{{t.per}}</sc-raw-td>
+              </sc-raw-tr>
+            </sc-for>
+          </sc-raw-tbody>
+        </sc-raw-table>
+      </div>
+      <div style="border-top: 1px solid #e9ecf1; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <h3 style="margin: 0; font-size: 16px; font-weight: 600">{{histTitle}}</h3>
+            <span style="font-size: 13px; color: #5f6878">Monthly, Dec 2024 to Nov 2026</span>
+          </div>
+          <div class="segs" role="group" aria-label="Metric">
+            <sc-for list="{{histMetrics}}" as="m" hint-placeholder-count="2">
+              <button class="seg {{m.cls}}" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}">{{m.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: #444b58">
+          <sc-for list="{{histLegend}}" as="l" hint-placeholder-count="3">
+            <span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 16px; height: 0; {{l.style}}"></span>{{l.name}}</span>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 12px">
+          <div style="position: relative; width: 44px; height: 240px; flex: 0 0 44px; font-size: 12px; color: #5f6878">
+            <sc-for list="{{hYTicks}}" as="y" hint-placeholder-count="4">
+              <span class="num" style="position: absolute; right: 0; transform: translateY(-50%); {{y.style}}">{{y.label}}</span>
+            </sc-for>
+          </div>
+          <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <div style="position: relative; height: 240px" onMouseLeave="{{hClear}}">
+              <svg width="100%" height="240" viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="{{histAria}}" style="display: block; overflow: visible">
+                <line x1="0" x2="1000" y1="{{hg.a}}" y2="{{hg.a}}" stroke="#e9ecf1" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                <line x1="0" x2="1000" y1="{{hg.b}}" y2="{{hg.b}}" stroke="#e9ecf1" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                <line x1="0" x2="1000" y1="{{hg.c}}" y2="{{hg.c}}" stroke="#e9ecf1" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                <line x1="0" x2="1000" y1="228" y2="228" stroke="#dde1e8" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                <path d="{{hLines.bb}}" fill="none" stroke="#0f8b7f" stroke-width="1.75" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                <path d="{{hLines.wm}}" fill="none" stroke="#d97706" stroke-width="1.75" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                <path d="{{hLines.tg}}" fill="none" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke: var(--p)"></path>
+              </svg>
+              <sc-if value="{{hHasHover}}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; top: 0; bottom: 12px; width: 1px; background: #d3d8e0; pointer-events: none; {{hGuide}}"></div>
+                <sc-for list="{{hDots}}" as="d" hint-placeholder-count="3">
+                  <span style="position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #ffffff; box-sizing: border-box; transform: translate(-50%,-50%); pointer-events: none; {{d.style}}"></span>
+                </sc-for>
+                <div style="position: absolute; top: 8px; pointer-events: none; background: #ffffff; border: 1px solid #e6e9ee; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px -12px rgba(16,24,40,.22); display: flex; flex-direction: column; gap: 8px; min-width: 176px; z-index: 5; {{hTip}}">
+                  <span style="font-size: 12px; color: #5f6878">{{hMonth}}</span>
+                  <sc-for list="{{hRows}}" as="h" hint-placeholder-count="3">
+                    <span style="display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 13px">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; color: #353c48"><span style="width: 8px; height: 8px; border-radius: 50%; {{h.dot}}"></span>{{h.name}}</span>
+                      <span class="num" style="color: #161a22; font-weight: 500">{{h.val}}</span>
+                    </span>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div style="position: absolute; top: 0; bottom: 0; left: -2.174%; width: 104.348%; display: flex">
+                <sc-for list="{{hHits}}" as="m" hint-placeholder-count="24">
+                  <div style="flex: 1 1 0; height: 100%" onMouseEnter="{{m.enter}}"></div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="position: relative; height: 16px; font-size: 12px; color: #5f6878">
+              <sc-for list="{{hXTicks}}" as="x" hint-placeholder-count="7">
+                <span style="position: absolute; white-space: nowrap; {{x.style}}">{{x.label}}</span>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+            
+            
     </section>
 
     <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Source: DataForSEO, Nov 2026</footer>
@@ -261,24 +333,24 @@ th{font-weight:600}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1880}}">
 class Component extends DCLogic {
   renderVals() {
     const P = this.props.primary ?? '#2f4ad9';
     const self = this;
     const st = this.state || {};
-    const mode = st.mode || 'share';
+    const mode = 'share';
     const exOther = st.exOther === undefined ? true : st.exOther;
     const fmt = function (n) { return n.toLocaleString('en-US'); };
-    const youName = 'AJ Madison';
+    const youName = 'Target';
     const youNameStyle = 'color: #161a22; font-weight: 500;';
     const otherNameStyle = 'color: #161a22;';
+    const SITE = { 'Target': 'var(--p)', 'Walmart': '#d97706', 'Best Buy': '#0f8b7f' };
 
     const traffic = [
-      ['The Home Depot', 81964259, 69689433, 13990522, 55698911, 1474306],
-      ["Lowe's", 52211353, 48110663, 15768644, 32342019, 965048],
-      ['AJ Madison', 396516, 379106, 62514, 316592, 22831],
-      ['Abt Electronics', 376941, 361779, 201161, 160618, 26669]
+      ['Walmart', 0, 214906300, 0, 0, 6812450],
+      ['Target', 0, 98412600, 0, 0, 2104310],
+      ['Best Buy', 0, 51873900, 0, 0, 638920]
     ].map(function (r) {
       const you = r[0] === youName;
       return { name: r[0], us: fmt(r[2]), pages: fmt(r[5]), per: (r[2] / r[5]).toFixed(1), cls: you ? 'sel' : '', nameStyle: you ? youNameStyle : otherNameStyle };
@@ -291,10 +363,9 @@ class Component extends DCLogic {
       { key: 'other', label: 'Other', sw: 'background: #e0e4ea;', fill: 'background: #e0e4ea; color: #353c48;' }
     ];
     const mixRaw = [
-      { name: 'The Home Depot', product: 8816863, collection: 27482631, blog: 4592860, other: 45503108 },
-      { name: "Lowe's", product: 3084827, collection: 3203503, blog: 2138049, other: 41936397 },
-      { name: 'AJ Madison', product: 286704, collection: 18735, blog: 6268, other: 67399 },
-      { name: 'Abt Electronics', product: 32409, collection: 88219, blog: 33667, other: 207484 }
+      { name: 'Walmart', product: 98204100, collection: 61412800, blog: 4108300, other: 51181100 },
+      { name: 'Target', product: 46812400, collection: 31602700, blog: 6904300, other: 13093200 },
+      { name: 'Best Buy', product: 21708600, collection: 18921400, blog: 3196200, other: 8047700 }
     ];
     const shownTypes = exOther ? types.filter(function (t) { return t.key !== 'other'; }) : types;
     const sumOf = function (m) { return shownTypes.reduce(function (a, t) { return a + m[t.key]; }, 0); };
@@ -314,37 +385,127 @@ class Component extends DCLogic {
         };
       });
       return {
-        name: m.name, nameStyle: you ? youNameStyle : otherNameStyle,
+        name: m.name, nameStyle: you ? youNameStyle : otherNameStyle, dot: 'background: ' + SITE[m.name] + ';',
         trackStyle: 'width: ' + (widthScale * 100).toFixed(2) + '%; min-width: 6px;',
         segs: segs, total: short(total)
       };
     });
-    const modes = [{ k: 'share', l: 'Share' }, { k: 'visits', l: 'Traffic' }].map(function (x) {
-      const on = mode === x.k;
-      return { label: x.l, cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ mode: x.k }); } };
+
+    // Page type performance: one page type at a time
+    const ptType = st.ptType || 'collection';
+    const hMetric = st.hMetric || 'traffic';
+    const hover = (st.hHover === undefined || st.hHover === null) ? null : st.hHover;
+    const ptLabels = { collection: 'Collection', product: 'Product', blog: 'Blog', other: 'Other' };
+    // Ranking pages per page type; each site's four types sum to its ranking pages in the Organic traffic table
+    const ptPages = {
+      collection: { 'Walmart': 489330, 'Target': 171080, 'Best Buy': 65215 },
+      product: { 'Walmart': 5295506, 'Target': 1675370, 'Best Buy': 436798 },
+      blog: { 'Walmart': 14951, 'Target': 28345, 'Best Buy': 24208 },
+      other: { 'Walmart': 1012663, 'Target': 229515, 'Best Buy': 112699 }
+    };
+    const ptTypes = ['collection', 'product', 'blog', 'other'].map(function (k) {
+      const on = ptType === k;
+      return { label: ptLabels[k], cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ ptType: k, hHover: null }); } };
+    });
+    const trafficOf = function (name) { return mixRaw.filter(function (m) { return m.name === name; })[0][ptType]; };
+    const ptBase = ['Walmart', 'Target', 'Best Buy'].map(function (name) { return { name: name, traffic: trafficOf(name), pages: ptPages[ptType][name] }; })
+      .sort(function (a, b) { return b.traffic - a.traffic; });
+    const ptMax = ptBase[0].traffic;
+    const ptRows = ptBase.map(function (r) {
+      const you = r.name === youName;
+      return {
+        name: r.name, dot: 'background: ' + SITE[r.name] + ';',
+        traffic: fmt(r.traffic), pages: fmt(r.pages), per: (r.traffic / r.pages).toFixed(1),
+        bar: 'width: ' + (r.traffic / ptMax * 100).toFixed(1) + '%; background: ' + SITE[r.name] + ';',
+        cls: you ? 'sel' : '', nameStyle: you ? youNameStyle : otherNameStyle
+      };
     });
 
-    const perPage = [
-      ['The Home Depot', 6.7, 280.4, 468.7, 805.3],
-      ["Lowe's", 3.5, 52.5, 281.3, 1585.6],
-      ['AJ Madison', 15.2, 6.4, 15.3, 118.0],
-      ['Abt Electronics', 1.5, 26.7, 52.6, 329.9]
-    ].map(function (r) {
-      const you = r[0] === youName;
-      return { name: r[0], product: r[1].toFixed(1), collection: r[2].toFixed(1), blog: r[3].toFixed(1), other: fmt(Math.round(r[4])), cls: you ? 'sel' : '', nameStyle: you ? youNameStyle : otherNameStyle };
+    // 24-month history for the selected page type and metric, ending at the current month's figures
+    const growth = { traffic: { 'Target': 0.09, 'Walmart': 0.06, 'Best Buy': 0.03 }, pages: { 'Target': 0.12, 'Walmart': 0.05, 'Best Buy': 0.02 } };
+    const typeAdj = { collection: 0.02, product: 0, blog: 0.04, other: -0.02 };
+    const typeSeed = { collection: 1, product: 2, blog: 3, other: 4 };
+    const siteSeed = { 'Target': 0.7, 'Walmart': 1.9, 'Best Buy': 3.1 };
+    const hist = function (end, yoy, seed) {
+      const out = [];
+      for (let i = 0; i < 24; i++) {
+        const base = end / Math.pow(1 + yoy, (23 - i) / 12);
+        const wob = i === 23 ? 0 : Math.sin((i + 1) * 1.7 + seed) * 0.018 + Math.sin((i + 1) * 0.63 + seed * 2.1) * 0.012;
+        out.push(base * (1 + wob));
+      }
+      return out;
+    };
+    const hSeries = ['Walmart', 'Target', 'Best Buy'].map(function (name) {
+      const end = hMetric === 'traffic' ? trafficOf(name) : ptPages[ptType][name];
+      return { name: name, color: SITE[name], data: hist(end, growth[hMetric][name] + typeAdj[ptType], siteSeed[name] + typeSeed[ptType] * 1.3 + (hMetric === 'pages' ? 0.9 : 0)) };
     });
+    const shortT = function (v) { return v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? +(v / 1e3).toFixed(1) + 'K' : String(Math.round(v)); };
+    const rawMax = Math.max.apply(null, hSeries.map(function (s) { return Math.max.apply(null, s.data); }));
+    const niceStep = function (x) {
+      const p = Math.pow(10, Math.floor(Math.log10(x)));
+      const f = x / p;
+      const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10;
+      return nf * p;
+    };
+    const step = niceStep(rawMax * 1.04 / 3);
+    const HMAX = step * 3, HW = 1000, HT = 12, HPH = 216;
+    const hx = function (i) { return i * (HW / 23); };
+    const hy = function (v) { return HT + (1 - v / HMAX) * HPH; };
+    const hSmooth = function (arr) {
+      const pts = arr.map(function (v, i) { return [hx(i), hy(v)]; });
+      let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' +
+             (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+      }
+      return d;
+    };
+    const hLines = { wm: hSmooth(hSeries[0].data), tg: hSmooth(hSeries[1].data), bb: hSmooth(hSeries[2].data) };
+    const hg = { a: hy(step * 3).toFixed(1), b: hy(step * 2).toFixed(1), c: hy(step).toFixed(1) };
+    const hYTicks = [3, 2, 1, 0].map(function (k) { const v = step * k; return { label: k ? shortT(v) : '0', style: 'top: ' + (hy(v) / 240 * 100).toFixed(2) + '%;' }; });
+    const mN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const hMonths = [];
+    for (let i = 0; i < 24; i++) { hMonths.push(mN[(11 + i) % 12] + ' ' + (2024 + Math.floor((11 + i) / 12))); }
+    const hXTicks = [];
+    for (let i = 0; i < 23; i += 4) { hXTicks.push({ label: hMonths[i], style: i === 0 ? 'left: 0;' : 'left: ' + (i / 23 * 100).toFixed(2) + '%; transform: translateX(-50%);' }); }
+    hXTicks.push({ label: hMonths[23], style: 'right: 0;' });
+    const hHits = hMonths.map(function (m, i) { return { enter: function () { self.setState({ hHover: i }); } }; });
+    const valFmt = function (v) { return hMetric === 'traffic' ? shortT(v) : fmt(Math.round(v)); };
+    let hGuide = '', hTip = '', hDots = [], hRows = [], hMonth = '';
+    if (hover !== null) {
+      const lp = hx(hover) / HW * 100;
+      hGuide = 'left: ' + lp.toFixed(2) + '%;';
+      hTip = lp > 60 ? ('right: ' + (100 - lp + 2).toFixed(2) + '%;') : ('left: ' + (lp + 2).toFixed(2) + '%;');
+      hMonth = hMonths[hover];
+      hDots = hSeries.map(function (s) { return { style: 'left: ' + lp.toFixed(2) + '%; top: ' + (hy(s.data[hover]) / 240 * 100).toFixed(2) + '%; border: 2px solid ' + s.color + ';' }; });
+      hRows = hSeries.slice().sort(function (a, b) { return b.data[hover] - a.data[hover]; }).map(function (s) { return { name: s.name, val: valFmt(s.data[hover]), dot: 'background: ' + s.color + ';' }; });
+    }
+    const metricLabel = hMetric === 'traffic' ? 'Organic traffic' : 'Ranking pages';
+    const histMetrics = [{ k: 'traffic', l: 'Organic traffic' }, { k: 'pages', l: 'Ranking pages' }].map(function (x) {
+      const on = hMetric === x.k;
+      return { label: x.l, cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ hMetric: x.k, hHover: null }); } };
+    });
+    const histLegend = hSeries.slice().sort(function (a, b) { return b.data[23] - a.data[23]; }).map(function (s) { return { name: s.name, style: 'border-top: 2.5px solid ' + s.color + ';' }; });
 
     return {
       primary: P,
-      traffic: traffic, modes: modes,
+      traffic: traffic,
       legend: shownTypes.map(function (t) { return { label: t.label, sw: t.sw }; }),
       exCls: exOther ? 'on' : '', exChecked: exOther ? 'true' : 'false',
       toggleEx: function () { self.setState({ exOther: !exOther }); },
-      mix: mix, perPage: perPage
+      mix: mix,
+      ptTypes: ptTypes, ptRows: ptRows,
+      histTitle: metricLabel + ', ' + ptLabels[ptType].toLowerCase() + ' pages', histMetrics: histMetrics, histLegend: histLegend,
+      histAria: 'Monthly ' + metricLabel.toLowerCase() + ' for ' + ptLabels[ptType].toLowerCase() + ' pages on Walmart, Target and Best Buy, ' + hMonths[0] + ' to ' + hMonths[23],
+      hLines: hLines, hg: hg, hYTicks: hYTicks, hXTicks: hXTicks, hHits: hHits,
+      hClear: function () { self.setState({ hHover: null }); },
+      hHasHover: hover !== null, hGuide: hGuide, hTip: hTip, hDots: hDots, hRows: hRows, hMonth: hMonth
     };
 
   }
 }
 </script>
-</body>
-</html>
+
+
+</body></html>

@@ -17,6 +17,8 @@ import { CodeBlock } from './Code';
 import { Truncate } from './Text';
 import { Skeleton } from './Skeleton';
 import { Toast, ToastProvider, ToastViewport } from './Toast';
+import { CountTabs } from './CountTabs';
+import { Select } from './Select';
 
 describe('Button', () => {
   it('is a type=button by default and fires onClick', async () => {
@@ -250,5 +252,67 @@ describe('Toast', () => {
     expect(screen.getByText('Server said no')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('CountTabs', () => {
+  function Groups() {
+    const [value, setValue] = useState<'perf' | 'gap'>('perf');
+    return (
+      <CountTabs
+        label="Page groups"
+        value={value}
+        onValueChange={setValue}
+        tabs={[
+          { value: 'perf', label: 'Performing well', count: 4 },
+          { value: 'gap', label: 'Content gap', count: 5 },
+        ]}
+      >
+        <p>Showing {value}</p>
+      </CountTabs>
+    );
+  }
+
+  it('shows counts, selects by click and by arrow key, and labels the panel', async () => {
+    render(<Groups />);
+    const list = screen.getByRole('tablist', { name: 'Page groups' });
+    expect(list).toBeInTheDocument();
+    const perf = screen.getByRole('tab', { name: /^Performing well,\s?4$/ });
+    const gap = screen.getByRole('tab', { name: /^Content gap,\s?5$/ });
+    expect(perf).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: /^Performing well,\s?4$/ })).toHaveTextContent(
+      'Showing perf',
+    );
+
+    await userEvent.click(gap);
+    expect(gap).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Showing gap');
+
+    gap.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(perf).toHaveFocus();
+    expect(perf).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('Select', () => {
+  it('is a labelled native select that reports the picked value', async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Select
+        label="Page type"
+        hideLabel
+        value="all"
+        onValueChange={onValueChange}
+        options={[
+          { value: 'all', label: 'All page types' },
+          { value: 'Collection', label: 'Collection' },
+        ]}
+      />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Page type' });
+    expect(select).toHaveValue('all');
+    await userEvent.selectOptions(select, 'Collection');
+    expect(onValueChange).toHaveBeenCalledWith('Collection');
   });
 });

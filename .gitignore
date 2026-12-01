@@ -6,4 +6,5 @@ __pycache__/
 # data files never go in git (big, and some are client data)
 *.jsonl
 *.csv
-data/
+# Root data folder only: a bare "data/" also hid design/packages/ui/src/data from git and Tailwind.
+/data/

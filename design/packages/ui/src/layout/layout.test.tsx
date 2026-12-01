@@ -8,6 +8,7 @@ import { AppShell } from './AppShell';
 import { PageHeader } from './PageHeader';
 import { Card, CardHeader } from './Card';
 import { Callout } from './Callout';
+import { EmptyState } from './EmptyState';
 
 const nodes: TreeNavNode[] = [
   {
@@ -213,5 +214,25 @@ describe('Page structure', () => {
       </Callout>,
     );
     expect(screen.getByText('Recommended breadcrumb').className).toContain('text-brand');
+  });
+});
+
+describe('EmptyState', () => {
+  it('names a whole empty section with a heading', () => {
+    render(
+      <EmptyState title="No data for Refrigerators yet" aria-label="No data for this category">
+        Comparisons appear here once the data is collected.
+      </EmptyState>,
+    );
+    expect(screen.getByRole('region', { name: 'No data for this category' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'No data for Refrigerators yet' }),
+    ).toBeInTheDocument();
+  });
+
+  it('inline: a plain box in place of a chart, no heading', () => {
+    render(<EmptyState variant="inline" title="History not available" />);
+    expect(screen.getByText('History not available')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 });

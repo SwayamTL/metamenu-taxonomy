@@ -129,10 +129,10 @@ th{font-weight:600}
   <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
     <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
     <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
-      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">AJ</div>
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">T</div>
       <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
-        <span style="font-size: 14px; font-weight: 500">AJ Madison</span>
-        <span style="font-size: 12px; color: #5f6878">ajmadison.com</span>
+        <span style="font-size: 14px; font-weight: 500">Target</span>
+        <span style="font-size: 12px; color: #5f6878">target.com</span>
       </div>
       <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
     </div>
@@ -182,7 +182,7 @@ th{font-weight:600}
           <a href="SubcategoryV2.dc.html" style="color: #5f6878">French door refrigerators</a>
         </div>
         <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Page audit</h1>
-        <span style="font-size: 13px; color: #444b58; font-family: 'JetBrains Mono', ui-monospace, monospace">ajmadison.com/refrigerators/french-door</span>
+        <span style="font-size: 13px; color: #444b58; font-family: 'JetBrains Mono', ui-monospace, monospace">target.com/refrigerators/french-door</span>
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
         <a class="ghost" href="#">
@@ -202,37 +202,36 @@ th{font-weight:600}
         <span style="font-size: 13px; color: #444b58">Compared with each competitor's matched page</span>
       </div>
       <div style="overflow-x: auto">
-        <table class="tbl" style="min-width: 1040px">
+        <sc-raw-table class="tbl" style="min-width: 1040px">
           
-          <thead>
-            <tr>
-              <th>Element</th>
-              <th>You</th>
-              <th>Home Depot</th>
-              <th>Lowe's</th>
-              <th>Abt</th>
-              <th class="r"><span class="sr">Action</span></th>
-            </tr>
-          </thead>
-          <tbody>
+          <sc-raw-thead>
+            <sc-raw-tr>
+              <sc-raw-th style="width: 380px">Element</sc-raw-th>
+              <sc-raw-th style="width: 150px">You</sc-raw-th>
+              <sc-raw-th style="width: 150px">Walmart</sc-raw-th>
+              <sc-raw-th style="width: 150px">Best Buy</sc-raw-th>
+              <sc-raw-th class="r" style="width: 210px"><span class="sr">Action</span></sc-raw-th>
+            </sc-raw-tr>
+          </sc-raw-thead>
+          <sc-raw-tbody>
             <sc-for list="{{elements}}" as="e" hint-placeholder-count="8">
-              <tr class="row">
-                <td>
+              <sc-raw-tr class="row">
+                <sc-raw-td>
                   <span class="trunc">{{e.name}}</span>
                   <span class="sub" title="{{e.tip}}">{{e.tip}}</span>
-                </td>
+                </sc-raw-td>
                 <sc-for list="{{e.cells}}" as="c" hint-placeholder-count="4">
-                  <td><span class="pill {{c.cls}}" title="{{c.tip}}">{{c.label}}</span></td>
+                  <sc-raw-td><span class="pill {{c.cls}}" title="{{c.tip}}">{{c.label}}</span></sc-raw-td>
                 </sc-for>
-                <td class="r">
+                <sc-raw-td class="r">
                   <sc-if value="{{e.fix}}" hint-placeholder-val="{{ false }}">
                     <a class="ghost sm" href="PlanV2.dc.html">{{e.fixLabel}}</a>
                   </sc-if>
-                </td>
-              </tr>
+                </sc-raw-td>
+              </sc-raw-tr>
             </sc-for>
-          </tbody>
-        </table>
+          </sc-raw-tbody>
+        </sc-raw-table>
       </div>
     </section>
 
@@ -312,7 +311,7 @@ th{font-weight:600}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":2040}}'>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:2040}}">
 class Component extends DCLogic {
   renderVals() {
     const P = this.props.primary ?? '#2f4ad9';
@@ -370,7 +369,7 @@ class Component extends DCLogic {
       M: 'border: 1.5px solid #a9b1be;'
     };
     const word = { P: 'Present', H: 'Partial', M: 'Missing' };
-    const sites = ['You', 'Home Depot', "Lowe's", 'Abt'];
+    const sites = ['You', 'Walmart', "Best Buy"];
     const els = [
       ['Introductory copy', 'Category copy above the product grid', ['M', 'M', 'M', 'M'], 'Generate copy'],
       ['Buying guide', 'Guidance that helps shoppers compare and choose', ['P', 'P', 'P', 'P'], ''],
@@ -385,17 +384,17 @@ class Component extends DCLogic {
     const elements = els.map(function (e) {
       return {
         name: e[0], tip: e[1], fix: !!e[3], fixLabel: e[3],
-        cells: e[2].map(function (v, i) {
+        cells: e[2].slice(0, 3).map(function (v, i) {
           return { cls: pillCls[v], label: word[v], tip: sites[i] + ': ' + word[v] };
         })
       };
     });
 
     const code = {
-      CollectionPage: '{\n  "@context": "https://schema.org",\n  "@type": "CollectionPage",\n  "name": "French Door Refrigerators",\n  "url": "https://www.ajmadison.com/refrigerators/french-door",\n  "description": "Shop French door refrigerators from top brands.",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "AJ Madison",\n    "url": "https://www.ajmadison.com"\n  }\n}',
-      ItemList: '{\n  "@context": "https://schema.org",\n  "@type": "ItemList",\n  "name": "French Door Refrigerators",\n  "numberOfItems": 24,\n  "itemListElement": [\n    {\n      "@type": "ListItem",\n      "position": 1,\n      "url": "https://www.ajmadison.com/[PRODUCT URL]"\n    },\n    {\n      "@type": "ListItem",\n      "position": 2,\n      "url": "https://www.ajmadison.com/[PRODUCT URL]"\n    }\n  ]\n}',
+      CollectionPage: '{\n  "@context": "https://schema.org",\n  "@type": "CollectionPage",\n  "name": "French Door Refrigerators",\n  "url": "https://www.target.com/refrigerators/french-door",\n  "description": "Shop French door refrigerators from top brands.",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "Target",\n    "url": "https://www.target.com"\n  }\n}',
+      ItemList: '{\n  "@context": "https://schema.org",\n  "@type": "ItemList",\n  "name": "French Door Refrigerators",\n  "numberOfItems": 24,\n  "itemListElement": [\n    {\n      "@type": "ListItem",\n      "position": 1,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    },\n    {\n      "@type": "ListItem",\n      "position": 2,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    }\n  ]\n}',
       FAQPage: '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [\n    {\n      "@type": "Question",\n      "name": "[QUESTION]",\n      "acceptedAnswer": {\n        "@type": "Answer",\n        "text": "[ANSWER]"\n      }\n    }\n  ]\n}',
-      BreadcrumbList: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Refrigerators", "item": "https://www.ajmadison.com/refrigerators" },\n    { "@type": "ListItem", "position": 2, "name": "French Door Refrigerators" }\n  ]\n}'
+      BreadcrumbList: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Refrigerators", "item": "https://www.target.com/refrigerators" },\n    { "@type": "ListItem", "position": 2, "name": "French Door Refrigerators" }\n  ]\n}'
     };
     const schemaDefs = [
       ['CollectionPage', 'Defines the page as a category page', 'High', 'Missing'],
@@ -457,5 +456,6 @@ class Component extends DCLogic {
   }
 }
 </script>
-</body>
-</html>
+
+
+</body></html>

@@ -1,4 +1,5 @@
 import { Pill, type PillProps, type Tone } from '../primitives/Pill';
+import { SiteDot } from '../data/SiteDot';
 
 type PillPassthrough = Omit<PillProps, 'tone' | 'children'>;
 
@@ -12,6 +13,19 @@ export const rankingStatusMeta: Record<RankingStatus, { tone: Tone; label: strin
   'not-ranking': { tone: 'neutral', label: 'Not ranking', surface: 'neutral' },
   gap: { tone: 'info', label: 'Content gap', surface: 'info' },
 };
+
+/** Dot colour per bucket (tab icons, legends). */
+export const rankingStatusDotColor: Record<RankingStatus, string> = {
+  performing: 'var(--color-status-performing)',
+  potential: 'var(--color-status-potential)',
+  'not-ranking': 'var(--color-status-not-ranking)',
+  gap: 'var(--color-status-gap)',
+};
+
+/** Small coloured dot for a ranking bucket, e.g. before a tab label (`.tdot`). Decorative. */
+export function RankingStatusDot({ status, className }: { status: RankingStatus; className?: string }) {
+  return <SiteDot color={rankingStatusDotColor[status]} className={className} />;
+}
 
 /** Subcategory ranking bucket. */
 export function RankingStatusPill({ status, ...props }: { status: RankingStatus } & PillPassthrough) {
