@@ -5,7 +5,8 @@ Overview screen: a whole site's monthly traffic and keyword counts, from site_st
 The response follows the frontend's mock (design/apps/web/src/mocks/overview.ts): the same KPI tiles in the
 same order, the organic/paid split, parallel month/organic/paid arrays for the chart, and callouts.
 Numbers are raw; the frontend formats them. KPIs with no data source yet come back with value = None,
-so the tile can show "–" until that data is loaded.
+so the tile can show "–" until that data is loaded. Picking a tile charts its `history` (one value per
+month of `traffic.months`); KPIs without monthly data have history = None.
 """
 import datetime
 from typing import Optional
@@ -79,6 +80,12 @@ def overview(
     def yoy(field):
         return change(latest[field], year_ago[field] if year_ago else None, year_ago_month)
 
+    # The chart's months, oldest first. Each KPI with monthly data carries one value per month.
+    chart = sorted(rows[:months], key=lambda r: r["month"])
+
+    def history(field):
+        return [r[field] for r in chart]
+
     total = latest["organic_traffic"] + latest["paid_traffic"]
     total_year_ago = year_ago["organic_traffic"] + year_ago["paid_traffic"] if year_ago else None
     category_pages = db.execute(text("SELECT count(*) FROM pages WHERE site_id = :id AND fetch_status = 'ok'"),
@@ -86,7 +93,8 @@ def overview(
 
     kpis = [
         Kpi(key="total_traffic", label="Total traffic", info="Monthly organic and paid traffic",
-            value=total, change=change(total, total_year_ago, year_ago_month), split=True),
+            value=total, change=change(total, total_year_ago, year_ago_month), split=True,
+            history=[r["organic_traffic"] + r["paid_traffic"] for r in chart]),
         Kpi(key="authority_score", label="Authority score",
             info="Strength of your backlink profile on a 0 to 100 scale", value=None),
         Kpi(key="ranking_pages", label="Ranking pages",
@@ -94,9 +102,9 @@ def overview(
         Kpi(key="category_pages", label="Category pages",
             info="Category and subcategory pages we found in your site tree", value=category_pages or None),
         Kpi(key="organic_keywords", label="Organic keywords", info="Keywords you rank for in the top 100",
-            value=latest["organic_keywords"], change=yoy("organic_keywords")),
+            value=latest["organic_keywords"], change=yoy("organic_keywords"), history=history("organic_keywords")),
         Kpi(key="paid_keywords", label="Paid keywords", info="Keywords you bid on in paid search",
-            value=latest["paid_keywords"], change=yoy("paid_keywords")),
+            value=latest["paid_keywords"], change=yoy("paid_keywords"), history=history("paid_keywords")),
         Kpi(key="backlinks", label="Backlinks", info="Links to your site from other sites", value=None),
         Kpi(key="referring_domains", label="Referring domains", info="Sites that link to you", value=None),
     ]
@@ -106,7 +114,6 @@ def overview(
         organic_pct = round(latest["organic_traffic"] / total * 100, 1)
         split = TrafficSplit(organic=organic_pct, paid=round(100 - organic_pct, 1))
 
-    chart = sorted(rows[:months], key=lambda r: r["month"])
     traffic = TrafficSeries(months=[r["month"] for r in chart],
                             organic=[r["organic_traffic"] for r in chart],
                             paid=[r["paid_traffic"] for r in chart])

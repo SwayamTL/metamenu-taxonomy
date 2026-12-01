@@ -174,6 +174,14 @@ def test_overview_matches_the_frontend_tiles_and_chart():
     assert total["value"] == t["organic"][-1] + t["paid"][-1]
     if o["traffic_split"]:
         assert abs(o["traffic_split"]["organic"] + o["traffic_split"]["paid"] - 100) < 0.11
+    # each tile's chart history lines up with the chart's months, and ends at the tile's value
+    for k in o["kpis"]:
+        if k["history"] is not None:
+            assert len(k["history"]) == len(t["months"]), k["key"]
+            assert k["history"][-1] == k["value"], k["key"]
+    assert total["history"] == [a + b for a, b in zip(t["organic"], t["paid"])]
+    assert {k["key"] for k in o["kpis"] if k["history"] is None} >= {
+        "authority_score", "ranking_pages", "backlinks", "referring_domains"}
 
 
 @needs_site_stats

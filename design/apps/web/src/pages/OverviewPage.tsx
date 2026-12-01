@@ -6,12 +6,14 @@ import {
   Callout,
   Card,
   ChartLegend,
+  Delta,
+  EmptyState,
   LineChart,
   PageHeader,
   SegmentedControl,
+  SelectableStatTile,
   SourceFooter,
   SplitBar,
-  StatTile,
   Well,
   chartPalette,
   formatCompact,
@@ -25,14 +27,18 @@ import type { Links } from '../app/paths';
 import { useLinks, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
-import { enumParam, useUrlState } from '../lib/urlState';
+import { axisFor, changeOver, niceTicks } from '../lib/chartAxis';
+import { enumParam, stringParam, useUrlState } from '../lib/urlState';
 
 const ranges = ['6m', '1y', '2y'] as const;
 type Range = (typeof ranges)[number];
 const rangeParam = enumParam(ranges);
 const rangeLength: Record<Range, number> = { '6m': 6, '1y': 12, '2y': 24 };
 
-const seriesDefs = [
+/** The tile the chart shows when the URL doesn't pick one. */
+const DEFAULT_METRIC = 'total_traffic';
+
+const trafficSeries = [
   { key: 'organic', label: 'Organic', color: chartPalette.brand, area: true },
   { key: 'paid', label: 'Paid', color: chartPalette.slate },
 ] as const;
@@ -52,15 +58,6 @@ const monthLabel = (iso: string, style: 'short' | 'long') =>
 
 /** Big numbers compact (55.7M), small ones exact (8,445). */
 const formatValue = (v: number) => (Math.abs(v) >= 100_000 ? formatCompact(v) : formatNumber(v));
-
-/** A y axis with three equal, round steps above zero, e.g. [150M, 100M, 50M, 0]. */
-export function niceTicks(max: number): number[] {
-  if (max <= 0) return [3, 2, 1, 0];
-  const raw = max / 3;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((f) => f * mag).find((s) => s >= raw)!;
-  return [step * 3, step * 2, step, 0];
-}
 
 export function OverviewPage() {
   const overview = useQuery(projectQueries.overview(useProjectId()));
@@ -91,10 +88,22 @@ export function OverviewPage() {
   );
 }
 
-function KpiTile({ kpi, split }: { kpi: Kpi; split: Overview['traffic_split'] }) {
+function KpiTile({
+  kpi,
+  split,
+  months,
+  selected,
+  onSelect,
+}: {
+  kpi: Kpi;
+  split: Overview['traffic_split'];
+  months: number;
+  selected: boolean;
+  onSelect: () => void;
+}) {
   const missing = kpi.value === null;
   return (
-    <StatTile
+    <SelectableStatTile
       label={kpi.label}
       value={missing ? '–' : formatValue(kpi.value!)}
       info={
@@ -108,6 +117,10 @@ function KpiTile({ kpi, split }: { kpi: Kpi; split: Overview['traffic_split'] })
           : undefined
       }
       sub={missing ? 'Not loaded yet' : undefined}
+      hint={`View ${months}-month trend`}
+      selectedHint="Showing in chart"
+      selected={selected}
+      onSelect={onSelect}
     >
       {kpi.split && split && (
         <SplitBar
@@ -117,27 +130,32 @@ function KpiTile({ kpi, split }: { kpi: Kpi; split: Overview['traffic_split'] })
           ]}
         />
       )}
-    </StatTile>
+    </SelectableStatTile>
   );
 }
 
 function OverviewView({ data }: { data: Overview }) {
   const links = useLinks();
   const [range, setRange] = useUrlState<Range>('range', '2y', rangeParam);
+  const [metric, setMetric] = useUrlState('metric', DEFAULT_METRIC, stringParam);
   const [hidden, setHidden] = useState<string[]>([]);
 
+  // An unknown ?metric= falls back to the first tile.
+  const selected = data.kpis.find((k) => k.key === metric) ?? data.kpis[0]!;
   const n = Math.min(rangeLength[range], data.traffic.months.length);
-  const months = data.traffic.months.slice(-n);
-  const series = seriesDefs
-    .filter((s) => !hidden.includes(s.key))
-    .map((s) => ({ ...s, data: data.traffic[s.key].slice(-n) }));
-  const yTicks = niceTicks(Math.max(0, ...series.flatMap((s) => s.data)));
 
   return (
     <>
       <Well aria-label="Site metrics" columns={4}>
         {data.kpis.map((k) => (
-          <KpiTile key={k.key} kpi={k} split={data.traffic_split} />
+          <KpiTile
+            key={k.key}
+            kpi={k}
+            split={data.traffic_split}
+            months={n}
+            selected={k.key === selected.key}
+            onSelect={() => setMetric(k.key)}
+          />
         ))}
       </Well>
 
@@ -160,20 +178,93 @@ function OverviewView({ data }: { data: Overview }) {
         </section>
       )}
 
-      <Card padding="md" className="flex flex-col gap-6 pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <ChartLegend
-            aria-label="Series"
-            items={[...seriesDefs]}
-            hiddenKeys={hidden}
-            onToggle={(key) =>
-              setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]))
-            }
-          />
+      <MetricChart
+        data={data}
+        kpi={selected}
+        months={n}
+        range={range}
+        onRangeChange={setRange}
+        hidden={hidden}
+        onToggleSeries={(key) =>
+          setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]))
+        }
+      />
+
+      <SourceFooter>
+        {data.source}, {monthLabel(data.month, 'long')}. Paid traffic and paid keywords are patchy
+        in this source: treat them as rough.
+      </SourceFooter>
+    </>
+  );
+}
+
+/** The picked tile's monthly trend: Total traffic as organic + paid lines, the rest as one line. */
+function MetricChart({
+  data,
+  kpi,
+  months: n,
+  range,
+  onRangeChange,
+  hidden,
+  onToggleSeries,
+}: {
+  data: Overview;
+  kpi: Kpi;
+  months: number;
+  range: Range;
+  onRangeChange: (range: Range) => void;
+  hidden: string[];
+  onToggleSeries: (key: string) => void;
+}) {
+  const months = data.traffic.months.slice(-n);
+  const history = kpi.history?.slice(-n) ?? null;
+  // The tile with the organic/paid split charts both lines; every other tile charts its own history.
+  const split = kpi.split;
+
+  const series = split
+    ? trafficSeries
+        .filter((s) => !hidden.includes(s.key))
+        .map((s) => ({ ...s, data: data.traffic[s.key].slice(-n) }))
+    : history
+      ? [{ key: kpi.key, label: kpi.label, color: chartPalette.brand, area: true, data: history }]
+      : [];
+  const yTicks = split
+    ? niceTicks(Math.max(0, ...series.flatMap((s) => s.data)))
+    : axisFor(history ?? []);
+  const change = history ? changeOver(history) : null;
+  const first = months[0];
+  const formatTick = (v: number) => (v ? formatCompact(v) : '0');
+
+  return (
+    <Card aria-label="Trend" padding="md" className="flex flex-col gap-6 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <h2 className="m-0 text-title font-semibold text-ink">{kpi.label}</h2>
+          <span className="flex flex-wrap items-baseline gap-2.5">
+            <span className="text-[26px] leading-none font-medium tracking-metric tabular-nums">
+              {kpi.value === null ? '–' : formatValue(kpi.value)}
+            </span>
+            {change !== null && first && (
+              <Delta
+                value={`${formatDelta(change)} since ${monthLabel(first, 'long')}`}
+                direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}
+              />
+            )}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {split && (
+            <ChartLegend
+              aria-label="Series"
+              items={[...trafficSeries]}
+              hiddenKeys={hidden}
+              onToggle={onToggleSeries}
+            />
+          )}
           <SegmentedControl
             aria-label="Range"
             value={range}
-            onValueChange={setRange}
+            onValueChange={onRangeChange}
             options={[
               { value: '6m', label: '6M' },
               { value: '1y', label: '1Y' },
@@ -181,23 +272,27 @@ function OverviewView({ data }: { data: Overview }) {
             ]}
           />
         </div>
+      </div>
+      {split || history ? (
         <LineChart
-          aria-label={`Monthly organic and paid traffic for ${data.site.domain_name}`}
+          aria-label={`Monthly ${kpi.label.toLowerCase()} for ${data.site.domain_name}${
+            first ? `, ${monthLabel(first, 'long')} to ${monthLabel(months[n - 1]!, 'long')}` : ''
+          }`}
           series={series}
           labels={months.map((m) => monthLabel(m, 'long'))}
           tickLabels={months.map((m) => monthLabel(m, n >= 24 ? 'long' : 'short'))}
           xTickStep={n >= 24 ? 4 : n >= 12 ? 2 : 1}
           yMax={yTicks[0]!}
+          yMin={yTicks[yTicks.length - 1]!}
           yTicks={yTicks}
-          formatValue={(v) => formatCompact(v)}
-          formatTick={(v) => (v ? formatCompact(v) : '0')}
+          formatValue={formatValue}
+          formatTick={formatTick}
         />
-      </Card>
-
-      <SourceFooter>
-        {data.source}, {monthLabel(data.month, 'long')}. Paid traffic and paid keywords are patchy
-        in this source: treat them as rough.
-      </SourceFooter>
-    </>
+      ) : (
+        <EmptyState variant="inline" title="History not available" className="h-[288px]">
+          We don&apos;t have monthly data for {kpi.label.toLowerCase()} yet, so no trend is drawn.
+        </EmptyState>
+      )}
+    </Card>
   );
 }

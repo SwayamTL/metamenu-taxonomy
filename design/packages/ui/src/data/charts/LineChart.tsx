@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { scaleLinear } from 'd3-scale';
-import { curveCardinal, line } from 'd3-shape';
+import { curveMonotoneX, line } from 'd3-shape';
 import { cn } from '../../lib/cn';
 import type { ChartColor } from './palette';
 
@@ -25,6 +25,8 @@ export interface LineChartProps {
   /** Show every Nth x label (first and last are always shown). */
   xTickStep?: number;
   yMax: number;
+  /** Bottom of the y axis. Defaults to 0; raise it for metrics that never get near 0. */
+  yMin?: number;
   /** Values for horizontal grid lines and y labels, e.g. [450, 300, 150, 0]. */
   yTicks: number[];
   formatValue: (value: number) => string;
@@ -41,7 +43,8 @@ const PAD = 12;
 
 /**
  * Smooth multi-series line chart with hover and keyboard inspection.
- * Ported from the Overview and Category boards (uniform Catmull–Rom curve).
+ * Ported from the Overview and Category boards. Uses a monotone curve, so the line never
+ * overshoots the data (no dips below zero after a sharp drop).
  */
 export function LineChart({
   series,
@@ -49,6 +52,7 @@ export function LineChart({
   tickLabels,
   xTickStep = 1,
   yMax,
+  yMin = 0,
   yTicks,
   formatValue,
   formatTick = formatValue,
@@ -62,8 +66,11 @@ export function LineChart({
   const n = labels.length;
 
   const y = useMemo(
-    () => scaleLinear().domain([0, yMax]).range([height - PAD, PAD]),
-    [yMax, height],
+    () =>
+      scaleLinear()
+        .domain([yMin, yMax])
+        .range([height - PAD, PAD]),
+    [yMin, yMax, height],
   );
   const x = (i: number) => (n <= 1 ? 0 : (i * VIEW_W) / (n - 1));
   const xPct = (i: number) => (x(i) / VIEW_W) * 100;
@@ -73,7 +80,8 @@ export function LineChart({
     const gen = line<number>()
       .x((_, i) => (n <= 1 ? 0 : (i * VIEW_W) / (n - 1)))
       .y((v) => y(v))
-      .curve(curveCardinal.tension(0));
+      // Monotone: smooth, but never bends past the data (a cardinal curve dips below zero after a sharp drop).
+      .curve(curveMonotoneX);
     return series.map((s) => {
       const d = gen(s.data) ?? '';
       return {
@@ -224,7 +232,7 @@ export function LineChart({
             <>
               <div
                 aria-hidden
-                className="pointer-events-none absolute bottom-3 top-0 w-px bg-line-strong"
+                className="pointer-events-none absolute top-0 bottom-3 w-px bg-line-strong"
                 style={{ left: `${activePct}%` }}
               />
               {series.map((s) => (
@@ -249,10 +257,7 @@ export function LineChart({
               >
                 <span className="text-caption text-muted">{labels[active]}</span>
                 {rows.map(({ s, v }) => (
-                  <span
-                    key={s.key}
-                    className="flex items-center justify-between gap-5 text-small"
-                  >
+                  <span key={s.key} className="flex items-center justify-between gap-5 text-small">
                     <span className="inline-flex items-center gap-2 text-ink-3">
                       <span
                         className="size-2 rounded-full"
@@ -261,7 +266,7 @@ export function LineChart({
                       />
                       {s.label}
                     </span>
-                    <span className="font-medium tabular-nums text-ink">{formatValue(v)}</span>
+                    <span className="font-medium text-ink tabular-nums">{formatValue(v)}</span>
                   </span>
                 ))}
               </div>

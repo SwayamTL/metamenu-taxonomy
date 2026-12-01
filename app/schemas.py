@@ -166,6 +166,9 @@ class Kpi(BaseModel):
     value: Optional[Union[int, float]]
     change: Optional[Change] = None
     split: bool = False              # show the organic/paid SplitBar under this tile
+    # One value per month of Overview.traffic.months (oldest first), for the chart when this tile is
+    # picked. None = no monthly history for this metric yet (the frontend says so instead of drawing).
+    history: Optional[list[Union[int, float]]] = None
 
 
 class TrafficSplit(BaseModel):

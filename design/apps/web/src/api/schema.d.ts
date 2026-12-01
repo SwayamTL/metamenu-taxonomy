@@ -4,1115 +4,1117 @@
  */
 
 export interface paths {
-  '/health': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description Is the API up, and can it reach the database?
+         */
+        get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Health
-     * @description Is the API up, and can it reach the database?
-     */
-    get: operations['health_health_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/plan-items/{item_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/plan-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Plan Item
+         * @description 'Remove from plan'. The recommendation it came from stays; in_plan just turns false again.
+         */
+        delete: operations["remove_plan_item_plan_items__item_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Plan Item
+         * @description Change status / owner / text. Only the fields you send are changed.
+         */
+        patch: operations["update_plan_item_plan_items__item_id__patch"];
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Remove Plan Item
-     * @description 'Remove from plan'. The recommendation it came from stays; in_plan just turns false again.
-     */
-    delete: operations['remove_plan_item_plan_items__item_id__delete'];
-    options?: never;
-    head?: never;
-    /**
-     * Update Plan Item
-     * @description Change status / owner / text. Only the fields you send are changed.
-     */
-    patch: operations['update_plan_item_plan_items__item_id__patch'];
-    trace?: never;
-  };
-  '/projects': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Projects */
+        get: operations["list_projects_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Projects */
-    get: operations['list_projects_projects_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Project */
+        get: operations["read_project_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Read Project */
-    get: operations['read_project_projects__project_id__get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/competitors': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/competitors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Sites
+         * @description One row per site (client first): mapped pages, their traffic, and keyword positions.
+         */
+        get: operations["compare_sites_projects__project_id__competitors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Compare Sites
-     * @description One row per site (client first): mapped pages, their traffic, and keyword positions.
-     */
-    get: operations['compare_sites_projects__project_id__competitors_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/keywords': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/keywords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Keywords
+         * @description Keywords sorted by search volume (no-data last), with every project site's top-50 position.
+         */
+        get: operations["list_keywords_projects__project_id__keywords_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List Keywords
-     * @description Keywords sorted by search volume (no-data last), with every project site's top-50 position.
-     */
-    get: operations['list_keywords_projects__project_id__keywords_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/overview': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_projects__project_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Overview */
-    get: operations['overview_projects__project_id__overview_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/plan-items': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/plan-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plan Items */
+        get: operations["list_plan_items_projects__project_id__plan_items_get"];
+        put?: never;
+        /**
+         * Add Plan Item
+         * @description 'Add to plan'. With recommendation_id, everything is copied from that recommendation (source='ai').
+         */
+        post: operations["add_plan_item_projects__project_id__plan_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Plan Items */
-    get: operations['list_plan_items_projects__project_id__plan_items_get'];
-    put?: never;
-    /**
-     * Add Plan Item
-     * @description 'Add to plan'. With recommendation_id, everything is copied from that recommendation (source='ai').
-     */
-    post: operations['add_plan_item_projects__project_id__plan_items_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/recommendations': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recommendations */
+        get: operations["list_recommendations_projects__project_id__recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Recommendations */
-    get: operations['list_recommendations_projects__project_id__recommendations_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/subcategories': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/subcategories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subcategory Tree
+         * @description Every subcategory in the project (flat, with parent_id: the frontend builds the tree).
+         */
+        get: operations["subcategory_tree_projects__project_id__subcategories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Subcategory Tree
-     * @description Every subcategory in the project (flat, with parent_id: the frontend builds the tree).
-     */
-    get: operations['subcategory_tree_projects__project_id__subcategories_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/projects/{project_id}/subcategories/{subcategory_id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/projects/{project_id}/subcategories/{subcategory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subcategory Detail
+         * @description One subcategory: its place in the tree and every site's pages for it (AI labels, primary first).
+         */
+        get: operations["subcategory_detail_projects__project_id__subcategories__subcategory_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Subcategory Detail
-     * @description One subcategory: its place in the tree and every site's pages for it (AI labels, primary first).
-     */
-    get: operations['subcategory_detail_projects__project_id__subcategories__subcategory_id__get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /**
-     * Change
-     * @description Change vs the same month a year earlier. The frontend formats it (formatDelta).
-     */
-    Change: {
-      /**
-       * Compared To
-       * Format: date
-       */
-      compared_to: string;
-      /**
-       * Direction
-       * @enum {string}
-       */
-      direction: 'up' | 'down' | 'flat';
-      /** Percent */
-      percent: number;
+    schemas: {
+        /**
+         * Change
+         * @description Change vs the same month a year earlier. The frontend formats it (formatDelta).
+         */
+        Change: {
+            /**
+             * Compared To
+             * Format: date
+             */
+            compared_to: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down" | "flat";
+            /** Percent */
+            percent: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** KeywordPage */
+        KeywordPage: {
+            /** Items */
+            items: components["schemas"]["KeywordRow"][];
+            /** Total */
+            total: number;
+        };
+        /** KeywordRow */
+        KeywordRow: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Brand */
+            brand: string | null;
+            /** Is Gap */
+            is_gap: boolean;
+            /** Keyword */
+            keyword: string;
+            /** Keyword Id */
+            keyword_id: number;
+            /** Positions */
+            positions: components["schemas"]["Position"][];
+            /** Search Volume */
+            search_volume: number | null;
+            /** Serp Features */
+            serp_features: string[];
+            /** Subcategories */
+            subcategories: components["schemas"]["SubcategoryRef"][];
+        };
+        /** KeywordSummary */
+        KeywordSummary: {
+            /** Client Best Position */
+            client_best_position?: number | null;
+            /**
+             * Client Ranked
+             * @default 0
+             */
+            client_ranked: number;
+            /**
+             * Gap Keywords
+             * @default 0
+             */
+            gap_keywords: number;
+            /**
+             * Gap Volume
+             * @default 0
+             */
+            gap_volume: number;
+            /**
+             * Keywords
+             * @default 0
+             */
+            keywords: number;
+            /**
+             * Search Volume
+             * @default 0
+             */
+            search_volume: number;
+        };
+        /**
+         * Kpi
+         * @description One stat tile. `value` is a raw number (format with formatCompact / formatNumber); None = no data yet.
+         */
+        Kpi: {
+            change?: components["schemas"]["Change"] | null;
+            /** History */
+            history?: (number)[] | null;
+            /** Info */
+            info: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Split
+             * @default false
+             */
+            split: boolean;
+            /** Value */
+            value: number | null;
+        };
+        /** Overview */
+        Overview: {
+            /** Callouts */
+            callouts: components["schemas"]["OverviewCallout"][];
+            /** Kpis */
+            kpis: components["schemas"]["Kpi"][];
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            site: components["schemas"]["SiteOut"];
+            /** Source */
+            source: string;
+            traffic: components["schemas"]["TrafficSeries"];
+            traffic_split: components["schemas"]["TrafficSplit"] | null;
+        };
+        /** OverviewCallout */
+        OverviewCallout: {
+            /** Action */
+            action: string;
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * PlanItemCreate
+         * @description Either point at a recommendation (everything is copied from it), or describe the item yourself.
+         */
+        PlanItemCreate: {
+            /** Action Type */
+            action_type?: ("new_page" | "structure" | "page_fix") | null;
+            /** Evidence */
+            evidence?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Page Id */
+            page_id?: number | null;
+            /** Proposed Name */
+            proposed_name?: string | null;
+            /**
+             * Recommendation
+             * @description What to do, in words
+             */
+            recommendation?: string | null;
+            /** Recommendation Id */
+            recommendation_id?: number | null;
+            /** Subcategory Id */
+            subcategory_id?: number | null;
+        };
+        /** PlanItemOut */
+        PlanItemOut: {
+            /**
+             * Action Type
+             * @enum {string}
+             */
+            action_type: "new_page" | "structure" | "page_fix";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence */
+            evidence: string | null;
+            /** Id */
+            id: number;
+            /** Owner */
+            owner: string | null;
+            /** Page Id */
+            page_id: number | null;
+            /** Project Id */
+            project_id: number;
+            /** Proposed Name */
+            proposed_name: string | null;
+            /** Recommendation */
+            recommendation: string;
+            /** Recommendation Id */
+            recommendation_id: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "todo" | "in_progress" | "done";
+            /** Subcategory Id */
+            subcategory_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PlanItemUpdate */
+        PlanItemUpdate: {
+            /** Evidence */
+            evidence?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Recommendation */
+            recommendation?: string | null;
+            /** Status */
+            status?: ("todo" | "in_progress" | "done") | null;
+        };
+        /** Position */
+        Position: {
+            /** Display Url */
+            display_url: string | null;
+            /** Page Type */
+            page_type: string | null;
+            /** Position */
+            position: number;
+            /** Site Id */
+            site_id: number;
+            /** Title */
+            title: string | null;
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            client: components["schemas"]["SiteOut"];
+            /** Competitors */
+            competitors: components["schemas"]["SiteOut"][];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            root_subcategory: components["schemas"]["SubcategoryRef"];
+        };
+        /** RecommendationOut */
+        RecommendationOut: {
+            /**
+             * Action Type
+             * @enum {string}
+             */
+            action_type: "new_page" | "structure" | "page_fix";
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: string | null;
+            /** Id */
+            id: number;
+            /** In Plan */
+            in_plan: boolean;
+            /** Page Id */
+            page_id: number | null;
+            /** Proposed Name */
+            proposed_name: string | null;
+            /**
+             * Rec Type
+             * @enum {string}
+             */
+            rec_type: "content_gap" | "structure" | "page_fix" | "proposed_subcategory";
+            /** Run Id */
+            run_id: number | null;
+            /** Score */
+            score: number | null;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            subcategory: components["schemas"]["SubcategoryRef"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * SiteCoverage
+         * @description One site's pages in one subcategory (AI primary labels) and their latest traffic.
+         */
+        SiteCoverage: {
+            /** Pages */
+            pages: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            /** Site Id */
+            site_id: number;
+            /** Traffic */
+            traffic: number;
+        };
+        /** SiteOut */
+        SiteOut: {
+            /** Domain Name */
+            domain_name: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SitePositions
+         * @description One site's Google positions over this subcategory's keywords (latest snapshot).
+         */
+        SitePositions: {
+            /** Avg Position */
+            avg_position: number | null;
+            /** Keywords Ranked */
+            keywords_ranked: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            /** Site Id */
+            site_id: number;
+        };
+        /** SiteSummary */
+        SiteSummary: {
+            /** Avg Position */
+            avg_position: number | null;
+            /** Keywords Top10 */
+            keywords_top10: number;
+            /** Keywords Top50 */
+            keywords_top50: number;
+            /** Mapped Pages */
+            mapped_pages: number;
+            /** Page Traffic */
+            page_traffic: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            site: components["schemas"]["SiteOut"];
+            /** Subcategories Covered */
+            subcategories_covered: number;
+        };
+        /**
+         * SubcategoryDetail
+         * @description One node. status, keywords, positions and pages cover the node AND everything under it.
+         */
+        SubcategoryDetail: {
+            /** Children */
+            children: components["schemas"]["SubcategoryRef"][];
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            keywords: components["schemas"]["KeywordSummary"];
+            /** Name */
+            name: string;
+            /** Pages */
+            pages: components["schemas"]["SubcategoryPage"][];
+            parent: components["schemas"]["SubcategoryRef"] | null;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "same" | "moved" | "added";
+            /** Positions */
+            positions: components["schemas"]["SitePositions"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "client_site" | "ai" | "human";
+            /** Status */
+            status: ("performing" | "potential" | "not-ranking" | "gap") | null;
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * SubcategoryNode
+         * @description One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it.
+         */
+        SubcategoryNode: {
+            /** Child Count */
+            child_count: number;
+            /** Client Has Page */
+            client_has_page: boolean;
+            /** Coverage */
+            coverage: components["schemas"]["SiteCoverage"][];
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            keywords: components["schemas"]["KeywordSummary"];
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: number | null;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "same" | "moved" | "added";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "client_site" | "ai" | "human";
+            /** Status */
+            status: ("performing" | "potential" | "not-ranking" | "gap") | null;
+            /** Url */
+            url: string | null;
+        };
+        /** SubcategoryPage */
+        SubcategoryPage: {
+            /** Breadcrumb */
+            breadcrumb: string[];
+            /** Confidence */
+            confidence: number | null;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Page Id */
+            page_id: number;
+            /** Ranking Keywords */
+            ranking_keywords: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            /** Site Id */
+            site_id: number;
+            /** Site Name */
+            site_name: string;
+            subcategory: components["schemas"]["SubcategoryRef"];
+            /** Traffic */
+            traffic: number | null;
+            /** Url */
+            url: string;
+        };
+        /** SubcategoryRef */
+        SubcategoryRef: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * TrafficSeries
+         * @description Parallel arrays, oldest month first: months[i] goes with organic[i] and paid[i]. Raw visits, not thousands.
+         */
+        TrafficSeries: {
+            /** Months */
+            months: string[];
+            /** Organic */
+            organic: number[];
+            /** Paid */
+            paid: number[];
+        };
+        /** TrafficSplit */
+        TrafficSplit: {
+            /** Organic */
+            organic: number;
+            /** Paid */
+            paid: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
     };
-    /** HTTPValidationError */
-    HTTPValidationError: {
-      /** Detail */
-      detail?: components['schemas']['ValidationError'][];
-    };
-    /** KeywordPage */
-    KeywordPage: {
-      /** Items */
-      items: components['schemas']['KeywordRow'][];
-      /** Total */
-      total: number;
-    };
-    /** KeywordRow */
-    KeywordRow: {
-      /**
-       * As Of
-       * Format: date
-       */
-      as_of: string;
-      /** Brand */
-      brand: string | null;
-      /** Is Gap */
-      is_gap: boolean;
-      /** Keyword */
-      keyword: string;
-      /** Keyword Id */
-      keyword_id: number;
-      /** Positions */
-      positions: components['schemas']['Position'][];
-      /** Search Volume */
-      search_volume: number | null;
-      /** Serp Features */
-      serp_features: string[];
-      /** Subcategories */
-      subcategories: components['schemas']['SubcategoryRef'][];
-    };
-    /** KeywordSummary */
-    KeywordSummary: {
-      /** Client Best Position */
-      client_best_position?: number | null;
-      /**
-       * Client Ranked
-       * @default 0
-       */
-      client_ranked: number;
-      /**
-       * Gap Keywords
-       * @default 0
-       */
-      gap_keywords: number;
-      /**
-       * Gap Volume
-       * @default 0
-       */
-      gap_volume: number;
-      /**
-       * Keywords
-       * @default 0
-       */
-      keywords: number;
-      /**
-       * Search Volume
-       * @default 0
-       */
-      search_volume: number;
-    };
-    /**
-     * Kpi
-     * @description One stat tile. `value` is a raw number (format with formatCompact / formatNumber); None = no data yet.
-     */
-    Kpi: {
-      change?: components['schemas']['Change'] | null;
-      /** Info */
-      info: string;
-      /** Key */
-      key: string;
-      /** Label */
-      label: string;
-      /**
-       * Split
-       * @default false
-       */
-      split: boolean;
-      /** Value */
-      value: number | null;
-    };
-    /** Overview */
-    Overview: {
-      /** Callouts */
-      callouts: components['schemas']['OverviewCallout'][];
-      /** Kpis */
-      kpis: components['schemas']['Kpi'][];
-      /**
-       * Month
-       * Format: date
-       */
-      month: string;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'client' | 'competitor';
-      site: components['schemas']['SiteOut'];
-      /** Source */
-      source: string;
-      traffic: components['schemas']['TrafficSeries'];
-      traffic_split: components['schemas']['TrafficSplit'] | null;
-    };
-    /** OverviewCallout */
-    OverviewCallout: {
-      /** Action */
-      action: string;
-      /** Key */
-      key: string;
-      /** Text */
-      text: string;
-    };
-    /**
-     * PlanItemCreate
-     * @description Either point at a recommendation (everything is copied from it), or describe the item yourself.
-     */
-    PlanItemCreate: {
-      /** Action Type */
-      action_type?: ('new_page' | 'structure' | 'page_fix') | null;
-      /** Evidence */
-      evidence?: string | null;
-      /** Owner */
-      owner?: string | null;
-      /** Page Id */
-      page_id?: number | null;
-      /** Proposed Name */
-      proposed_name?: string | null;
-      /**
-       * Recommendation
-       * @description What to do, in words
-       */
-      recommendation?: string | null;
-      /** Recommendation Id */
-      recommendation_id?: number | null;
-      /** Subcategory Id */
-      subcategory_id?: number | null;
-    };
-    /** PlanItemOut */
-    PlanItemOut: {
-      /**
-       * Action Type
-       * @enum {string}
-       */
-      action_type: 'new_page' | 'structure' | 'page_fix';
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Evidence */
-      evidence: string | null;
-      /** Id */
-      id: number;
-      /** Owner */
-      owner: string | null;
-      /** Page Id */
-      page_id: number | null;
-      /** Project Id */
-      project_id: number;
-      /** Proposed Name */
-      proposed_name: string | null;
-      /** Recommendation */
-      recommendation: string;
-      /** Recommendation Id */
-      recommendation_id: number | null;
-      /** Source */
-      source: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: 'todo' | 'in_progress' | 'done';
-      /** Subcategory Id */
-      subcategory_id: number;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** PlanItemUpdate */
-    PlanItemUpdate: {
-      /** Evidence */
-      evidence?: string | null;
-      /** Owner */
-      owner?: string | null;
-      /** Recommendation */
-      recommendation?: string | null;
-      /** Status */
-      status?: ('todo' | 'in_progress' | 'done') | null;
-    };
-    /** Position */
-    Position: {
-      /** Display Url */
-      display_url: string | null;
-      /** Page Type */
-      page_type: string | null;
-      /** Position */
-      position: number;
-      /** Site Id */
-      site_id: number;
-      /** Title */
-      title: string | null;
-    };
-    /** ProjectOut */
-    ProjectOut: {
-      client: components['schemas']['SiteOut'];
-      /** Competitors */
-      competitors: components['schemas']['SiteOut'][];
-      /** Id */
-      id: number;
-      /** Name */
-      name: string;
-      root_subcategory: components['schemas']['SubcategoryRef'];
-    };
-    /** RecommendationOut */
-    RecommendationOut: {
-      /**
-       * Action Type
-       * @enum {string}
-       */
-      action_type: 'new_page' | 'structure' | 'page_fix';
-      /** Details */
-      details: {
-        [key: string]: unknown;
-      };
-      /** Evidence */
-      evidence: string | null;
-      /** Id */
-      id: number;
-      /** In Plan */
-      in_plan: boolean;
-      /** Page Id */
-      page_id: number | null;
-      /** Proposed Name */
-      proposed_name: string | null;
-      /**
-       * Rec Type
-       * @enum {string}
-       */
-      rec_type: 'content_gap' | 'structure' | 'page_fix' | 'proposed_subcategory';
-      /** Run Id */
-      run_id: number | null;
-      /** Score */
-      score: number | null;
-      /** Source */
-      source: string;
-      /** Status */
-      status: string;
-      subcategory: components['schemas']['SubcategoryRef'];
-      /** Title */
-      title: string;
-    };
-    /**
-     * SiteCoverage
-     * @description One site's pages in one subcategory (AI primary labels) and their latest traffic.
-     */
-    SiteCoverage: {
-      /** Pages */
-      pages: number;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'client' | 'competitor';
-      /** Site Id */
-      site_id: number;
-      /** Traffic */
-      traffic: number;
-    };
-    /** SiteOut */
-    SiteOut: {
-      /** Domain Name */
-      domain_name: string;
-      /** Id */
-      id: number;
-      /** Name */
-      name: string;
-    };
-    /**
-     * SitePositions
-     * @description One site's Google positions over this subcategory's keywords (latest snapshot).
-     */
-    SitePositions: {
-      /** Avg Position */
-      avg_position: number | null;
-      /** Keywords Ranked */
-      keywords_ranked: number;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'client' | 'competitor';
-      /** Site Id */
-      site_id: number;
-    };
-    /** SiteSummary */
-    SiteSummary: {
-      /** Avg Position */
-      avg_position: number | null;
-      /** Keywords Top10 */
-      keywords_top10: number;
-      /** Keywords Top50 */
-      keywords_top50: number;
-      /** Mapped Pages */
-      mapped_pages: number;
-      /** Page Traffic */
-      page_traffic: number;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'client' | 'competitor';
-      site: components['schemas']['SiteOut'];
-      /** Subcategories Covered */
-      subcategories_covered: number;
-    };
-    /**
-     * SubcategoryDetail
-     * @description One node. status, keywords, positions and pages cover the node AND everything under it.
-     */
-    SubcategoryDetail: {
-      /** Children */
-      children: components['schemas']['SubcategoryRef'][];
-      /** Display Name */
-      display_name: string;
-      /** Id */
-      id: number;
-      keywords: components['schemas']['KeywordSummary'];
-      /** Name */
-      name: string;
-      /** Pages */
-      pages: components['schemas']['SubcategoryPage'][];
-      parent: components['schemas']['SubcategoryRef'] | null;
-      /**
-       * Placement
-       * @enum {string}
-       */
-      placement: 'same' | 'moved' | 'added';
-      /** Positions */
-      positions: components['schemas']['SitePositions'][];
-      /**
-       * Source
-       * @enum {string}
-       */
-      source: 'client_site' | 'ai' | 'human';
-      /** Status */
-      status: ('performing' | 'potential' | 'not-ranking' | 'gap') | null;
-      /** Url */
-      url: string | null;
-    };
-    /**
-     * SubcategoryNode
-     * @description One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it.
-     */
-    SubcategoryNode: {
-      /** Child Count */
-      child_count: number;
-      /** Client Has Page */
-      client_has_page: boolean;
-      /** Coverage */
-      coverage: components['schemas']['SiteCoverage'][];
-      /** Display Name */
-      display_name: string;
-      /** Id */
-      id: number;
-      keywords: components['schemas']['KeywordSummary'];
-      /** Level */
-      level: number;
-      /** Name */
-      name: string;
-      /** Parent Id */
-      parent_id: number | null;
-      /**
-       * Placement
-       * @enum {string}
-       */
-      placement: 'same' | 'moved' | 'added';
-      /**
-       * Source
-       * @enum {string}
-       */
-      source: 'client_site' | 'ai' | 'human';
-      /** Status */
-      status: ('performing' | 'potential' | 'not-ranking' | 'gap') | null;
-      /** Url */
-      url: string | null;
-    };
-    /** SubcategoryPage */
-    SubcategoryPage: {
-      /** Breadcrumb */
-      breadcrumb: string[];
-      /** Confidence */
-      confidence: number | null;
-      /** Is Primary */
-      is_primary: boolean;
-      /** Page Id */
-      page_id: number;
-      /** Ranking Keywords */
-      ranking_keywords: number | null;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: 'client' | 'competitor';
-      /** Site Id */
-      site_id: number;
-      /** Site Name */
-      site_name: string;
-      subcategory: components['schemas']['SubcategoryRef'];
-      /** Traffic */
-      traffic: number | null;
-      /** Url */
-      url: string;
-    };
-    /** SubcategoryRef */
-    SubcategoryRef: {
-      /** Display Name */
-      display_name?: string | null;
-      /** Id */
-      id: number;
-      /** Name */
-      name: string;
-    };
-    /**
-     * TrafficSeries
-     * @description Parallel arrays, oldest month first: months[i] goes with organic[i] and paid[i]. Raw visits, not thousands.
-     */
-    TrafficSeries: {
-      /** Months */
-      months: string[];
-      /** Organic */
-      organic: number[];
-      /** Paid */
-      paid: number[];
-    };
-    /** TrafficSplit */
-    TrafficSplit: {
-      /** Organic */
-      organic: number;
-      /** Paid */
-      paid: number;
-    };
-    /** ValidationError */
-    ValidationError: {
-      /** Context */
-      ctx?: Record<string, never>;
-      /** Input */
-      input?: unknown;
-      /** Location */
-      loc: (string | number)[];
-      /** Message */
-      msg: string;
-      /** Error Type */
-      type: string;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  health_health_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    health_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    remove_plan_item_plan_items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': {
-            [key: string]: unknown;
-          };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
     };
-  };
-  remove_plan_item_plan_items__item_id__delete: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        item_id: number;
-      };
-      cookie?: never;
+    update_plan_item_plan_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown;
+    list_projects_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content?: never;
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"][];
+                };
+            };
         };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
     };
-  };
-  update_plan_item_plan_items__item_id__patch: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        item_id: number;
-      };
-      cookie?: never;
+    read_project_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PlanItemUpdate'];
-      };
+    compare_sites_projects__project_id__competitors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_keywords_projects__project_id__keywords_get: {
+        parameters: {
+            query?: {
+                /** @description Only keywords of this subcategory and the ones under it */
+                subcategory_id?: number | null;
+                /** @description Only keywords a competitor ranks for and the client doesn't */
+                only_gaps?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['PlanItemOut'];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
     };
-  };
-  list_projects_projects_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    overview_projects__project_id__overview_get: {
+        parameters: {
+            query?: {
+                /** @description One of the project's sites. Default: the client. */
+                site_id?: number | null;
+                /** @description Months of chart history (the frontend slices 6M/1Y/2Y). */
+                months?: number;
+            };
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_plan_items_projects__project_id__plan_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ProjectOut'][];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
     };
-  };
-  read_project_projects__project_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
+    add_plan_item_projects__project_id__plan_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    list_recommendations_projects__project_id__recommendations_get: {
+        parameters: {
+            query?: {
+                /** @description content_gap | structure | page_fix | proposed_subcategory */
+                rec_type?: string | null;
+                subcategory_id?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ProjectOut'];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
     };
-  };
-  compare_sites_projects__project_id__competitors_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
+    subcategory_tree_projects__project_id__subcategories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryNode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    subcategory_detail_projects__project_id__subcategories__subcategory_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subcategory_id: number;
+                project_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['SiteSummary'][];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
     };
-  };
-  list_keywords_projects__project_id__keywords_get: {
-    parameters: {
-      query?: {
-        /** @description Only keywords of this subcategory and the ones under it */
-        subcategory_id?: number | null;
-        /** @description Only keywords a competitor ranks for and the client doesn't */
-        only_gaps?: boolean;
-        limit?: number;
-        offset?: number;
-      };
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['KeywordPage'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  overview_projects__project_id__overview_get: {
-    parameters: {
-      query?: {
-        /** @description One of the project's sites. Default: the client. */
-        site_id?: number | null;
-        /** @description Months of chart history (the frontend slices 6M/1Y/2Y). */
-        months?: number;
-      };
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Overview'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  list_plan_items_projects__project_id__plan_items_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PlanItemOut'][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  add_plan_item_projects__project_id__plan_items_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PlanItemCreate'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PlanItemOut'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  list_recommendations_projects__project_id__recommendations_get: {
-    parameters: {
-      query?: {
-        /** @description content_gap | structure | page_fix | proposed_subcategory */
-        rec_type?: string | null;
-        subcategory_id?: number | null;
-      };
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['RecommendationOut'][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  subcategory_tree_projects__project_id__subcategories_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SubcategoryNode'][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  subcategory_detail_projects__project_id__subcategories__subcategory_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        subcategory_id: number;
-        project_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SubcategoryDetail'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
 }

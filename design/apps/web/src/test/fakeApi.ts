@@ -236,6 +236,9 @@ const months = Array.from({ length: 24 }, (_, i) => {
   return m.toISOString().slice(0, 10);
 });
 
+const organic = months.map((_, i) => 60_000_000 + i * 1_000_000);
+const paid = months.map(() => 2_000);
+
 const overview: Overview = {
   site: project.client,
   role: 'client',
@@ -249,6 +252,7 @@ const overview: Overview = {
       value: 55_727_425,
       change: { percent: -13.8, direction: 'down', compared_to: '2025-11-01' },
       split: true,
+      history: organic.map((o, i) => o + paid[i]!),
     },
     {
       key: 'authority_score',
@@ -257,6 +261,7 @@ const overview: Overview = {
       value: null,
       change: null,
       split: false,
+      history: null,
     },
     {
       key: 'category_pages',
@@ -265,14 +270,21 @@ const overview: Overview = {
       value: 8445,
       change: null,
       split: false,
+      history: null,
+    },
+    {
+      key: 'organic_keywords',
+      label: 'Organic keywords',
+      info: 'Keywords you rank for in the top 100',
+      value: 8_000_000,
+      change: { percent: -45.6, direction: 'down', compared_to: '2025-11-01' },
+      split: false,
+      // 14.7M falling to 8M: a range far from zero, so the axis shouldn't start at 0.
+      history: months.map((_, i) => Math.round(14_700_000 - (i * 6_700_000) / 23)),
     },
   ],
   traffic_split: { organic: 99.9, paid: 0.1 },
-  traffic: {
-    months,
-    organic: months.map((_, i) => 60_000_000 + i * 1_000_000),
-    paid: months.map(() => 2_000),
-  },
+  traffic: { months, organic, paid },
   callouts: [
     {
       key: 'organic_keywords_drop',

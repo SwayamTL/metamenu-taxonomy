@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { niceTicks } from './pages/OverviewPage';
+import { axisFor, changeOver, niceRangeTicks, niceTicks } from './lib/chartAxis';
 import { renderApp } from './test/renderApp';
 
 /** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
@@ -213,9 +213,81 @@ describe('overview', () => {
   });
 });
 
+describe('overview chart', () => {
+  it('charts total traffic by default, with the organic/paid toggles', async () => {
+    renderAt('/');
+    const metrics = await screen.findByRole('region', { name: 'Site metrics' });
+    expect(within(metrics).getByRole('button', { name: /^Total traffic/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const chart = screen.getByRole('region', { name: 'Trend' });
+    expect(within(chart).getByRole('heading', { name: 'Total traffic' })).toBeInTheDocument();
+    expect(within(chart).getByRole('group', { name: 'Series' })).toBeInTheDocument();
+  });
+
+  it('a tile picks the chart, writes it to the URL and drops the organic/paid toggles', async () => {
+    const { router } = renderAt('/');
+    const metrics = await screen.findByRole('region', { name: 'Site metrics' });
+    await userEvent.click(within(metrics).getByRole('button', { name: /^Organic keywords/ }));
+
+    expect(router.state.location.search).toBe('?metric=organic_keywords');
+    const chart = screen.getByRole('region', { name: 'Trend' });
+    expect(within(chart).getByRole('heading', { name: 'Organic keywords' })).toBeInTheDocument();
+    expect(within(chart).getByText('−45.6% since Dec 2024')).toBeInTheDocument();
+    expect(within(chart).queryByRole('group', { name: 'Series' })).toBeNull();
+    expect(within(metrics).getByRole('button', { name: /^Organic keywords/ })).toHaveTextContent(
+      'Showing in chart',
+    );
+  });
+
+  it('says so instead of drawing when a metric has no history', async () => {
+    renderAt('/?metric=authority_score');
+    const chart = await screen.findByRole('region', { name: 'Trend' });
+    expect(within(chart).getByText('History not available')).toBeInTheDocument();
+    expect(within(chart).queryByRole('img')).toBeNull();
+  });
+
+  it('falls back to total traffic for a metric it does not know', async () => {
+    renderAt('/?metric=nonsense');
+    const chart = await screen.findByRole('region', { name: 'Trend' });
+    expect(within(chart).getByRole('heading', { name: 'Total traffic' })).toBeInTheDocument();
+  });
+});
+
 describe('niceTicks', () => {
   it('gives three round steps above zero', () => {
     expect(niceTicks(83_000_000)).toEqual([90_000_000, 60_000_000, 30_000_000, 0]);
     expect(niceTicks(450)).toEqual([450, 300, 150, 0]);
+  });
+});
+
+describe('niceRangeTicks and axisFor', () => {
+  it('covers a narrow band far from zero with round ticks', () => {
+    const ticks = niceRangeTicks(28_600_000, 31_500_000);
+    expect(ticks[3]).toBeLessThanOrEqual(28_600_000);
+    expect(ticks[0]).toBeGreaterThanOrEqual(31_500_000);
+    const steps = ticks.slice(0, 3).map((t, i) => t - ticks[i + 1]!);
+    expect(new Set(steps).size).toBe(1); // equal steps
+    expect(ticks[3]! % steps[0]!).toBe(0); // starts on a round number
+  });
+
+  it('starts at zero when the values come near it, and lifts off when they do not', () => {
+    expect(axisFor([10, 400]).at(-1)).toBe(0);
+    expect(axisFor([8_000_000, 14_700_000]).at(-1)).toBeGreaterThan(0);
+  });
+
+  it('handles a flat series', () => {
+    const ticks = niceRangeTicks(100, 100);
+    expect(ticks[3]).toBeLessThan(100);
+    expect(ticks[0]).toBeGreaterThan(100);
+  });
+});
+
+describe('changeOver', () => {
+  it('is the percent change from first to last', () => {
+    expect(changeOver([200, 150, 100])).toBe(-50);
+    expect(changeOver([0, 10])).toBeNull();
+    expect(changeOver([])).toBeNull();
   });
 });
