@@ -23,3 +23,22 @@ Read it first. This file covers only the repo's own conventions.
 - Loaders validate the whole file first, then write in one transaction. They're re-runnable and replace only what the file covers.
 - Data files (`*.jsonl`, `*.csv`) and `.env` never go in git.
 - Python 3.10 compatible (the dev machine runs 3.10).
+
+## Frontend (`design/`)
+Commands run from `design/`: `pnpm dev`, `pnpm test` (Vitest, includes axe checks of every screen),
+`pnpm typecheck`, `pnpm lint`, `pnpm build` (fails over the bundle budget), `pnpm --filter web e2e`
+(Playwright in the installed Chrome; needs the API on :8000 with data). `design/README.md` has the details.
+- **API types are generated.** Change `app/schemas.py`, then run `pnpm gen:api` and fix what TypeScript
+  flags. Never edit `apps/web/src/api/schema.d.ts`. Prefer `Literal[...]` over `str` in schemas: the
+  frontend gets the exact values.
+- **Server data goes through TanStack Query.** Every read is a query option in `api/queries.ts` (one
+  cache key per resource); components never call `fetch` or `http` directly. Writes are mutations in
+  `api/mutations.ts`: update the cache at once, roll back with a toast on error, and invalidate only
+  the keys that changed.
+- **View state lives in the URL** (`useUrlState`: filters, tabs, sorts, picked metric); per-viewer
+  preferences in `useLocalPref`; everything else in component state.
+- **One rule per business concept.** Who leads and the traffic gap are in `domain/compare.ts`; plan
+  vocabulary in `domain/plan.ts`. Screens use them, never their own copy.
+- **New screen:** add it to `app/screens.ts` (code + first data) and a route in `app/router.tsx`;
+  links to it prefetch with `usePrefetchScreen`/`usePrefetchProps`.
+- **Sample data is always labelled** on screen ("Sample data" pill or callout) until real data exists.

@@ -426,13 +426,17 @@ describe('page-level table', () => {
     const { router } = renderAt('/subcategories/70?group=potential');
     const c = await card();
     await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'solo');
-    expect(within(c).getByText('Showing 1 of 2')).toBeInTheDocument();
+    // The table follows the search box a moment later (useDeferredValue), so wait for it.
+    expect(await within(c).findByText('Showing 1 of 2')).toBeInTheDocument();
     await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'xyz');
-    expect(within(c).getByText('No pages match these filters.')).toBeInTheDocument();
+    expect(await within(c).findByText('No pages match these filters.')).toBeInTheDocument();
+    // Every key lands, however fast: the box doesn't wait for the URL.
+    expect(within(c).getByRole('searchbox', { name: 'Filter pages' })).toHaveValue('soloxyz');
+    await waitFor(() => expect(router.state.location.search).toContain('q=soloxyz'));
 
     await userEvent.click(within(c).getByRole('button', { name: 'Clear filters' }));
     expect(router.state.location.search).toBe('?group=potential');
-    expect(within(c).getByText('Showing 2 of 2')).toBeInTheDocument();
+    expect(await within(c).findByText('Showing 2 of 2')).toBeInTheDocument();
   });
 
   it('shows an empty state for a subcategory with no pages or keywords', async () => {

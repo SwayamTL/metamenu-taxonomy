@@ -27,9 +27,9 @@ import {
   truncateMiddle,
   type RankingStatus,
 } from '@metamenu/ui';
-import { usePrefetchSubcategory } from '../../api/prefetch';
 import { projectQueries } from '../../api/queries';
 import type { Recommendation } from '../../api/types';
+import { usePrefetchScreen } from '../../app/prefetch';
 import { useLinks } from '../../app/project';
 import { QueryError } from '../../components/QueryError';
 import { gapNote, type ProjectSite } from '../../domain/compare';
@@ -38,6 +38,7 @@ import {
   stringParam,
   useClearUrlState,
   useUrlState,
+  useUrlText,
   type ParamCodec,
 } from '../../lib/urlState';
 import {
@@ -122,7 +123,6 @@ export function PageLevelCard({
         <PageTable
           rows={query.data}
           currentId={subcategoryId}
-          projectId={projectId}
           sites={sites}
           recommendations={recommendations}
           isPlanPending={isPlanPending}
@@ -146,7 +146,6 @@ export function PageLevelCard({
 function PageTable({
   rows: apiRows,
   currentId,
-  projectId,
   sites,
   recommendations,
   isPlanPending,
@@ -154,18 +153,18 @@ function PageTable({
 }: {
   rows: Parameters<typeof toTableRows>[0];
   currentId: number;
-  projectId: number;
   sites: ProjectSite[];
   recommendations: Recommendation[];
   isPlanPending: (rec: Recommendation) => boolean;
   onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const links = useLinks();
-  const prefetch = usePrefetchSubcategory(projectId);
+  const prefetchScreen = usePrefetchScreen();
+  const prefetch = (id: number) => prefetchScreen('subcategory', id);
   const all = useMemo(() => toTableRows(apiRows), [apiRows]);
 
   const [groupRaw, setGroup] = useUrlState('group', '', groupParam);
-  const [search, setSearch] = useUrlState('q', '', stringParam);
+  const [search, setSearch] = useUrlText('q');
   const [type, setType] = useUrlState('type', 'all', stringParam);
   const [sortRaw, setSort] = useUrlState('sort', DEFAULT_SORT, sortParam);
   // Typing stays instant; the table catches up a moment later on big lists.

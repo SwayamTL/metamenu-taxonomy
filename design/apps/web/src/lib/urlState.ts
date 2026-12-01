@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 /** How a value is read from and written to a search param. */
@@ -72,4 +72,33 @@ export function useClearUrlState() {
       ),
     [setParams],
   );
+}
+
+/**
+ * Free text kept in the URL, for a text box (e.g. a search filter). The box keeps its own value, so
+ * every keystroke shows at once: a URL update lands a moment later, and a box that read the URL
+ * directly would drop keys typed in between. The URL is only read back when something else changes
+ * it (Back, a "Clear filters" button).
+ */
+export function useUrlText(key: string): [string, (value: string) => void] {
+  const [urlValue, setUrlValue] = useUrlState(key, '', stringParam);
+  const [text, setText] = useState(urlValue);
+  const written = useRef(urlValue);
+
+  useEffect(() => {
+    if (urlValue !== written.current) {
+      written.current = urlValue;
+      setText(urlValue);
+    }
+  }, [urlValue]);
+
+  const set = useCallback(
+    (value: string) => {
+      setText(value);
+      written.current = value;
+      setUrlValue(value);
+    },
+    [setUrlValue],
+  );
+  return [text, set];
 }

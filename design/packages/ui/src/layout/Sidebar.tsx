@@ -47,14 +47,19 @@ export function ProjectSwitcher({
 
 export interface NavSectionProps {
   label: string;
+  /** Name for screen readers when `label` isn't unique on the page (two "Analysis" navs). */
+  'aria-label'?: string;
   children: ReactNode;
   className?: string;
 }
 
 /** Labelled group of nav items, e.g. "Analysis". */
-export function NavSection({ label, children, className }: NavSectionProps) {
+export function NavSection({ label, children, className, ...props }: NavSectionProps) {
   return (
-    <nav aria-label={label} className={cn('flex flex-col gap-0.5', className)}>
+    <nav
+      aria-label={props['aria-label'] ?? label}
+      className={cn('flex flex-col gap-0.5', className)}
+    >
       <span className="px-3 pb-2 text-caption text-muted">{label}</span>
       {children}
     </nav>
@@ -96,7 +101,7 @@ export const NavItem = forwardRef<HTMLAnchorElement, NavItemProps>(function NavI
       {icon}
       <Slot.Slottable>{children}</Slot.Slottable>
       {count !== undefined && (
-        <span className="ml-auto inline-flex h-5 min-w-[22px] items-center justify-center rounded-xs bg-line px-1.5 text-caption tabular-nums text-ink-2">
+        <span className="ml-auto inline-flex h-5 min-w-[22px] items-center justify-center rounded-xs bg-line px-1.5 text-caption text-ink-2 tabular-nums">
           {count}
         </span>
       )}

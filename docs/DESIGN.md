@@ -223,11 +223,11 @@ The API lets the database refuse and maps the error: duplicate → **409**, brok
 |---|---|---|
 | Project switcher | `GET /projects` | projects, sites, subcategories |
 | Categories (the subcategory list) | `GET /projects/{id}/subcategories` | tree CTE + project_pages (coverage) + keywords/rankings (gap summary). Flat list with `parent_id`, `level`, `child_count`: the sidebar builds the tree. Every number is **rolled up** over the node's subtree (each page/keyword once), except `status`: a product type (own keywords or labels) is judged on its own page and keywords, the same scope as the content-gap rule, and only menu groups roll up |
-| Subcategory | `GET /projects/{id}/subcategories/{subcategory_id}`, `GET /projects/{id}/keywords?subcategory_id=` | project_pages, keywords, rankings. Both include the node's subtree; each page says which node it is labelled with |
-| Competitors | `GET /projects/{id}/competitors` | project_pages + rankings (site totals need `site_stats`, see §9) |
+| Subcategory | `GET /projects/{id}/subcategories/{subcategory_id}`, `GET /projects/{id}/subcategories/{subcategory_id}/page-rows` | project_pages, keywords, rankings. The detail includes the node's subtree; each page says which node it is labelled with. `page-rows` is the page-level table: one row per node in the subtree with its own pages or keywords (so no page counts twice), its status (the tab it goes in), its top generic keyword, and each site's main page for it. (`GET /projects/{id}/keywords` still exists; the screen no longer uses it) |
+| Competitors | `GET /projects/{id}/competitors` | project_pages + rankings, plus each site's latest `site_stats` month and organic traffic. `ranking_pages` is `null` until DataForSEO's domain overview is loaded; traffic by page type is sample data on the screen until ranking pages are classified (see §9) |
 | Action plan | `GET /projects/{id}/recommendations`, `GET/POST /projects/{id}/plan-items`, `PATCH/DELETE /plan-items/{id}` | current_recommendations, plan_items |
-| Overview | `GET /projects/{id}/overview?site_id=&months=24` | `site_stats` (+ `pages` for the category-page count). Same tiles/order as the frontend mock; raw numbers, changes are year over year; authority, ranking pages, backlinks, referring domains come back `null` until that data exists |
-| Audit | not yet | needs page audit data |
+| Overview | `GET /projects/{id}/overview?site_id=&months=24` | `site_stats` (+ `pages` for the category-page count). Same tiles/order as the design; raw numbers, changes are year over year. Each KPI's `history` (one value per month of `traffic.months`) feeds the chart when its tile is picked: total traffic, organic and paid keywords today, `null` for the rest. Authority, ranking pages, backlinks, referring domains come back `null` until that data exists |
+| Audit | not yet | needs page audit data; the screen shows labelled sample data |
 
 ## 8. Changing the schema
 

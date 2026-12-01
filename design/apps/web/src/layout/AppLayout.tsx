@@ -18,6 +18,7 @@ import { isNotFound } from '../api/client';
 import { projectQueries } from '../api/queries';
 import type { SubcategoryNode } from '../api/types';
 import { paths, type Links } from '../app/paths';
+import { usePrefetchProps } from '../app/prefetch';
 import { useLinks, useProjectId } from '../app/project';
 import { NavigationProgress } from '../components/NavigationProgress';
 import { PageSkeleton } from '../components/PageSkeleton';
@@ -47,6 +48,12 @@ function withoutGaps(nodes: TreeNavNode[]): TreeNavNode[] {
 }
 
 const nodeId = (id: number) => `sub-${id}`;
+
+/** The subcategory a tree link opens, or null when it opens Categories (the root). */
+const subcategoryIdOf = (href: string | undefined): number | null => {
+  const m = /\/subcategories\/(\d+)$/.exec(href ?? '');
+  return m ? Number(m[1]) : null;
+};
 
 /**
  * The project's subcategories as a nav tree. Content gaps (the "gap" status) are italic;
@@ -95,6 +102,7 @@ export function AppLayout() {
   const projectId = useProjectId();
   const links = useLinks();
   const valid = !Number.isNaN(projectId);
+  const prefetchProps = usePrefetchProps();
 
   const project = useQuery({ ...projectQueries.detail(projectId), enabled: valid });
   const subcategories = useQuery({ ...projectQueries.tree(projectId), enabled: valid });
@@ -139,13 +147,15 @@ export function AppLayout() {
       />
       <NavSection label="Analysis">
         <NavItem asChild icon={<LayoutDashboard {...iconProps} />}>
-          <NavLink to={links.overview()} end>
+          <NavLink to={links.overview()} end {...prefetchProps('overview')}>
             Overview
           </NavLink>
         </NavItem>
         {/* Categories stays active on every page inside the tree. */}
         <NavItem asChild active={!!selected} icon={<ListTree {...iconProps} />}>
-          <Link to={links.category()}>Categories</Link>
+          <Link to={links.category()} {...prefetchProps('category')}>
+            Categories
+          </Link>
         </NavItem>
         {selected && subcategories.error && (
           <p className="px-3 text-small text-muted">
@@ -168,7 +178,15 @@ export function AppLayout() {
               expanded ?? (project.data ? [nodeId(project.data.root_subcategory.id)] : [])
             }
             onExpandedChange={setExpanded}
-            renderLink={(node, props) => <Link to={node.href ?? links.category()} {...props} />}
+            renderLink={(node, props) => (
+              <Link
+                to={node.href ?? links.category()}
+                {...props}
+                {...(subcategoryIdOf(node.href) !== null
+                  ? prefetchProps('subcategory', subcategoryIdOf(node.href)!)
+                  : prefetchProps('category'))}
+              />
+            )}
             header={
               <>
                 {client ? `${client.name} product types` : 'Loading…'}
@@ -196,14 +214,18 @@ export function AppLayout() {
           />
         )}
         <NavItem asChild icon={<Users {...iconProps} />}>
-          <NavLink to={links.competitors()}>Competitors</NavLink>
+          <NavLink to={links.competitors()} {...prefetchProps('competitors')}>
+            Competitors
+          </NavLink>
         </NavItem>
         <NavItem
           asChild
           icon={<ClipboardCheck {...iconProps} />}
           count={planCount.data ? planCount.data : undefined}
         >
-          <NavLink to={links.plan()}>Action plan</NavLink>
+          <NavLink to={links.plan()} {...prefetchProps('plan')}>
+            Action plan
+          </NavLink>
         </NavItem>
       </NavSection>
     </>

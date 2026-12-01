@@ -35,6 +35,7 @@ import {
 import { useRemovePlanItem, useUpdatePlanItem } from '../api/mutations';
 import { projectQueries } from '../api/queries';
 import type { PlanItem, Project, SubcategoryNode } from '../api/types';
+import { usePrefetchProps } from '../app/prefetch';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
@@ -94,6 +95,8 @@ interface PlanRow {
   name: string;
   parent: string | undefined;
   href: string;
+  /** The screen the row links to, for prefetching on hover. */
+  target: { screen: 'category' } | { screen: 'subcategory'; id: number };
   /** How far the client is behind on this subcategory today, worked out from the latest data. */
   opportunity: { label: string; strong: boolean; volume: number | null };
 }
@@ -111,6 +114,11 @@ function PlanView({
   const [filter, setFilter] = useUrlState<Filter>('type', 'all', filterParam);
   const update = useUpdatePlanItem(project.id);
   const remove = useRemovePlanItem(project.id);
+  const prefetchProps = usePrefetchProps();
+  const prefetchRow = (r: PlanRow) =>
+    r.target.screen === 'category'
+      ? prefetchProps('category')
+      : prefetchProps('subcategory', r.target.id);
 
   const rows = useMemo<PlanRow[]>(() => {
     const sites = projectSites(project);
@@ -134,6 +142,10 @@ function PlanView({
         name: item.proposed_name ?? node?.display_name ?? `Subcategory ${item.subcategory_id}`,
         parent: parent?.display_name,
         href: node?.level === 0 ? links.category() : links.subcategory(item.subcategory_id),
+        target:
+          node?.level === 0
+            ? { screen: 'category' as const }
+            : { screen: 'subcategory' as const, id: item.subcategory_id },
         opportunity: {
           label,
           strong: (cmp.gap ?? 0) > 0,
@@ -296,7 +308,7 @@ function PlanView({
                     size="sm"
                     variant={r.type === 'new-page' ? 'primary' : 'secondary'}
                   >
-                    <Link to={r.href} aria-label={`Open ${r.name}`}>
+                    <Link to={r.href} aria-label={`Open ${r.name}`} {...prefetchRow(r)}>
                       Open
                     </Link>
                   </Button>

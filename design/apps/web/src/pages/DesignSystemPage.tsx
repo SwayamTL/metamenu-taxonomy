@@ -411,7 +411,7 @@ export function DesignSystemPage() {
           <Specimen name="Sidebar" note="ProjectSwitcher · NavSection · NavItem · TreeNav">
             <div className="flex w-[264px] flex-col gap-5 rounded-2xl bg-canvas px-1 py-3">
               <ProjectSwitcher name={project.name} domain={project.domain} initials={project.initials} />
-              <NavSection label="Analysis">
+              <NavSection label="Analysis" aria-label="Example navigation">
                 <NavItem href="#navigation" icon={<LayoutDashboard size={18} strokeWidth={1.6} aria-hidden />}>
                   Overview
                 </NavItem>

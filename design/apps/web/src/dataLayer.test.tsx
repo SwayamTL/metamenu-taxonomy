@@ -40,6 +40,29 @@ describe('shared cache', () => {
   });
 });
 
+describe('prefetch on hover', () => {
+  it('starts loading a screen from the sidebar before the click', async () => {
+    renderApp('/projects/1');
+    await h1('Overview');
+    const nav = screen.getByRole('complementary', { name: 'App navigation' });
+    await userEvent.hover(within(nav).getByRole('link', { name: 'Competitors' }));
+    await waitFor(() => expect(countRequests('GET /projects/1/competitors')).toBe(1));
+
+    await userEvent.click(within(nav).getByRole('link', { name: 'Competitors' }));
+    expect(await h1('Competitors')).toBeInTheDocument();
+    expect(countRequests('GET /projects/1/competitors')).toBe(1);
+  });
+
+  it('loads a subcategory when its tree link is hovered', async () => {
+    renderApp('/projects/1/categories');
+    const tree = await screen.findByRole('tree', { name: 'Category tree' });
+    const link = await within(tree).findByRole('link', { name: 'Refrigerators' });
+    await userEvent.hover(link);
+    await waitFor(() => expect(countRequests('GET /projects/1/subcategories/94')).toBe(1));
+    expect(countRequests('GET /projects/1/subcategories/94/page-rows')).toBe(1);
+  });
+});
+
 describe('add to plan', () => {
   it('flips at once and refetches only recommendations and plan items', async () => {
     renderApp('/projects/1/categories');

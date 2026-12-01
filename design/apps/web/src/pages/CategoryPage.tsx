@@ -40,9 +40,9 @@ import {
   type RankingStatus,
 } from '@metamenu/ui';
 import { usePlanToggle } from '../api/mutations';
-import { usePrefetchSubcategory } from '../api/prefetch';
 import { projectQueries } from '../api/queries';
 import type { Project, Recommendation, SubcategoryNode } from '../api/types';
+import { usePrefetchScreen } from '../app/prefetch';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
@@ -256,7 +256,6 @@ function CategoryView({
           <ComparisonCard node={node} sites={sites} />
           <Buckets rows={children} filter={filter} onFilterChange={setFilter} />
           <SubcategoriesTable
-            project={project}
             sites={sites}
             rows={children}
             filter={filter}
@@ -380,7 +379,6 @@ function Buckets({
 }
 
 function SubcategoriesTable({
-  project,
   sites,
   rows: all,
   filter,
@@ -390,7 +388,6 @@ function SubcategoriesTable({
   isPlanPending,
   onPlanToggle,
 }: {
-  project: Project;
   sites: ProjectSite[];
   rows: SubcategoryRow[];
   filter: Filter;
@@ -401,7 +398,8 @@ function SubcategoriesTable({
   onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const links = useLinks();
-  const prefetch = usePrefetchSubcategory(project.id);
+  const prefetchScreen = usePrefetchScreen();
+  const prefetch = (id: number) => prefetchScreen('subcategory', id);
   const you = sites[0]!.site.name;
 
   const rows = useMemo(() => {

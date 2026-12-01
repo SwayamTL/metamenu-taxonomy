@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { LoaderFunctionArgs, RouteObject } from 'react-router';
 import { projectQueries } from '../api/queries';
+import { screenModules, warmScreenData } from './screens';
 import { AppLayout } from '../layout/AppLayout';
 import { BootScreen, RouteError, ToFirstProject, ToProjectOverview } from './RouteFallbacks';
 
@@ -32,6 +33,16 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       return null;
     };
 
+  /**
+   * Loaders only start a screen's requests, so they have nothing to do when just the search params
+   * change (a filter, a tab, a sort): skip them then.
+   */
+  const shouldRevalidate: RouteObject['shouldRevalidate'] = ({
+    currentUrl,
+    nextUrl,
+    defaultShouldRevalidate,
+  }) => currentUrl.pathname !== nextUrl.pathname && defaultShouldRevalidate;
+
   const numberParam = (raw: string | undefined) => (raw && /^\d+$/.test(raw) ? Number(raw) : null);
 
   return [
@@ -41,6 +52,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       HydrateFallback: BootScreen,
       ErrorBoundary: RouteError,
       // The sidebar needs the project, its tree and the plan count on every screen.
+      shouldRevalidate,
       loader: prefetch((warm, id) => {
         void warm(projectQueries.detail(id));
         void warm(projectQueries.tree(id));
@@ -52,53 +64,43 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           children: [
             {
               index: true,
-              loader: prefetch((warm, id) => void warm(projectQueries.overview(id))),
-              lazy: { Component: async () => (await import('../pages/OverviewPage')).OverviewPage },
+              shouldRevalidate,
+              loader: prefetch((warm, id) => warmScreenData(warm, 'overview', id)),
+              lazy: { Component: screenModules.overview },
             },
             {
               path: 'competitors',
-              loader: prefetch((warm, id) => void warm(projectQueries.competitors(id))),
-              lazy: {
-                Component: async () => (await import('../pages/CompetitorsPage')).CompetitorsPage,
-              },
+              shouldRevalidate,
+              loader: prefetch((warm, id) => warmScreenData(warm, 'competitors', id)),
+              lazy: { Component: screenModules.competitors },
             },
             {
               path: 'categories/:categoryId?',
-              loader: prefetch((warm, id) => {
-                void warm(projectQueries.tree(id));
-                void warm(projectQueries.recommendations(id));
-              }),
-              lazy: { Component: async () => (await import('../pages/CategoryPage')).CategoryPage },
+              shouldRevalidate,
+              loader: prefetch((warm, id) => warmScreenData(warm, 'category', id)),
+              lazy: { Component: screenModules.category },
             },
             {
               path: 'subcategories/:subcategoryId',
-              loader: prefetch((warm, id, { params }) => {
-                const sub = numberParam(params.subcategoryId);
-                if (sub === null) return;
-                void warm(projectQueries.subcategory(id, sub));
-                void warm(projectQueries.pageRows(id, sub));
-                void warm(projectQueries.recommendations(id));
-              }),
-              lazy: {
-                Component: async () =>
-                  (await import('../pages/subcategory/SubcategoryPage')).SubcategoryPage,
-              },
+              shouldRevalidate,
+              loader: prefetch((warm, id, { params }) =>
+                warmScreenData(warm, 'subcategory', id, numberParam(params.subcategoryId)),
+              ),
+              lazy: { Component: screenModules.subcategory },
             },
             {
               path: 'plan',
-              lazy: {
-                Component: async () => (await import('../pages/ActionPlanPage')).ActionPlanPage,
-              },
+              shouldRevalidate,
+              loader: prefetch((warm, id) => warmScreenData(warm, 'plan', id)),
+              lazy: { Component: screenModules.plan },
             },
             {
               path: 'audit/:pageId',
-              lazy: { Component: async () => (await import('../pages/AuditPage')).AuditPage },
+              lazy: { Component: screenModules.audit },
             },
             {
               path: 'design-system',
-              lazy: {
-                Component: async () => (await import('../pages/DesignSystemPage')).DesignSystemPage,
-              },
+              lazy: { Component: screenModules.designSystem },
             },
             { path: '*', Component: ToProjectOverview },
           ],

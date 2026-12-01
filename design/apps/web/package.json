@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "gen:api": "mkdir -p node_modules/.cache && (cd ../../.. && uv run python -m app.openapi_schema) > node_modules/.cache/openapi.json && openapi-typescript node_modules/.cache/openapi.json -o src/api/schema.d.ts"
+    "gen:api": "mkdir -p node_modules/.cache && (cd ../../.. && uv run python -m app.openapi_schema) > node_modules/.cache/openapi.json && openapi-typescript node_modules/.cache/openapi.json -o src/api/schema.d.ts",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@metamenu/ui": "workspace:*",
@@ -22,6 +24,7 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -29,6 +32,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "axe-core": "4.14.1",
     "jsdom": "^31.0.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
