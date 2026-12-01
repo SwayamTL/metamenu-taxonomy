@@ -57,6 +57,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             },
             {
               path: 'competitors',
+              loader: prefetch((warm, id) => void warm(projectQueries.competitors(id))),
               lazy: {
                 Component: async () => (await import('../pages/CompetitorsPage')).CompetitorsPage,
               },
@@ -79,7 +80,8 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 void warm(projectQueries.recommendations(id));
               }),
               lazy: {
-                Component: async () => (await import('../pages/subcategory/SubcategoryPage')).SubcategoryPage,
+                Component: async () =>
+                  (await import('../pages/subcategory/SubcategoryPage')).SubcategoryPage,
               },
             },
             {

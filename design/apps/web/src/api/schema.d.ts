@@ -616,14 +616,20 @@ export interface components {
             keywords_top50: number;
             /** Mapped Pages */
             mapped_pages: number;
+            /** Organic Traffic */
+            organic_traffic?: number | null;
             /** Page Traffic */
             page_traffic: number;
+            /** Ranking Pages */
+            ranking_pages?: number | null;
             /**
              * Role
              * @enum {string}
              */
             role: "client" | "competitor";
             site: components["schemas"]["SiteOut"];
+            /** Stats Month */
+            stats_month?: string | null;
             /** Subcategories Covered */
             subcategories_covered: number;
         };

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axisFor, changeOver, niceRangeTicks, niceTicks } from './lib/chartAxis';
+import { failing } from './test/fakeApi';
 import { renderApp } from './test/renderApp';
 
 /** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
@@ -342,6 +343,54 @@ describe('page-level table', () => {
       screen.getByRole('region', { name: 'No data for this subcategory' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Subcategory metrics' })).toBeNull();
+  });
+});
+
+describe('competitors', () => {
+  it('lists whole-site organic traffic from the API, biggest first', async () => {
+    renderAt('/competitors');
+    const card = await screen.findByRole('region', { name: 'Organic traffic' });
+    const rows = await within(card).findAllByRole('row');
+    expect(rows.slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual([
+      'Walmart',
+      'Target',
+      'Best Buy',
+    ]);
+    const target = within(rows[2]!).getAllByRole('cell');
+    expect(target[1]).toHaveTextContent('55,724,648');
+    expect(target[2]).toHaveTextContent('–'); // ranking pages: not loaded yet
+  });
+
+  it('marks the page-type sections as sample data', async () => {
+    renderAt('/competitors');
+    await screen.findByRole('region', { name: 'Page type performance' });
+    expect(screen.getAllByText('Sample data')).toHaveLength(2);
+  });
+
+  it('picks a page type and metric, and keeps both in the URL', async () => {
+    const { router } = renderAt('/competitors');
+    const card = await screen.findByRole('region', { name: 'Page type performance' });
+    expect(
+      within(card).getByRole('heading', { name: 'Organic traffic, collection pages' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(within(card).getByRole('radio', { name: 'Blog' }));
+    expect(router.state.location.search).toBe('?type=blog');
+    // Target leads on blog traffic in the sample data.
+    expect(within(card).getAllByRole('row')[1]).toHaveTextContent('Target');
+
+    await userEvent.click(within(card).getByRole('radio', { name: 'Ranking pages' }));
+    expect(router.state.location.search).toBe('?type=blog&metric=pages');
+    expect(
+      within(card).getByRole('heading', { name: 'Ranking pages, blog pages' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the sample sections when the sites fail to load', async () => {
+    failing.add('GET /projects/1/competitors');
+    renderAt('/competitors');
+    expect(await screen.findByText("Couldn't load the sites")).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Page type performance' })).toBeInTheDocument();
   });
 });
 

@@ -233,6 +233,11 @@ class SiteSummary(BaseModel):
     keywords_top50: int
     keywords_top10: int
     avg_position: Optional[float]
+    # Whole-site numbers from site_stats, latest month. None = no site_stats loaded for the site yet.
+    stats_month: Optional[datetime.date] = None
+    organic_traffic: Optional[int] = None
+    # Pages that rank and earn organic traffic. Not loaded yet (needs DataForSEO's domain overview).
+    ranking_pages: Optional[int] = None
 
 
 # ---------------------------------------------------------------- recommendations + plan

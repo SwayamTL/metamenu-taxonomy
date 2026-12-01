@@ -14,6 +14,7 @@ export const keys = {
   projects: () => ['projects'] as const,
   project: (projectId: number) => ['projects', projectId] as const,
   overview: (projectId: number) => ['projects', projectId, 'overview'] as const,
+  competitors: (projectId: number) => ['projects', projectId, 'competitors'] as const,
   tree: (projectId: number) => ['projects', projectId, 'subcategory-tree'] as const,
   subcategory: (projectId: number, subcategoryId: number) =>
     ['projects', projectId, 'subcategory', subcategoryId] as const,
@@ -55,6 +56,15 @@ export const projectQueries = {
       queryKey: keys.overview(projectId),
       queryFn: ({ signal }) =>
         unwrap(http.GET('/projects/{project_id}/overview', { ...path(projectId), signal })),
+      staleTime: staleTimes.loaded,
+    }),
+
+  /** The client and each competitor, client first: whole-site traffic and coverage. */
+  competitors: (projectId: number) =>
+    queryOptions({
+      queryKey: keys.competitors(projectId),
+      queryFn: ({ signal }) =>
+        unwrap(http.GET('/projects/{project_id}/competitors', { ...path(projectId), signal })),
       staleTime: staleTimes.loaded,
     }),
 

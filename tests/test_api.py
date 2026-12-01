@@ -266,3 +266,16 @@ def test_page_rows_cover_the_subtree_once_per_topic():
     leaf_rows = client.get(f"/projects/{PROJECT}/subcategories/{leaf['id']}/page-rows").json()
     assert [r["subcategory"]["id"] for r in leaf_rows] == [leaf["id"]]
     assert client.get(f"/projects/{PROJECT}/subcategories/999999/page-rows").status_code == 404
+
+
+@needs_site_stats
+def test_competitors_carry_whole_site_traffic():
+    sites = client.get(f"/projects/{PROJECT}/competitors").json()
+    project = client.get(f"/projects/{PROJECT}").json()
+    assert [s["site"]["id"] for s in sites] == [project["client"]["id"], *(c["id"] for c in project["competitors"])]
+    overview = client.get(f"/projects/{PROJECT}/overview").json()
+    client_row = sites[0]
+    # the same latest month and organic traffic as the Overview's chart
+    assert client_row["stats_month"] == overview["month"]
+    assert client_row["organic_traffic"] == overview["traffic"]["organic"][-1]
+    assert all(s["ranking_pages"] is None for s in sites)   # not loaded yet

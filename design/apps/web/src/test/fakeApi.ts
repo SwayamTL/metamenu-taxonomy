@@ -6,6 +6,7 @@ import type {
   PageRow,
   PageRowCell,
   PlanItem,
+  SiteSummary,
   Project,
   Recommendation,
   SubcategoryDetail,
@@ -349,6 +350,27 @@ const overview: Overview = {
   ],
 };
 
+const summary = (site: SiteSummary['site'], organic: number): SiteSummary => ({
+  site,
+  role: site.id === project.client.id ? 'client' : 'competitor',
+  mapped_pages: 0,
+  subcategories_covered: 0,
+  page_traffic: 0,
+  keywords_top50: 0,
+  keywords_top10: 0,
+  avg_position: null,
+  stats_month: '2026-11-01',
+  organic_traffic: organic,
+  ranking_pages: null,
+});
+
+// Client first, then competitors in project order, as the API returns them.
+const competitors: SiteSummary[] = [
+  summary(project.client, 55_724_648),
+  summary(project.competitors[0]!, 19_289_883),
+  summary(project.competitors[1]!, 96_380_126),
+];
+
 let planItems: PlanItem[] = [];
 
 /** "GET /projects/1/subcategories", in call order. */
@@ -386,6 +408,7 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (/^\/projects\/\d+$/.test(path)) return json({ detail: 'Project not found' }, 404);
   if (path === '/projects/1/subcategories') return json(tree);
   if (path === '/projects/1/overview') return json(overview);
+  if (path === '/projects/1/competitors') return json(competitors);
   const sub = /^\/projects\/1\/subcategories\/(\d+)$/.exec(path);
   if (sub) {
     const d = details[Number(sub[1])];
