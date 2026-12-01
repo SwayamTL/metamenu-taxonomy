@@ -107,7 +107,7 @@ describe('view state in the URL', () => {
   it('ignores values it does not know', async () => {
     renderApp('/projects/1/categories/1?status=nonsense');
     const table = await screen.findByRole('region', { name: 'Subcategories' });
-    expect(within(table).getAllByRole('row')).toHaveLength(5);
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
   });
 });
 

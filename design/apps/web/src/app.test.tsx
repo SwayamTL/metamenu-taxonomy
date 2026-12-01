@@ -132,7 +132,7 @@ describe('category', () => {
     renderAt('/categories/1');
     const table = await screen.findByRole('region', { name: 'Subcategories' });
     const rows = () => within(table).getAllByRole('row').length - 1;
-    expect(rows()).toBe(4);
+    expect(rows()).toBe(5);
     expect(within(table).getByText("Not on Target's site")).toBeInTheDocument();
 
     await userEvent.click(within(table).getByRole('radio', { name: 'Content gap' }));
@@ -141,6 +141,60 @@ describe('category', () => {
       'href',
       '/projects/1/subcategories/94',
     );
+  });
+
+  it('names the leader and shows how far behind the client is', async () => {
+    renderAt('/categories');
+    const card = await screen.findByRole('region', { name: 'Category comparison' });
+    // Best Buy 4,000 vs Target 1,000 visits a month.
+    expect(within(card).getByText('Traffic gap to the leader, Best Buy')).toBeInTheDocument();
+    expect(within(card).getByText('3,000')).toBeInTheDocument();
+  });
+
+  it('gives each site a column and marks the row winner', async () => {
+    renderAt('/categories/1');
+    const table = await screen.findByRole('region', { name: 'Subcategories' });
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent);
+    expect(headers.slice(0, 5)).toEqual([
+      'Subcategory',
+      'Target',
+      'Best Buy',
+      'Walmart',
+      'Traffic gap',
+    ]);
+    const microwaves = within(table).getByRole('link', { name: 'Microwave Ovens' }).closest('tr')!;
+    const cells = within(microwaves).getAllByRole('cell');
+    expect(cells[2]).toHaveTextContent('4,000 (most traffic)');
+    expect(cells[1]).not.toHaveTextContent('most traffic');
+    expect(cells[4]).toHaveTextContent('3,000');
+    expect(cells[4]).toHaveTextContent('behind Best Buy');
+  });
+
+  it('sorts by traffic gap from the header and keeps the sort in the URL', async () => {
+    const { router } = renderAt('/categories/1');
+    const table = await screen.findByRole('region', { name: 'Subcategories' });
+    const firstRow = () => within(table).getAllByRole('row')[1]!;
+    const gapHeader = within(table).getByRole('columnheader', { name: /Traffic gap/ });
+
+    await userEvent.click(within(gapHeader).getByRole('button', { name: /Traffic gap/ }));
+    expect(router.state.location.search).toBe('?sort=gap-desc');
+    expect(gapHeader).toHaveAttribute('aria-sort', 'descending');
+    expect(firstRow()).toHaveTextContent('Refrigerators'); // 4,000 behind: no Target page
+
+    await userEvent.click(within(gapHeader).getByRole('button', { name: /Traffic gap/ }));
+    expect(router.state.location.search).toBe('?sort=gap-asc');
+    expect(firstRow()).toHaveTextContent('Waffle Makers'); // nobody has traffic: gap 0
+  });
+
+  it('shows an empty state for a category no site has pages for', async () => {
+    renderAt('/categories/300');
+    expect(await h1('Waffle Makers')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'No data for this category' })).toHaveTextContent(
+      'No data for Waffle Makers yet',
+    );
+    expect(screen.queryByRole('region', { name: 'Subcategories' })).toBeNull();
   });
 
   it('adds a content gap to the action plan', async () => {

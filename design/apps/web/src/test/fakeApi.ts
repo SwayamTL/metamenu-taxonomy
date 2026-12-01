@@ -73,6 +73,16 @@ const tree = [
     placement: 'added' as const,
     url: null,
   },
+  // On Target's menu, but no site has a page mapped to it: the Category screen's empty state.
+  {
+    ...node(300, 'Waffle Makers', 1, null),
+    client_has_page: false,
+    coverage: [
+      { site_id: 2, role: 'client' as const, pages: 0, traffic: 0 },
+      { site_id: 1, role: 'competitor' as const, pages: 0, traffic: 0 },
+      { site_id: 3, role: 'competitor' as const, pages: 0, traffic: 0 },
+    ],
+  },
 ];
 
 const page = (

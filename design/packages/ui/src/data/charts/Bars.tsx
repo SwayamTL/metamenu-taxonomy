@@ -15,6 +15,8 @@ export interface BarTrackProps {
   value: number;
   max: number;
   tone?: keyof typeof fillTone;
+  /** Fill colour, e.g. a site's `siteColor(i)`. Overrides `tone`. */
+  color?: ChartColor;
   /** `end` grows the bar from the right (used for gaps in right-aligned columns). */
   align?: 'start' | 'end';
   size?: 'sm' | 'md';
@@ -26,6 +28,7 @@ export function BarTrack({
   value,
   max,
   tone = 'brand',
+  color,
   align = 'start',
   size = 'md',
   className,
@@ -41,7 +44,10 @@ export function BarTrack({
         className,
       )}
     >
-      <span className={cn('block h-full rounded-full', fillTone[tone])} style={{ width: `${pct}%` }} />
+      <span
+        className={cn('block h-full rounded-full', !color && fillTone[tone])}
+        style={{ width: `${pct}%`, ...(color && { backgroundColor: color }) }}
+      />
     </span>
   );
 }
@@ -53,8 +59,10 @@ export interface ComparisonRow {
   value: number;
   /** Formatted value shown at the end of the row. */
   display: string;
-  /** Your own site: brand bar and bold text. */
+  /** Your own site: bold text (and a brand bar unless `color` is set). */
   highlight?: boolean;
+  /** Bar colour, e.g. the site's `siteColor(i)`. Defaults to brand for `highlight`, else grey. */
+  color?: ChartColor;
 }
 
 export interface ComparisonBarsProps {
@@ -87,7 +95,12 @@ export function ComparisonBars({ title, info, rows, max, className }: Comparison
             >
               {row.label}
             </span>
-            <BarTrack value={row.value} max={top} tone={row.highlight ? 'brand' : 'neutral'} />
+            <BarTrack
+              value={row.value}
+              max={top}
+              tone={row.highlight ? 'brand' : 'neutral'}
+              color={row.color}
+            />
             <span
               className={cn(
                 'text-right tabular-nums',
@@ -153,7 +166,7 @@ export function StackedBar({
           <span
             key={s.key}
             title={`${s.label}: ${formatValue(s.value)} (${pct.toFixed(1)}%)`}
-            className="flex h-full items-center justify-center overflow-hidden whitespace-nowrap text-caption tabular-nums"
+            className="flex h-full items-center justify-center overflow-hidden text-caption whitespace-nowrap tabular-nums"
             style={{ width: `${pct}%`, background: s.color, color: s.textColor }}
           >
             {showPercentages && pct >= minLabelPercent ? `${Math.round(pct)}%` : ''}
@@ -212,7 +225,7 @@ export function SplitBar({ segments, className }: SplitBarProps) {
           <span key={s.key} style={{ width: `${s.percent}%`, background: s.color }} />
         ))}
       </span>
-      <span className="flex justify-between text-caption tabular-nums text-muted">
+      <span className="flex justify-between text-caption text-muted tabular-nums">
         {segments.map((s) => (
           <span key={s.key}>
             {s.label} {Math.round(s.percent)}%
