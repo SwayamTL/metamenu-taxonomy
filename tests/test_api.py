@@ -239,3 +239,30 @@ def test_tree_nodes_say_how_they_compare_with_the_client_site():
     assert d["display_name"] == tree[-1]["display_name"] and d["placement"] == tree[-1]["placement"]
     assert all((n["placement"] == "added") == (n["source"] != "client_site") for n in tree)
     assert d["source"] == tree[-1]["source"]
+
+
+@needs_data
+def test_page_rows_cover_the_subtree_once_per_topic():
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    project = client.get(f"/projects/{PROJECT}").json()
+    site_ids = [project["client"]["id"], *(c["id"] for c in project["competitors"])]
+    root = next(n for n in tree if n["level"] == 0)
+    rows = client.get(f"/projects/{PROJECT}/subcategories/{root['id']}/page-rows").json()
+    assert rows, "the root's subtree should have rows"
+    in_tree = {n["id"]: n for n in tree}
+    ids = [r["subcategory"]["id"] for r in rows]
+    assert len(ids) == len(set(ids))                                  # one row per topic
+    for r in rows:
+        assert r["subcategory"]["id"] in in_tree
+        assert r["status"] in ("performing", "potential", "not-ranking", "gap")
+        assert [c["site_id"] for c in r["cells"]] == site_ids         # every site, client first
+        for c in r["cells"]:
+            assert (c["page_id"] is None) == (c["pages"] == 0)
+        # a content gap has no client page
+        if r["status"] == "gap":
+            assert r["cells"][0]["page_id"] is None
+    # a leaf's rows are just itself
+    leaf = next(n for n in tree if n["child_count"] == 0 and n["id"] in ids)
+    leaf_rows = client.get(f"/projects/{PROJECT}/subcategories/{leaf['id']}/page-rows").json()
+    assert [r["subcategory"]["id"] for r in leaf_rows] == [leaf["id"]]
+    assert client.get(f"/projects/{PROJECT}/subcategories/999999/page-rows").status_code == 404

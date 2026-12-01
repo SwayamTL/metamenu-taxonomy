@@ -22,6 +22,8 @@ export type Change = Schemas['Change'];
 export type Kpi = Schemas['Kpi'];
 export type Overview = Schemas['Overview'];
 export type SiteSummary = Schemas['SiteSummary'];
+export type PageRow = Schemas['PageRow'];
+export type PageRowCell = Schemas['PageRowCell'];
 
 export type Role = SiteSummary['role'];
 /** Where a tree node stands against the client's own menu: same place, moved, or added (proposed) by us. */

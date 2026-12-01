@@ -122,6 +122,28 @@ class SubcategoryDetail(BaseModel):
     pages: list[SubcategoryPage]
 
 
+class PageRowCell(BaseModel):
+    """One site's page for one row. page_id None = the site has no page labelled with this subcategory."""
+    site_id: int
+    page_id: Optional[int]
+    url: Optional[str]
+    traffic: Optional[int]           # est. monthly organic traffic; None = no traffic data for the page
+    ranking_keywords: Optional[int]  # keywords the page ranks for (any position); None = no data
+    pages: int                       # how many of the site's pages are labelled with this subcategory
+
+
+class PageRow(BaseModel):
+    """One row of the Subcategory screen's page-level table: a subcategory in the subtree (one topic),
+    with each site's main page for it. Only nodes with their own labelled pages or keywords get a row,
+    so no page is counted twice; rows that fall in no bucket (status None) are left out."""
+    subcategory: SubcategoryRef
+    status: RankingStatus            # which tab the row goes in
+    page_type: Literal["collection"] # we only crawl category pages today; product/blog rows come later
+    main_keyword: Optional[str]      # the node's top generic keyword by search volume
+    main_keyword_volume: Optional[int]
+    cells: list[PageRowCell]         # every project site, client first
+
+
 # ---------------------------------------------------------------- keywords
 
 class Position(BaseModel):

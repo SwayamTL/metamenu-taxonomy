@@ -99,9 +99,8 @@ describe('view state in the URL', () => {
   });
 
   it('opens the subcategory tab named in the URL', async () => {
-    renderApp('/projects/1/subcategories/70?tab=keywords');
-    const card = await screen.findByRole('region', { name: 'Keywords' });
-    expect(within(card).getByText('microwave oven')).toBeInTheDocument();
+    renderApp('/projects/1/subcategories/70?tab=audit');
+    expect(await screen.findByRole('region', { name: 'Content elements' })).toBeInTheDocument();
   });
 
   it('ignores values it does not know', async () => {
@@ -112,15 +111,16 @@ describe('view state in the URL', () => {
 });
 
 describe('sections fail on their own', () => {
-  it('shows the subcategory when only its keywords fail', async () => {
-    failing.add('GET /projects/1/keywords');
-    renderApp('/projects/1/subcategories/70?tab=keywords');
+  it('shows the subcategory when only its page-level table fails', async () => {
+    failing.add('GET /projects/1/subcategories/70/page-rows');
+    renderApp('/projects/1/subcategories/70');
     expect(await h1('Microwave Ovens')).toBeInTheDocument();
-    expect(await screen.findByText("Couldn't load the keywords")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the page-level table")).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Page match' })).toBeInTheDocument();
 
     failing.clear();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('region', { name: 'Keywords' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Performing well/ })).toBeInTheDocument();
   });
 });
 

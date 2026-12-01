@@ -75,11 +75,11 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 const sub = numberParam(params.subcategoryId);
                 if (sub === null) return;
                 void warm(projectQueries.subcategory(id, sub));
-                void warm(projectQueries.keywords(id, sub));
+                void warm(projectQueries.pageRows(id, sub));
                 void warm(projectQueries.recommendations(id));
               }),
               lazy: {
-                Component: async () => (await import('../pages/SubcategoryPage')).SubcategoryPage,
+                Component: async () => (await import('../pages/subcategory/SubcategoryPage')).SubcategoryPage,
               },
             },
             {

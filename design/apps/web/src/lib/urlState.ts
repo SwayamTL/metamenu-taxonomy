@@ -53,3 +53,23 @@ export function useUrlState<T>(
 
   return [value, setValue];
 }
+
+/**
+ * Remove several params in one URL update (e.g. "Clear filters"). Two setters called back to back
+ * would each start from the same old URL, and the second would undo the first.
+ */
+export function useClearUrlState() {
+  const [, setParams] = useSearchParams();
+  return useCallback(
+    (keys: string[]) =>
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          keys.forEach((k) => out.delete(k));
+          return out;
+        },
+        { replace: true, preventScrollReset: true },
+      ),
+    [setParams],
+  );
+}

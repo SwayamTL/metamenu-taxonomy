@@ -11,7 +11,7 @@ export function usePrefetchSubcategory(projectId: number) {
   return useCallback(
     (subcategoryId: number) => {
       void queryClient.prefetchQuery(projectQueries.subcategory(projectId, subcategoryId));
-      void queryClient.prefetchQuery(projectQueries.keywords(projectId, subcategoryId));
+      void queryClient.prefetchQuery(projectQueries.pageRows(projectId, subcategoryId));
     },
     [queryClient, projectId],
   );

@@ -229,17 +229,6 @@ describe('subcategory', () => {
     expect(within(kpis).getByText('1,762')).toBeInTheDocument();
   });
 
-  it('shows real positions and hides branded keywords by default', async () => {
-    renderAt('/subcategories/70');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Keywords' }));
-    const card = screen.getByRole('region', { name: 'Keywords' });
-    expect(within(card).getByText('microwave oven')).toBeInTheDocument();
-    expect(within(card).queryByText('ge microwave')).toBeNull();
-    await userEvent.click(within(card).getByRole('switch', { name: 'Exclude branded' }));
-    expect(within(card).getByText('ge microwave')).toBeInTheDocument();
-    expect(within(card).getByText('Only competitors rank')).toBeInTheDocument();
-  });
-
   it('adds a content gap to the action plan and removes it again', async () => {
     renderAt('/subcategories/94');
     await userEvent.click(await screen.findByRole('button', { name: 'Add to action plan' }));
@@ -251,6 +240,108 @@ describe('subcategory', () => {
   it('explains a subcategory id that does not exist', async () => {
     renderAt('/subcategories/999');
     expect(await h1('Subcategory not found')).toBeInTheDocument();
+  });
+});
+
+describe('page-level table', () => {
+  const card = () =>
+    screen.findByRole('region', { name: 'Page-level performance and opportunities' });
+  const rowOf = (c: HTMLElement, name: string) =>
+    within(c).getByText(name, { selector: 'a, span' }).closest('tr')!;
+
+  it('splits topics into the four groups and opens the first one with rows', async () => {
+    renderAt('/subcategories/70');
+    const c = await card();
+    expect(within(c).getByRole('tab', { name: /^Performing well,\s?1$/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(within(c).getByRole('tab', { name: /^Ranking potential,\s?2$/ })).toBeInTheDocument();
+    expect(within(c).getByRole('tab', { name: /^Not ranking,\s?1$/ })).toBeInTheDocument();
+    expect(within(c).getByRole('tab', { name: /^Content gap,\s?1$/ })).toBeInTheDocument();
+    expect(within(c).getByText('Countertop Microwaves')).toBeInTheDocument();
+    expect(within(c).getByText('Collection · countertop microwave')).toBeInTheDocument();
+  });
+
+  it('compares each site, marks the leader and keeps the group in the URL', async () => {
+    const { router } = renderAt('/subcategories/70');
+    const c = await card();
+    await userEvent.click(within(c).getByRole('tab', { name: /^Ranking potential/ }));
+    expect(router.state.location.search).toBe('?group=potential');
+
+    const cells = within(rowOf(c, 'Microwave Ovens')).getAllByRole('cell');
+    expect(cells[2]).toHaveTextContent('2,682 (most traffic)');
+    expect(cells[4]).toHaveTextContent('1,224');
+    expect(cells[4]).toHaveTextContent('behind Best Buy');
+    expect(within(cells[2]!).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://www.bestbuy.com/c/page-20',
+    );
+    expect(within(rowOf(c, 'Solo Microwaves')).getAllByRole('cell')[4]).toHaveTextContent(
+      'Target leads',
+    );
+  });
+
+  it("says when a page ranks for nothing, has no data, or doesn't exist", async () => {
+    renderAt('/subcategories/70?group=not-ranking');
+    const c = await card();
+    const cells = within(rowOf(c, 'Over-the-Range Microwaves')).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('Not ranking');
+    expect(cells[2]).toHaveTextContent('No data');
+    expect(cells[2]).toHaveTextContent('Not collected');
+    expect(cells[4]).toHaveTextContent('behind Walmart');
+
+    await userEvent.click(within(c).getByRole('tab', { name: /^Content gap/ }));
+    expect(
+      within(c).getByRole('columnheader', { name: /Content opportunity/ }),
+    ).toBeInTheDocument();
+    const gap = within(rowOf(c, 'Built-in Microwaves')).getAllByRole('cell');
+    expect(gap[1]).toHaveTextContent('No page');
+    expect(gap[4]).toHaveTextContent('behind Walmart, benchmark');
+  });
+
+  it('sorts by any column and keeps the sort in the URL', async () => {
+    const { router } = renderAt('/subcategories/70?group=potential');
+    const c = await card();
+    const titles = () =>
+      within(c)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => within(r).getAllByRole('cell')[0]!.textContent);
+    // Default: biggest gap first.
+    expect(titles()[0]).toContain('Microwave Ovens');
+
+    await userEvent.click(within(c).getByRole('button', { name: 'Page' }));
+    expect(router.state.location.search).toBe('?group=potential&sort=title%3Aasc');
+    expect(titles()[0]).toContain('Microwave Ovens');
+    await userEvent.click(within(c).getByRole('button', { name: 'Page' }));
+    expect(titles()[0]).toContain('Solo Microwaves');
+    expect(within(c).getByRole('columnheader', { name: /Page/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
+  it('filters by text and clears every filter at once', async () => {
+    const { router } = renderAt('/subcategories/70?group=potential');
+    const c = await card();
+    await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'solo');
+    expect(within(c).getByText('Showing 1 of 2')).toBeInTheDocument();
+    await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'xyz');
+    expect(within(c).getByText('No pages match these filters.')).toBeInTheDocument();
+
+    await userEvent.click(within(c).getByRole('button', { name: 'Clear filters' }));
+    expect(router.state.location.search).toBe('?group=potential');
+    expect(within(c).getByText('Showing 2 of 2')).toBeInTheDocument();
+  });
+
+  it('shows an empty state for a subcategory with no pages or keywords', async () => {
+    renderAt('/subcategories/300');
+    expect(await h1('Waffle Makers')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'No data for this subcategory' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Subcategory metrics' })).toBeNull();
   });
 });
 

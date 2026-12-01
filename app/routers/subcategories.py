@@ -19,8 +19,8 @@ from app.routers.common import (
     get_project, node_labels,
 )
 from app.schemas import (
-    KeywordSummary, RankingStatus, SiteCoverage, SitePositions, SubcategoryDetail, SubcategoryNode, SubcategoryPage,
-    SubcategoryRef,
+    KeywordSummary, PageRow, PageRowCell, RankingStatus, SiteCoverage, SitePositions, SubcategoryDetail,
+    SubcategoryNode, SubcategoryPage, SubcategoryRef,
 )
 
 router = APIRouter(prefix="/projects/{project_id}/subcategories", tags=["subcategories"])
@@ -98,6 +98,33 @@ FROM subtree st
 JOIN project_pages pp ON pp.subcategory_id = st.id
 WHERE st.ancestor_id = :subcategory_id AND pp.project_id = :project_id AND pp.source = 'ai'
 ORDER BY pp.role, pp.is_primary DESC, pp.est_monthly_traffic DESC NULLS LAST
+"""
+
+# Page-level table: per node in the subtree and site, the site's main page for that node (its own primary
+# labels only, so a page counts once) plus how many pages it has there.
+PAGE_ROW_PAGES_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """,
+own AS (
+  SELECT pp.subcategory_id, pp.site_id, pp.page_id, pp.url, pp.est_monthly_traffic AS traffic,
+         pp.ranking_keywords_count AS ranking_keywords,
+         count(*) OVER (PARTITION BY pp.subcategory_id, pp.site_id) AS pages
+  FROM subtree st
+  JOIN project_pages pp ON pp.subcategory_id = st.id
+  WHERE st.ancestor_id = :subcategory_id AND pp.project_id = :project_id AND pp.source = 'ai' AND pp.is_primary
+)
+SELECT DISTINCT ON (subcategory_id, site_id) *
+FROM own
+ORDER BY subcategory_id, site_id, traffic DESC NULLS LAST, page_id
+"""
+
+# Per node in the subtree: its top keyword by volume, generic before branded.
+PAGE_ROW_KEYWORD_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + ", " + LATEST_KEYWORD_STATS_CTE + """
+SELECT DISTINCT ON (m.subcategory_id) m.subcategory_id, k.keyword, ls.search_volume
+FROM subtree st
+JOIN keyword_subcategories m ON m.subcategory_id = st.id
+JOIN keywords k ON k.id = m.keyword_id
+JOIN latest_stats ls ON ls.keyword_id = k.id
+WHERE st.ancestor_id = :subcategory_id
+ORDER BY m.subcategory_id, (k.brand IS NOT NULL), ls.search_volume DESC NULLS LAST, k.keyword
 """
 
 
@@ -238,3 +265,42 @@ def subcategory_detail(subcategory_id: int, project: ProjectContext = Depends(ge
                    confidence=float(p["confidence"]) if p["confidence"] is not None else None)
                for p in pages],
     )
+
+
+@router.get("/{subcategory_id}/page-rows", response_model=list[PageRow])
+def page_rows(subcategory_id: int, project: ProjectContext = Depends(get_project), db: Session = Depends(get_db)):
+    """The page-level table: one row per subcategory in this one's subtree (itself included) that has its own
+    pages or keywords, with each site's main page for it. The row's status says which tab it belongs in."""
+    ensure_subcategory_in_project(db, project, subcategory_id)
+    q = {"project_id": project.id, "subcategory_id": subcategory_id}
+    pages = defaultdict(dict)
+    for r in db.execute(text(PAGE_ROW_PAGES_SQL), q).mappings():
+        pages[r["subcategory_id"]][r["site_id"]] = r
+    keywords = {r["subcategory_id"]: r for r in db.execute(text(PAGE_ROW_KEYWORD_SQL), q).mappings()}
+
+    params = _params(project)
+    statuses = _statuses(db, project, params, _coverage(db, params), _keyword_summaries(db, params))
+    node_ids = [n for n in {*pages, *keywords} if statuses.get(n)]
+    labels = node_labels(db, node_ids)
+    names = {r["id"]: r["name"] for r in db.execute(
+        text("SELECT id, name FROM subcategories WHERE id = ANY(:ids)"), {"ids": node_ids}).mappings()}
+
+    rows = []
+    for node_id in sorted(node_ids, key=lambda n: labels[n]["display_name"]):
+        kw = keywords.get(node_id)
+        rows.append(PageRow(
+            subcategory=SubcategoryRef(id=node_id, name=names[node_id], display_name=labels[node_id]["display_name"]),
+            status=statuses[node_id],
+            page_type="collection",
+            main_keyword=kw["keyword"] if kw else None,
+            main_keyword_volume=kw["search_volume"] if kw else None,
+            cells=[_page_cell(site_id, pages[node_id].get(site_id)) for site_id in project.site_ids],
+        ))
+    return rows
+
+
+def _page_cell(site_id: int, page) -> PageRowCell:
+    if page is None:
+        return PageRowCell(site_id=site_id, page_id=None, url=None, traffic=None, ranking_keywords=None, pages=0)
+    return PageRowCell(site_id=site_id, page_id=page["page_id"], url=page["url"], traffic=page["traffic"],
+                       ranking_keywords=page["ranking_keywords"], pages=page["pages"])

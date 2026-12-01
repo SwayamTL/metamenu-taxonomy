@@ -217,6 +217,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/subcategories/{subcategory_id}/page-rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Rows
+         * @description The page-level table: one row per subcategory in this one's subtree (itself included) that has its own
+         *     pages or keywords, with each site's main page for it. The row's status says which tab it belongs in.
+         */
+        get: operations["page_rows_projects__project_id__subcategories__subcategory_id__page_rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -357,6 +378,49 @@ export interface components {
             key: string;
             /** Text */
             text: string;
+        };
+        /**
+         * PageRow
+         * @description One row of the Subcategory screen's page-level table: a subcategory in the subtree (one topic),
+         *     with each site's main page for it. Only nodes with their own labelled pages or keywords get a row,
+         *     so no page is counted twice; rows that fall in no bucket (status None) are left out.
+         */
+        PageRow: {
+            /** Cells */
+            cells: components["schemas"]["PageRowCell"][];
+            /** Main Keyword */
+            main_keyword: string | null;
+            /** Main Keyword Volume */
+            main_keyword_volume: number | null;
+            /**
+             * Page Type
+             * @constant
+             */
+            page_type: "collection";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "performing" | "potential" | "not-ranking" | "gap";
+            subcategory: components["schemas"]["SubcategoryRef"];
+        };
+        /**
+         * PageRowCell
+         * @description One site's page for one row. page_id None = the site has no page labelled with this subcategory.
+         */
+        PageRowCell: {
+            /** Page Id */
+            page_id: number | null;
+            /** Pages */
+            pages: number;
+            /** Ranking Keywords */
+            ranking_keywords: number | null;
+            /** Site Id */
+            site_id: number;
+            /** Traffic */
+            traffic: number | null;
+            /** Url */
+            url: string | null;
         };
         /**
          * PlanItemCreate
@@ -1104,6 +1168,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubcategoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_rows_projects__project_id__subcategories__subcategory_id__page_rows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subcategory_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRow"][];
                 };
             };
             /** @description Validation Error */

@@ -2,8 +2,9 @@
 // Shapes follow src/api/types.ts. Plan items are kept in memory so "Add to plan" round-trips.
 // Every call is logged in `requests`, so tests can check which requests a click caused.
 import type {
-  KeywordPage,
   Overview,
+  PageRow,
+  PageRowCell,
   PlanItem,
   Project,
   Recommendation,
@@ -111,6 +112,21 @@ const page = (
 });
 
 const details: Record<number, SubcategoryDetail> = {
+  // On Target's menu, but no site has a page for it and it has no keywords: the empty state.
+  300: {
+    id: 300,
+    name: 'Waffle Makers',
+    display_name: 'Waffle Makers',
+    source: 'client_site',
+    placement: 'same',
+    url: null,
+    parent: { id: 1, name: 'Kitchen Appliances' },
+    children: [],
+    status: null,
+    keywords: noKeywords,
+    positions: [],
+    pages: [],
+  },
   70: {
     id: 70,
     name: 'Microwave Ovens',
@@ -180,48 +196,77 @@ const details: Record<number, SubcategoryDetail> = {
   },
 };
 
-const keywords: KeywordPage = {
-  total: 2,
-  items: [
-    {
-      keyword_id: 1,
-      keyword: 'microwave oven',
-      brand: null,
-      search_volume: 74000,
-      serp_features: ['ai_overview'],
-      as_of: '2026-11-29',
-      subcategories: [{ id: 70, name: 'Microwave Ovens' }],
-      positions: [
-        {
-          site_id: 1,
-          position: 3,
-          page_type: 'category',
-          title: null,
-          display_url: 'https://www.bestbuy.com/site/microwaves',
-        },
-        {
-          site_id: 2,
-          position: 17,
-          page_type: 'category',
-          title: null,
-          display_url: 'target.com/c/microwave-ovens',
-        },
-      ],
-      is_gap: false,
-    },
-    {
-      keyword_id: 2,
-      keyword: 'ge microwave',
-      brand: 'GE',
-      search_volume: 9900,
-      serp_features: [],
-      as_of: '2026-11-29',
-      subcategories: [{ id: 70, name: 'Microwave Ovens' }],
-      positions: [
-        { site_id: 1, position: 4, page_type: 'category', title: null, display_url: null },
-      ],
-      is_gap: true,
-    },
+// Page-level rows. Cells in project order: Target (2), Best Buy (1), Walmart (3).
+const cell = (
+  site_id: number,
+  page_id: number | null,
+  traffic: number | null = null,
+  ranking_keywords: number | null = 10,
+): PageRowCell =>
+  page_id === null
+    ? { site_id, page_id: null, url: null, traffic: null, ranking_keywords: null, pages: 0 }
+    : {
+        site_id,
+        page_id,
+        url: `https://www.${site_id === 2 ? 'target' : site_id === 1 ? 'bestbuy' : 'walmart'}.com/c/page-${page_id}`,
+        traffic,
+        ranking_keywords,
+        pages: 1,
+      };
+
+const pageRow = (
+  id: number,
+  name: string,
+  status: PageRow['status'],
+  keyword: string,
+  cells: PageRowCell[],
+): PageRow => ({
+  subcategory: { id, name, display_name: name },
+  status,
+  page_type: 'collection',
+  main_keyword: keyword,
+  main_keyword_volume: 1000,
+  cells,
+});
+
+const pageRows: Record<number, PageRow[]> = {
+  70: [
+    // Best Buy leads, 1,224 ahead of Target.
+    pageRow(70, 'Microwave Ovens', 'potential', 'microwave oven', [
+      cell(2, 10, 1458),
+      cell(1, 20, 2682),
+      cell(3, 30, 500),
+    ]),
+    // Target leads: gap 0.
+    pageRow(74, 'Solo Microwaves', 'potential', 'solo microwave', [
+      cell(2, 13, 300),
+      cell(1, 23, 100),
+      cell(3, null),
+    ]),
+    pageRow(71, 'Countertop Microwaves', 'performing', 'countertop microwave', [
+      cell(2, 11, 900),
+      cell(1, 21, 1762),
+      cell(3, null),
+    ]),
+    // A Target page that ranks for nothing, and a Best Buy page with no traffic data.
+    pageRow(72, 'Over-the-Range Microwaves', 'not-ranking', 'over the range microwave', [
+      cell(2, 12, 0, 0),
+      cell(1, 22, null),
+      cell(3, 31, 350),
+    ]),
+    // Only Walmart has a page.
+    pageRow(73, 'Built-in Microwaves', 'gap', 'built in microwave', [
+      cell(2, null),
+      cell(1, null),
+      cell(3, 32, 210),
+    ]),
+  ],
+  94: [
+    pageRow(94, 'Refrigerators', 'gap', 'refrigerator', [
+      cell(2, null),
+      cell(1, 40, 18661),
+      cell(3, null),
+    ]),
   ],
 };
 
@@ -346,10 +391,10 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
     const d = details[Number(sub[1])];
     return d ? json(d) : json({ detail: 'Subcategory not found' }, 404);
   }
-  if (path === '/projects/1/keywords') {
-    return json(
-      url.searchParams.get('subcategory_id') === '70' ? keywords : { total: 0, items: [] },
-    );
+  const rows = /^\/projects\/1\/subcategories\/(\d+)\/page-rows$/.exec(path);
+  if (rows) {
+    const id = Number(rows[1]);
+    return details[id] ? json(pageRows[id] ?? []) : json({ detail: 'Subcategory not found' }, 404);
   }
   if (path === '/projects/1/recommendations') {
     return json([{ ...gapRec, in_plan: planItems.some((p) => p.recommendation_id === gapRec.id) }]);

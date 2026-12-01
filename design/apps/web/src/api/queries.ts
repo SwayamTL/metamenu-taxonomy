@@ -17,8 +17,8 @@ export const keys = {
   tree: (projectId: number) => ['projects', projectId, 'subcategory-tree'] as const,
   subcategory: (projectId: number, subcategoryId: number) =>
     ['projects', projectId, 'subcategory', subcategoryId] as const,
-  keywords: (projectId: number, subcategoryId: number) =>
-    ['projects', projectId, 'keywords', { subcategoryId }] as const,
+  pageRows: (projectId: number, subcategoryId: number) =>
+    ['projects', projectId, 'page-rows', subcategoryId] as const,
   recommendations: (projectId: number) => ['projects', projectId, 'recommendations'] as const,
   planItems: (projectId: number) => ['projects', projectId, 'plan-items'] as const,
 };
@@ -80,16 +80,14 @@ export const projectQueries = {
       staleTime: staleTimes.loaded,
     }),
 
-  keywords: (projectId: number, subcategoryId: number) =>
+  /** The Subcategory screen's page-level table: one row per topic in the subtree, a page per site. */
+  pageRows: (projectId: number, subcategoryId: number) =>
     queryOptions({
-      queryKey: keys.keywords(projectId, subcategoryId),
+      queryKey: keys.pageRows(projectId, subcategoryId),
       queryFn: ({ signal }) =>
         unwrap(
-          http.GET('/projects/{project_id}/keywords', {
-            params: {
-              path: { project_id: projectId },
-              query: { subcategory_id: subcategoryId, limit: 500 },
-            },
+          http.GET('/projects/{project_id}/subcategories/{subcategory_id}/page-rows', {
+            params: { path: { project_id: projectId, subcategory_id: subcategoryId } },
             signal,
           }),
         ),
