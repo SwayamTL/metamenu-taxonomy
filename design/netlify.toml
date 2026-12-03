@@ -1,0 +1,36 @@
+# Netlify: set the site's Base directory to "design" (this file's folder).
+# Netlify runs `pnpm install` itself (pnpm-lock.yaml + "packageManager" in package.json pin the version).
+# The app calls /api/... on its own origin; the redirect below proxies that to the FastAPI backend,
+# dropping the /api prefix, exactly as the Vite dev server does (apps/web/vite.config.ts).
+
+[build]
+  command = "pnpm --filter web build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# API proxy. Replace the host with your backend's URL (Render: https://<service>.onrender.com).
+[[redirects]]
+  from = "/api/*"
+  to = "https://REPLACE-WITH-YOUR-API.onrender.com/:splat"
+  status = 200
+  force = true
+
+# The app routes in the browser: every other path serves index.html (built files still win).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# MVP without login: keep the site out of search engines.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# Hashed build files never change, so browsers may cache them for a year.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -129,6 +129,9 @@ removed (what the Vite dev proxy does in `design/apps/web/vite.config.ts`). On t
 clone the repo, copy `data/` next to the code, check it against `CHECKSUMS.sha256`, set `DATABASE_URL` in `.env`,
 and run `scripts/load_baby.sh` once. The data is only needed to build the database; the running API reads the database alone.
 
+**The MVP test link** (Netlify + Render + Supabase, no login): step by step in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+The API ships as the `Dockerfile` in the repo root; the frontend's build and `/api` proxy are in `design/netlify.toml`.
+
 ## Changing the schema
 
 1. Edit `app/models.py`.

@@ -1,0 +1,23 @@
+# Only the backend goes in the image (see Dockerfile). Never ship secrets or client data.
+.env
+.env.*
+!.env.example
+.git
+.venv
+data
+design
+docs
+db
+seeds
+scripts
+tests
+node_modules
+package.json
+pnpm-lock.yaml
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+*.dump
+*.jsonl
+*.csv
