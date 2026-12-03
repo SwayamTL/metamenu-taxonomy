@@ -37,6 +37,33 @@ export function RankingStatusPill({ status, ...props }: { status: RankingStatus 
   );
 }
 
+/** How urgent a category is: how far the leading competitor is ahead, or that the client leads. */
+export type PriorityTier = 'high' | 'medium' | 'low' | 'leads';
+
+export const priorityTierMeta: Record<
+  PriorityTier,
+  { tone: Tone; label: string; surface: 'danger' | 'warning' | 'neutral' | 'success'; color: string }
+> = {
+  high: { tone: 'danger', label: 'High priority', surface: 'danger', color: 'var(--color-danger-solid)' },
+  medium: { tone: 'warning', label: 'Medium priority', surface: 'warning', color: 'var(--color-warning-icon)' },
+  low: { tone: 'neutral', label: 'Low priority', surface: 'neutral', color: 'var(--color-chart-2)' },
+  leads: { tone: 'success', label: 'You lead', surface: 'success', color: 'var(--color-success-solid)' },
+};
+
+/** Category priority. `label` overrides the default text, e.g. "Target leads". */
+export function PriorityPill({
+  tier,
+  label,
+  ...props
+}: { tier: PriorityTier; label?: string } & PillPassthrough) {
+  const meta = priorityTierMeta[tier];
+  return (
+    <Pill tone={meta.tone} {...props}>
+      {label ?? meta.label}
+    </Pill>
+  );
+}
+
 export type ElementStatus = 'present' | 'partial' | 'missing';
 
 const elementMeta: Record<ElementStatus, { tone: Tone; label: string }> = {

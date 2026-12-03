@@ -2,11 +2,11 @@
 // Pure functions, unit-tested in pageRows.test.ts.
 import type { RankingStatus } from '@metamenu/ui';
 import type { PageRow, PageRowCell } from '../../api/types';
-import { compareRow, type RowComparison } from '../../domain/compare';
+import { MIN_TRAFFIC, compareRow, type RowComparison } from '../../domain/compare';
 
 /**
  * - `value`: the site has a page with traffic data.
- * - `not-ranking`: it has a page, but the page ranks for no keywords.
+ * - `not-ranking`: it has a page, but the page earns no traffic (under MIN_TRAFFIC visits a month).
  * - `none`: no page for this topic on that site.
  * - `no-data`: a page, but no traffic data was collected for it. Left out of the gap.
  */
@@ -15,7 +15,7 @@ export type CellState = 'value' | 'not-ranking' | 'none' | 'no-data';
 export function cellState(c: PageRowCell): CellState {
   if (c.page_id === null) return 'none';
   if (c.traffic === null) return 'no-data';
-  if (c.ranking_keywords === 0) return 'not-ranking';
+  if (c.traffic < MIN_TRAFFIC) return 'not-ranking';
   return 'value';
 }
 

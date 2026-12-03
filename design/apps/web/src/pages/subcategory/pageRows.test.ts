@@ -42,7 +42,8 @@ describe('cellState', () => {
     expect(cellState(cell({ page_id: null, url: null, traffic: null }))).toBe('none');
     expect(cellState(cell({ traffic: null }))).toBe('no-data');
     expect(cellState(cell({ traffic: 0, ranking_keywords: 0 }))).toBe('not-ranking');
-    expect(cellState(cell({ traffic: 0, ranking_keywords: 3 }))).toBe('value');
+    expect(cellState(cell({ traffic: 9, ranking_keywords: 3 }))).toBe('not-ranking');
+    expect(cellState(cell({ traffic: 10, ranking_keywords: 0 }))).toBe('value');
   });
 });
 

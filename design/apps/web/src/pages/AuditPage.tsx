@@ -16,10 +16,10 @@ import {
   Mono,
   PageHeader,
   Pill,
-  SourceFooter,
 } from '@metamenu/ui';
 import { ContentElementsTable } from '../components/ContentElementsTable';
 import {
+  auditTrail,
   auditUrl,
   contentElements,
   linkOpportunities,
@@ -43,10 +43,10 @@ export function AuditPage() {
         eyebrow={
           <Breadcrumb>
             <BreadcrumbItem asChild>
-              <Link to={links.category()}>Refrigerators</Link>
+              <Link to={links.category()}>{auditTrail.category}</Link>
             </BreadcrumbItem>
             <BreadcrumbItem asChild>
-              <Link to={links.subcategory()}>French door refrigerators</Link>
+              <Link to={links.subcategory()}>{auditTrail.subcategory}</Link>
             </BreadcrumbItem>
           </Breadcrumb>
         }
@@ -168,8 +168,6 @@ export function AuditPage() {
           ))}
         </Card>
       </section>
-
-      <SourceFooter>Sample data until the page audit crawl is loaded.</SourceFooter>
     </>
   );
 }

@@ -13,7 +13,6 @@ import {
   PageHeader,
   ProgressBar,
   SegmentedControl,
-  SourceFooter,
   StatTile,
   StatusChip,
   SubText,
@@ -28,7 +27,6 @@ import {
   Truncate,
   Well,
   chartPalette,
-  formatCompact,
   formatNumber,
   type ActionType,
 } from '@metamenu/ui';
@@ -39,7 +37,7 @@ import { usePrefetchProps } from '../app/prefetch';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
-import { compareRow, projectSites } from '../domain/compare';
+import { compareRow, projectSites, topCompetitor } from '../domain/compare';
 import { actionTypeOf, apiStatus, workStatusOf } from '../domain/plan';
 import { enumParam, useUrlState } from '../lib/urlState';
 
@@ -98,7 +96,8 @@ interface PlanRow {
   /** The screen the row links to, for prefetching on hover. */
   target: { screen: 'category' } | { screen: 'subcategory'; id: number };
   /** How far the client is behind on this subcategory today, worked out from the latest data. */
-  opportunity: { label: string; strong: boolean; volume: number | null };
+  /** keywords: what the top competitor's pages rank for here; null = no competitor page. */
+  opportunity: { label: string; strong: boolean; keywords: number | null };
 }
 
 function PlanView({
@@ -126,10 +125,12 @@ function PlanView({
     return items.map((item) => {
       const node = byId.get(item.subcategory_id);
       const parent = node?.parent_id != null ? byId.get(node.parent_id) : undefined;
-      const traffic = sites.map(
-        (s) => node?.coverage.find((c) => c.site_id === s.site.id)?.traffic ?? 0,
-      );
+      const coverage = sites.map((s) => node?.coverage.find((c) => c.site_id === s.site.id));
+      const traffic = coverage.map((c) => c?.traffic ?? 0);
       const cmp = compareRow(traffic);
+      // The competitor with the most traffic here: what its pages rank for is the size of the prize.
+      const topIndex = topCompetitor(traffic);
+      const top = topIndex === null ? undefined : coverage[topIndex];
       const label =
         cmp.leader === null
           ? 'No traffic yet'
@@ -149,7 +150,7 @@ function PlanView({
         opportunity: {
           label,
           strong: (cmp.gap ?? 0) > 0,
-          volume: node && node.keywords.keywords > 0 ? node.keywords.search_volume : null,
+          keywords: top ? top.ranking_keywords : null,
         },
       };
     });
@@ -243,7 +244,7 @@ function PlanView({
               <TableHeaderCell>Recommendation</TableHeaderCell>
               <TableHeaderCell
                 align="right"
-                info={`Top line: the leading site's traffic minus ${project.client.name}'s today. Bottom line: monthly search volume. Volume is demand, not traffic. Worked out from the latest data, never stored.`}
+                info={`Top line: the leading site's traffic minus ${project.client.name}'s today. Bottom line: keywords the top competitor's pages rank for. Worked out from the latest data, never stored.`}
               >
                 Opportunity
               </TableHeaderCell>
@@ -283,9 +284,9 @@ function PlanView({
                     primary={r.opportunity.label}
                     primaryClassName={r.opportunity.strong ? 'font-medium text-ink' : 'text-ink-4'}
                     secondary={
-                      r.opportunity.volume === null
-                        ? 'No search data'
-                        : `${formatCompact(r.opportunity.volume)} vol.`
+                      r.opportunity.keywords === null
+                        ? undefined
+                        : `${formatNumber(r.opportunity.keywords)} keywords`
                     }
                   />
                 </TableCell>
@@ -326,11 +327,6 @@ function PlanView({
           </TableBody>
         </Table>
       </Card>
-
-      <SourceFooter>
-        Opportunity is worked out from the latest traffic and search volume (DataForSEO), so it is
-        never out of date.
-      </SourceFooter>
     </>
   );
 }

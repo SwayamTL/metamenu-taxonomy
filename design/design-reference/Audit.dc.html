@@ -147,7 +147,7 @@ th{font-weight:600}
         Categories
       </a>
       <div class="tree" role="tree" aria-label="Category tree">
-        <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 6px; font-size: 12px; color: #5f6878">From PIM export, 14 Nov<span class="num">298</span></span>
+        <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 6px; font-size: 12px; color: #5f6878">From PIM export, 14 Nov<span class="num">283</span></span>
         <sc-for list="{{tree}}" as="n" hint-placeholder-count="14">
           <div class="node {{n.cls}}" role="treeitem" aria-level="{{n.level}}" aria-expanded="{{n.expanded}}" style="{{n.pad}}">
             <sc-if value="{{n.hasKids}}" hint-placeholder-val="{{ false }}">
@@ -177,12 +177,12 @@ th{font-weight:600}
     <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
       <div style="display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #5f6878">
-          <a href="CategoryV2.dc.html" style="color: #5f6878">Refrigerators</a>
+          <a href="CategoryV2.dc.html" style="color: #5f6878">Diapering</a>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-          <a href="SubcategoryV2.dc.html" style="color: #5f6878">French door refrigerators</a>
+          <a href="SubcategoryV2.dc.html" style="color: #5f6878">Disposable diapers</a>
         </div>
         <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Page audit</h1>
-        <span style="font-size: 13px; color: #444b58; font-family: 'JetBrains Mono', ui-monospace, monospace">target.com/refrigerators/french-door</span>
+        <span style="font-size: 13px; color: #444b58; font-family: 'JetBrains Mono', ui-monospace, monospace">target.com/c/disposable-diapers-diapering-baby/-/N-5xtlb</span>
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
         <a class="ghost" href="#">
@@ -202,36 +202,35 @@ th{font-weight:600}
         <span style="font-size: 13px; color: #444b58">Compared with each competitor's matched page</span>
       </div>
       <div style="overflow-x: auto">
-        <sc-raw-table class="tbl" style="min-width: 1040px">
+        <table class="tbl" style="min-width: 1040px">
           
-          <sc-raw-thead>
-            <sc-raw-tr>
-              <sc-raw-th style="width: 380px">Element</sc-raw-th>
-              <sc-raw-th style="width: 150px">You</sc-raw-th>
-              <sc-raw-th style="width: 150px">Walmart</sc-raw-th>
-              <sc-raw-th style="width: 150px">Best Buy</sc-raw-th>
-              <sc-raw-th class="r" style="width: 210px"><span class="sr">Action</span></sc-raw-th>
-            </sc-raw-tr>
-          </sc-raw-thead>
-          <sc-raw-tbody>
+          <thead>
+            <tr>
+              <th style="width: 380px">Element</th>
+              <th style="width: 150px">You</th>
+              <th style="width: 150px">Walmart</th>
+              <th class="r" style="width: 210px"><span class="sr">Action</span></th>
+            </tr>
+          </thead>
+          <tbody>
             <sc-for list="{{elements}}" as="e" hint-placeholder-count="8">
-              <sc-raw-tr class="row">
-                <sc-raw-td>
+              <tr class="row">
+                <td>
                   <span class="trunc">{{e.name}}</span>
                   <span class="sub" title="{{e.tip}}">{{e.tip}}</span>
-                </sc-raw-td>
+                </td>
                 <sc-for list="{{e.cells}}" as="c" hint-placeholder-count="4">
-                  <sc-raw-td><span class="pill {{c.cls}}" title="{{c.tip}}">{{c.label}}</span></sc-raw-td>
+                  <td><span class="pill {{c.cls}}" title="{{c.tip}}">{{c.label}}</span></td>
                 </sc-for>
-                <sc-raw-td class="r">
+                <td class="r">
                   <sc-if value="{{e.fix}}" hint-placeholder-val="{{ false }}">
                     <a class="ghost sm" href="PlanV2.dc.html">{{e.fixLabel}}</a>
                   </sc-if>
-                </sc-raw-td>
-              </sc-raw-tr>
+                </td>
+              </tr>
             </sc-for>
-          </sc-raw-tbody>
-        </sc-raw-table>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -306,39 +305,38 @@ th{font-weight:600}
       </div>
     </section>
 
-    <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Source: DataForSEO, Nov 2026</footer>
 
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:2040}}">
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":2040}}'>
 class Component extends DCLogic {
   renderVals() {
     const P = this.props.primary ?? '#2f4ad9';
     const self = this;
     const st = this.state || {};
     const showGaps = st.showGaps === undefined ? true : st.showGaps;
-    const open = st.open || { appl: true, ref: true };
+    const open = st.open || { baby: true, dia: true };
     const treeData = [
-      { id: 'appl', name: 'Appliances', meta: '214', kids: [
-        { id: 'ref', name: 'Refrigerators', meta: '52', href: 'CategoryV2.dc.html', kids: [
-          { id: 'fd', name: 'French door', href: 'SubcategoryV2.dc.html' },
-          { id: 'cd', name: 'Counter depth' }, { id: 'sbs', name: 'Side by side' }, { id: 'bf', name: 'Bottom freezer' },
-          { id: 'tf', name: 'Top freezer' }, { id: 'int', name: 'Integrated' }, { id: 'pr', name: 'Panel ready' },
-          { id: 'col', name: 'Column' }, { id: 'sm', name: 'Smart' },
-          { id: 'gar', name: 'Garage', gap: true, href: 'SubcategoryV2.dc.html' },
-          { id: 'ret', name: 'Retro', gap: true, href: 'SubcategoryV2.dc.html' },
-          { id: 'gd', name: 'Glass door', gap: true, href: 'SubcategoryV2.dc.html' }
+      { id: 'baby', name: 'Baby', meta: '117', kids: [
+        { id: 'dia', name: 'Diapering', meta: '13', href: 'CategoryV2.dc.html', kids: [
+          { id: 'dd', name: 'Disposable diapers', href: 'SubcategoryV2.dc.html' },
+          { id: 'dcr', name: 'Diaper creams' }, { id: 'cpd', name: 'Changing pads' }, { id: 'on', name: 'Overnight diapers' },
+          { id: 'wp', name: 'Baby wipes' }, { id: 'swd', name: 'Swim diapers' }, { id: 'tp', name: 'Training pants' },
+          { id: 'dpl', name: 'Diaper pails' }, { id: 'pre', name: 'Preemie diapers' }, { id: 'cld', name: 'Cloth diapers' },
+          { id: 'nb', name: 'Newborn diapers' },
+          { id: 's6', name: 'Size 6 diapers', gap: true, href: 'SubcategoryV2.dc.html' },
+          { id: 's2', name: 'Size 2 diapers', gap: true, href: 'SubcategoryV2.dc.html' }
         ] },
-        { id: 'cook', name: 'Cooking', meta: '64', kids: [{ id: 'rng', name: 'Ranges' }, { id: 'wo', name: 'Wall ovens' }, { id: 'ct', name: 'Cooktops' }] },
-        { id: 'dish', name: 'Dishwashers', meta: '18', kids: [{ id: 'bi', name: 'Built-in' }, { id: 'dd', name: 'Drawer' }] },
-        { id: 'laun', name: 'Laundry', meta: '27', kids: [{ id: 'wa', name: 'Washers' }, { id: 'dr', name: 'Dryers' }] },
-        { id: 'wine', name: 'Wine and beverage', meta: '21', kids: [{ id: 'wc', name: 'Wine coolers' }] }
+        { id: 'car', name: 'Car seats', meta: '11', kids: [{ id: 'ics', name: 'Infant car seats' }, { id: 'cvs', name: 'Convertible car seats' }, { id: 'bst', name: 'Booster seats' }] },
+        { id: 'str', name: 'Strollers', meta: '17', kids: [{ id: 'tsy', name: 'Travel systems' }, { id: 'jog', name: 'Jogging strollers' }] },
+        { id: 'nur', name: 'Nursery furniture', meta: '25', kids: [{ id: 'crb', name: 'Cribs' }, { id: 'bsn', name: 'Bassinets' }] },
+        { id: 'feed', name: 'Feeding', meta: '51', kids: [{ id: 'bot', name: 'Baby bottles' }, { id: 'frm', name: 'Baby formula' }] }
       ] },
-      { id: 'out', name: 'Outdoor', meta: '46', kids: [{ id: 'gr', name: 'Grills' }, { id: 'or', name: 'Outdoor refrigerators' }] },
-      { id: 'plb', name: 'Plumbing', meta: '38', kids: [{ id: 'ks', name: 'Kitchen sinks' }, { id: 'kf', name: 'Kitchen faucets' }] }
+      { id: 'gear', name: 'Baby gear', meta: '31', kids: [{ id: 'swg', name: 'Swings and activity gear' }, { id: 'bcr', name: 'Baby carriers' }, { id: 'bsf', name: 'Baby safety' }] },
+      { id: 'bath', name: 'Bath and skin care', meta: '17', kids: [{ id: 'tub', name: 'Baby bath' }, { id: 'lot', name: 'Baby skin and hair care' }] }
     ];
-    const treeSel = 'fd';
+    const treeSel = 'dd';
     const tree = [];
     const walk = function (nodes, depth) {
       nodes.forEach(function (n) {
@@ -369,12 +367,12 @@ class Component extends DCLogic {
       M: 'border: 1.5px solid #a9b1be;'
     };
     const word = { P: 'Present', H: 'Partial', M: 'Missing' };
-    const sites = ['You', 'Walmart', "Best Buy"];
+    const sites = ['You', 'Walmart'];
     const els = [
       ['Introductory copy', 'Category copy above the product grid', ['M', 'M', 'M', 'M'], 'Generate copy'],
       ['Buying guide', 'Guidance that helps shoppers compare and choose', ['P', 'P', 'P', 'P'], ''],
       ['FAQ section', 'Answers to common buying questions', ['M', 'P', 'P', 'P'], 'Generate FAQs'],
-      ['Faceted navigation', 'Filters for size, brand, finish and features', ['P', 'P', 'P', 'P'], ''],
+      ['Faceted navigation', 'Filters for size, brand, count and features', ['P', 'P', 'P', 'P'], ''],
       ['Comparison tools', 'Product comparison across key specs', ['H', 'P', 'P', 'P'], 'View examples'],
       ['Brand navigation', 'Links to brand pages within the category', ['P', 'P', 'P', 'P'], ''],
       ['Internal linking', 'Links to related categories and guides', ['P', 'P', 'P', 'P'], ''],
@@ -384,17 +382,17 @@ class Component extends DCLogic {
     const elements = els.map(function (e) {
       return {
         name: e[0], tip: e[1], fix: !!e[3], fixLabel: e[3],
-        cells: e[2].slice(0, 3).map(function (v, i) {
+        cells: e[2].slice(0, 2).map(function (v, i) {
           return { cls: pillCls[v], label: word[v], tip: sites[i] + ': ' + word[v] };
         })
       };
     });
 
     const code = {
-      CollectionPage: '{\n  "@context": "https://schema.org",\n  "@type": "CollectionPage",\n  "name": "French Door Refrigerators",\n  "url": "https://www.target.com/refrigerators/french-door",\n  "description": "Shop French door refrigerators from top brands.",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "Target",\n    "url": "https://www.target.com"\n  }\n}',
-      ItemList: '{\n  "@context": "https://schema.org",\n  "@type": "ItemList",\n  "name": "French Door Refrigerators",\n  "numberOfItems": 24,\n  "itemListElement": [\n    {\n      "@type": "ListItem",\n      "position": 1,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    },\n    {\n      "@type": "ListItem",\n      "position": 2,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    }\n  ]\n}',
+      CollectionPage: '{\n  "@context": "https://schema.org",\n  "@type": "CollectionPage",\n  "name": "Disposable Diapers",\n  "url": "https://www.target.com/c/disposable-diapers-diapering-baby/-/N-5xtlb",\n  "description": "Shop disposable diapers in every size, from newborn to size 7.",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "Target",\n    "url": "https://www.target.com"\n  }\n}',
+      ItemList: '{\n  "@context": "https://schema.org",\n  "@type": "ItemList",\n  "name": "Disposable Diapers",\n  "numberOfItems": 24,\n  "itemListElement": [\n    {\n      "@type": "ListItem",\n      "position": 1,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    },\n    {\n      "@type": "ListItem",\n      "position": 2,\n      "url": "https://www.target.com/[PRODUCT URL]"\n    }\n  ]\n}',
       FAQPage: '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [\n    {\n      "@type": "Question",\n      "name": "[QUESTION]",\n      "acceptedAnswer": {\n        "@type": "Answer",\n        "text": "[ANSWER]"\n      }\n    }\n  ]\n}',
-      BreadcrumbList: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Refrigerators", "item": "https://www.target.com/refrigerators" },\n    { "@type": "ListItem", "position": 2, "name": "French Door Refrigerators" }\n  ]\n}'
+      BreadcrumbList: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Diapering", "item": "https://www.target.com/c/diapering-potty-baby/-/N-5xtlp" },\n    { "@type": "ListItem", "position": 2, "name": "Disposable Diapers" }\n  ]\n}'
     };
     const schemaDefs = [
       ['CollectionPage', 'Defines the page as a category page', 'High', 'Missing'],
@@ -416,7 +414,7 @@ class Component extends DCLogic {
     const checks = [
       ['Indexable', true, 'Yes', ''],
       ['Canonical tag', true, 'Self referencing', ''],
-      ['H1 tag', true, 'French Door Refrigerators', ''],
+      ['H1 tag', true, 'Disposable Diapers', ''],
       ['Title tag', false, '71 characters', 'Shorten to under 60 characters to avoid truncation'],
       ['Meta description', false, 'Missing', 'Add a 140 to 160 character description'],
       ['Largest Contentful Paint', false, '3.4s', 'Hero image is slow to load. Target under 2.5s.']
@@ -427,10 +425,10 @@ class Component extends DCLogic {
     const passed = checks.filter(function (c) { return c.pass; }).length;
 
     const links = [
-      ['/refrigerators', 'French door refrigerators', '38,400'],
-      ['/blog/best-french-door-refrigerators', 'french door refrigerators', '6,120'],
-      ['/refrigerators/counter-depth', 'counter depth french door models', '3,120'],
-      ['/brands/samsung/refrigerators', 'Samsung french door refrigerators', '2,480']
+      ['/c/diapering-potty-baby/-/N-5xtlp', 'disposable diapers', '12,456'],
+      ['/c/diaper-creams-ointments-diapering-potty-baby/-/N-5xtlm', 'shop diapers', '1,927'],
+      ['/c/swim-diapers-diapering-baby/-/N-5xtl5', 'everyday diapers', '1,697'],
+      ['/c/baby-wipes-accessories-diapering-potty/-/N-5xtll', 'diapers and wipes', '1,674']
     ].map(function (l, i) {
       const on = !!added[i];
       return { from: l[0], anchor: l[1], visits: l[2], open: !on, added: on,
@@ -456,6 +454,5 @@ class Component extends DCLogic {
   }
 }
 </script>
-
-
-</body></html>
+</body>
+</html>

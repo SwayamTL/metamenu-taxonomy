@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../api/types';
-import { compareRow, gapNote, projectSites } from './compare';
+import {
+  MIN_TRAFFIC,
+  compareRow,
+  gapNote,
+  projectSites,
+  statusRule,
+  topCompetitor,
+} from './compare';
 
 const project: Project = {
   id: 1,
@@ -56,5 +63,24 @@ describe('gapNote', () => {
     expect(gapNote({ leader: 0, gap: 0 }, sites)).toBe('Target leads');
     expect(gapNote({ leader: 2, gap: 10 }, sites)).toBe('behind Walmart');
     expect(gapNote({ leader: null, gap: 0 }, sites)).toBe('No traffic yet');
+  });
+});
+
+describe('topCompetitor', () => {
+  it('is the competitor with the most traffic, even when the client leads', () => {
+    expect(topCompetitor([9000, 400, 1200])).toBe(2);
+  });
+
+  it('follows compareRow: no data or no traffic never counts, ties go to the earlier site', () => {
+    expect(topCompetitor([100, null, 0])).toBeNull();
+    expect(topCompetitor([100, 500, 500])).toBe(1);
+    expect(topCompetitor([100])).toBeNull();
+  });
+});
+
+describe('statusRule', () => {
+  it('puts the API threshold in the not-ranking wording', () => {
+    expect(statusRule('not-ranking', 'Target')).toContain(`under ${MIN_TRAFFIC} visits`);
+    expect(statusRule('performing', 'Target')).toMatch(/^Target's page/);
   });
 });

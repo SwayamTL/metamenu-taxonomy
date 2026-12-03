@@ -29,11 +29,12 @@ from sqlalchemy import text
 
 from app.db import SessionLocal
 from app.routers.common import get_project
-from app.routers.subcategories import subcategory_tree
+from app.routers.subcategories import MIN_TRAFFIC, subcategory_tree
 
-# Own pages per (type, site): AI primary labels only, the same labels the API counts.
+# Own pages per (type, site): AI primary labels only, the same labels the API counts. main_traffic is the
+# site's main (highest-traffic) page for the type.
 OWN_PAGES_SQL = """
-SELECT subcategory_id, site_id, count(DISTINCT page_id) AS pages
+SELECT subcategory_id, site_id, count(DISTINCT page_id) AS pages, max(est_monthly_traffic) AS main_traffic
 FROM project_pages
 WHERE project_id = :project_id AND source = 'ai' AND is_primary
 GROUP BY subcategory_id, site_id
@@ -71,12 +72,15 @@ CLIENT_PAGES_SQL = "SELECT url, coalesce(h1[1], '') AS h1 FROM pages WHERE site_
 
 
 def expected_status(own_pages: dict, kw: dict | None, client: int, competitors: list[int]):
-    """The status rule, written out again on purpose so the API's version is checked against it."""
-    if own_pages.get(client):
-        if kw is None or kw["best"] is None:
+    """The status rule, written out again on purpose so the API's version is checked against it.
+    own_pages: site_id -> main page traffic (None = the site has pages, but no traffic data yet)."""
+    if client in own_pages:
+        mine = own_pages[client] or 0
+        if mine < MIN_TRAFFIC:
             return "not-ranking"
-        return "performing" if kw["best"] <= 10 else "potential"
-    if any(own_pages.get(c) for c in competitors) or (kw and kw["gap_keywords"]):
+        best = max((own_pages[c] or 0 for c in competitors if c in own_pages), default=0)
+        return "performing" if mine >= best else "potential"
+    if any(c in own_pages for c in competitors) or (kw and kw["gap_keywords"]):
         return "gap"
     return None
 
@@ -102,7 +106,7 @@ def main(csv_path: str, project_id: int) -> int:
         nodes = {r.id: r for r in db.execute(text(NODES_SQL), p)}
         own_pages = defaultdict(dict)
         for r in db.execute(text(OWN_PAGES_SQL), p):
-            own_pages[r.subcategory_id][r.site_id] = r.pages
+            own_pages[r.subcategory_id][r.site_id] = r.main_traffic
         own_kw = {r.subcategory_id: r._mapping for r in db.execute(text(OWN_KEYWORDS_SQL), p)}
         golden = defaultdict(set)
         for r in db.execute(text(GOLDEN_SQL), p):
@@ -170,7 +174,8 @@ def main(csv_path: str, project_id: int) -> int:
         if want != n.status:
             errors.append(f"{t!r}: the API says {n.status}, the raw rows say {want}")
         if n.status == "gap":
-            comp = ", ".join(f"site {s}: {pages[s]} page(s)" for s in competitors if pages.get(s))
+            comp = ", ".join(f"site {s}: main page {pages[s] if pages[s] is not None else 'no data'} visits/month"
+                             for s in competitors if s in pages)
             gap_reasons[t] = (f"client has no page; " + (f"competitors have pages ({comp})" if comp else
                               "no competitor page") + f"; {kw['gap_keywords'] if kw else 0} keyword(s) only competitors rank for")
     print("   " + ", ".join(f"{k or 'none'}: {v}" for k, v in sorted(counts.items(), key=lambda kv: str(kv[0]))))

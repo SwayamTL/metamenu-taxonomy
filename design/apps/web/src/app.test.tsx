@@ -22,8 +22,15 @@ describe('routes', () => {
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 
-  it('/categories renders the project root from the API', async () => {
+  it('/categories renders All categories', async () => {
     renderAt('/categories');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Categories' }),
+    ).toBeInTheDocument();
+  });
+
+  it('/categories/:id renders that category from the API', async () => {
+    renderAt('/categories/1');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Kitchen Appliances' }),
     ).toBeInTheDocument();
@@ -227,6 +234,79 @@ describe('action plan', () => {
   });
 });
 
+describe('all categories', () => {
+  // Fake tree: four categories trail Best Buy by 3,000 to 4,000 visits (medium priority) and
+  // Waffle Makers has no traffic anywhere.
+  const table = () => screen.findByRole('region', { name: 'Categories' });
+  const names = (t: HTMLElement) =>
+    within(t)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[0]!.textContent);
+
+  it('adds the categories up in the KPI tiles', async () => {
+    renderAt('/categories');
+    const kpis = await screen.findByRole('region', { name: 'Category totals' });
+    expect(within(kpis).getByText('3,000')).toBeInTheDocument(); // Target's traffic
+    expect(within(kpis).getByText(/^13(\.0)?K$/)).toBeInTheDocument(); // total gap
+    expect(within(kpis).getByText('0 of 5')).toBeInTheDocument(); // categories Target leads
+    expect(within(kpis).getByText('14.9%')).toBeInTheDocument(); // 3,000 of 20,200
+  });
+
+  it('sorts by the biggest gap and links each category to its page', async () => {
+    renderAt('/categories');
+    const t = await table();
+    expect(names(t)[0]).toContain('Refrigerators');
+    expect(within(t).getByRole('link', { name: 'Refrigerators' })).toHaveAttribute(
+      'href',
+      '/projects/1/subcategories/94',
+    );
+    const waffles = within(t).getByText('Waffle Makers').closest('tr')!;
+    expect(waffles).toHaveTextContent('No traffic yet');
+  });
+
+  it('filters by priority group and keeps it in the URL', async () => {
+    const { router } = renderAt('/categories');
+    const groups = await screen.findByRole('region', { name: 'Priority groups' });
+    const medium = within(groups).getByRole('button', { name: /^Medium priority\s?4/ });
+    await userEvent.click(medium);
+    expect(router.state.location.search).toBe('?priority=medium');
+    expect(medium).toHaveAttribute('aria-pressed', 'true');
+    expect(names(await table())).toHaveLength(4);
+
+    await userEvent.click(within(groups).getByRole('button', { name: /^High priority\s?0/ }));
+    expect(router.state.location.search).toBe('?priority=high');
+    expect(await table()).toHaveTextContent('No categories in this group.');
+  });
+
+  it('plots the categories that have traffic, each circle a link to its page', async () => {
+    renderAt('/categories');
+    const plot = await screen.findByRole('group', {
+      name: /^4 categories plotted by Target's share/,
+    });
+    const dots = within(plot).getAllByRole('link');
+    expect(dots).toHaveLength(4);
+    const fridge = dots.find((d) => d.getAttribute('aria-label')?.startsWith('Refrigerators:'));
+    expect(fridge).toHaveAttribute('href', '/projects/1/subcategories/94');
+  });
+
+  it('adds a category no recommendation covers to the plan, and takes it out again', async () => {
+    renderAt('/categories');
+    const t = await table();
+    // Refrigerators has the content-gap recommendation; the next row has none.
+    const name = names(t)[1]!.split(/Medium|High|Low|No traffic/)[0]!;
+    const add = await within(t).findByRole('button', { name: `${name}: add to the action plan` });
+    await userEvent.click(add);
+    const inPlan = await within(t).findByRole('button', { name: `${name}: in the action plan` });
+    await waitFor(() => expect(requests).toContain('POST /projects/1/plan-items'));
+    await userEvent.click(inPlan);
+    await within(t).findByRole('button', { name: `${name}: add to the action plan` });
+    await waitFor(() =>
+      expect(requests.some((r) => /^DELETE \/plan-items\/\d+$/.test(r))).toBe(true),
+    );
+  });
+});
+
 describe('category', () => {
   it('lists the child subcategories and filters them by status', async () => {
     renderAt('/categories/1');
@@ -244,7 +324,7 @@ describe('category', () => {
   });
 
   it('names the leader and shows how far behind the client is', async () => {
-    renderAt('/categories');
+    renderAt('/categories/1');
     const card = await screen.findByRole('region', { name: 'Category comparison' });
     // Best Buy 4,000 vs Target 1,000 visits a month.
     expect(within(card).getByText('Traffic gap to the leader, Best Buy')).toBeInTheDocument();
@@ -307,6 +387,16 @@ describe('category', () => {
     ).toBeInTheDocument();
   });
 
+  it('adds a content gap to the action plan from its own page', async () => {
+    renderAt('/categories/1');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Refrigerators: add to the action plan' }),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Refrigerators: in the action plan' }),
+    ).toBeInTheDocument();
+  });
+
   it('explains a category id that does not exist', async () => {
     renderAt('/categories/999');
     expect(await h1('Category not found')).toBeInTheDocument();
@@ -349,24 +439,34 @@ describe('page-level table', () => {
   const rowOf = (c: HTMLElement, name: string) =>
     within(c).getByText(name, { selector: 'a, span' }).closest('tr')!;
 
+  const bucket = (c: HTMLElement, name: RegExp) =>
+    within(within(c).getByRole('region', { name: 'Page groups' })).getByRole('button', { name });
+
   it('splits topics into the four groups and opens the first one with rows', async () => {
     renderAt('/subcategories/70');
     const c = await card();
-    expect(within(c).getByRole('tab', { name: /^Performing well,\s?1$/ })).toHaveAttribute(
-      'aria-selected',
+    // Each group: its count, then the traffic gap summed over its rows.
+    expect(bucket(c, /^Performing well\s?1\s?0\s?Traffic gap$/)).toHaveAttribute(
+      'aria-pressed',
       'true',
     );
-    expect(within(c).getByRole('tab', { name: /^Ranking potential,\s?2$/ })).toBeInTheDocument();
-    expect(within(c).getByRole('tab', { name: /^Not ranking,\s?1$/ })).toBeInTheDocument();
-    expect(within(c).getByRole('tab', { name: /^Content gap,\s?1$/ })).toBeInTheDocument();
-    expect(within(c).getByText('Countertop Microwaves')).toBeInTheDocument();
-    expect(within(c).getByText('Collection · countertop microwave')).toBeInTheDocument();
+    expect(bucket(c, /^Ranking potential\s?2\s?2,086\s?Traffic gap$/)).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(bucket(c, /^Not ranking\s?1\s?350\s?Traffic gap$/)).toBeInTheDocument();
+    expect(bucket(c, /^Content gap\s?1\s?210\s?Traffic gap$/)).toBeInTheDocument();
+    expect(within(c).getByText('Solo Microwaves')).toBeInTheDocument();
+    expect(within(c).getByText('Collection · solo microwave')).toBeInTheDocument();
+    expect(within(rowOf(c, 'Solo Microwaves')).getAllByRole('cell')[4]).toHaveTextContent(
+      'Target leads',
+    );
   });
 
   it('compares each site, marks the leader and keeps the group in the URL', async () => {
     const { router } = renderAt('/subcategories/70');
     const c = await card();
-    await userEvent.click(within(c).getByRole('tab', { name: /^Ranking potential/ }));
+    await userEvent.click(bucket(c, /^Ranking potential/));
     expect(router.state.location.search).toBe('?group=potential');
 
     const cells = within(rowOf(c, 'Microwave Ovens')).getAllByRole('cell');
@@ -377,8 +477,8 @@ describe('page-level table', () => {
       'href',
       'https://www.bestbuy.com/c/page-20',
     );
-    expect(within(rowOf(c, 'Solo Microwaves')).getAllByRole('cell')[4]).toHaveTextContent(
-      'Target leads',
+    expect(within(rowOf(c, 'Countertop Microwaves')).getAllByRole('cell')[4]).toHaveTextContent(
+      '862',
     );
   });
 
@@ -391,7 +491,7 @@ describe('page-level table', () => {
     expect(cells[2]).toHaveTextContent('Not collected');
     expect(cells[4]).toHaveTextContent('behind Walmart');
 
-    await userEvent.click(within(c).getByRole('tab', { name: /^Content gap/ }));
+    await userEvent.click(bucket(c, /^Content gap/));
     expect(
       within(c).getByRole('columnheader', { name: /Content opportunity/ }),
     ).toBeInTheDocument();
@@ -413,9 +513,9 @@ describe('page-level table', () => {
 
     await userEvent.click(within(c).getByRole('button', { name: 'Page' }));
     expect(router.state.location.search).toBe('?group=potential&sort=title%3Aasc');
-    expect(titles()[0]).toContain('Microwave Ovens');
+    expect(titles()[0]).toContain('Countertop Microwaves');
     await userEvent.click(within(c).getByRole('button', { name: 'Page' }));
-    expect(titles()[0]).toContain('Solo Microwaves');
+    expect(titles()[0]).toContain('Microwave Ovens');
     expect(within(c).getByRole('columnheader', { name: /Page/ })).toHaveAttribute(
       'aria-sort',
       'descending',
@@ -425,14 +525,14 @@ describe('page-level table', () => {
   it('filters by text and clears every filter at once', async () => {
     const { router } = renderAt('/subcategories/70?group=potential');
     const c = await card();
-    await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'solo');
+    await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'counter');
     // The table follows the search box a moment later (useDeferredValue), so wait for it.
     expect(await within(c).findByText('Showing 1 of 2')).toBeInTheDocument();
     await userEvent.type(within(c).getByRole('searchbox', { name: 'Filter pages' }), 'xyz');
     expect(await within(c).findByText('No pages match these filters.')).toBeInTheDocument();
     // Every key lands, however fast: the box doesn't wait for the URL.
-    expect(within(c).getByRole('searchbox', { name: 'Filter pages' })).toHaveValue('soloxyz');
-    await waitFor(() => expect(router.state.location.search).toContain('q=soloxyz'));
+    expect(within(c).getByRole('searchbox', { name: 'Filter pages' })).toHaveValue('counterxyz');
+    await waitFor(() => expect(router.state.location.search).toContain('q=counterxyz'));
 
     await userEvent.click(within(c).getByRole('button', { name: 'Clear filters' }));
     expect(router.state.location.search).toBe('?group=potential');
@@ -464,36 +564,33 @@ describe('competitors', () => {
     expect(target[2]).toHaveTextContent('–'); // ranking pages: not loaded yet
   });
 
-  it('marks the page-type sections as sample data', async () => {
+  it('shows collection pages only, marked as sample data', async () => {
     renderAt('/competitors');
-    await screen.findByRole('region', { name: 'Page type performance' });
-    expect(screen.getAllByText('Sample data')).toHaveLength(2);
+    await screen.findByRole('region', { name: 'Collection page performance' });
+    expect(screen.getAllByText('Sample data')).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'Traffic by page type' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Page type' })).not.toBeInTheDocument();
   });
 
-  it('picks a page type and metric, and keeps both in the URL', async () => {
+  it('picks a metric and keeps it in the URL', async () => {
     const { router } = renderAt('/competitors');
-    const card = await screen.findByRole('region', { name: 'Page type performance' });
+    const card = await screen.findByRole('region', { name: 'Collection page performance' });
     expect(
       within(card).getByRole('heading', { name: 'Organic traffic, collection pages' }),
     ).toBeInTheDocument();
 
-    await userEvent.click(within(card).getByRole('radio', { name: 'Blog' }));
-    expect(router.state.location.search).toBe('?type=blog');
-    // Target leads on blog traffic in the sample data.
-    expect(within(card).getAllByRole('row')[1]).toHaveTextContent('Target');
-
     await userEvent.click(within(card).getByRole('radio', { name: 'Ranking pages' }));
-    expect(router.state.location.search).toBe('?type=blog&metric=pages');
+    expect(router.state.location.search).toBe('?metric=pages');
     expect(
-      within(card).getByRole('heading', { name: 'Ranking pages, blog pages' }),
+      within(card).getByRole('heading', { name: 'Ranking pages, collection pages' }),
     ).toBeInTheDocument();
   });
 
-  it('keeps the sample sections when the sites fail to load', async () => {
+  it('keeps the sample section when the sites fail to load', async () => {
     failing.add('GET /projects/1/competitors');
     renderAt('/competitors');
     expect(await screen.findByText("Couldn't load the sites")).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Page type performance' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Collection page performance' })).toBeInTheDocument();
   });
 });
 

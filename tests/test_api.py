@@ -8,6 +8,8 @@ from sqlalchemy import text
 
 from app.db import engine
 from app.main import app
+from app.routers.subcategories import MIN_TRAFFIC, ranking_status
+from app.schemas import KeywordSummary
 
 client = TestClient(app)
 
@@ -50,15 +52,30 @@ def _own_data_nodes():
             UNION SELECT subcategory_id FROM page_subcategories WHERE source = 'ai'""")).scalars())
 
 
+def test_status_compares_traffic_with_the_best_competitor():
+    ks = KeywordSummary()
+    assert ranking_status(500, [400, 100], ks) == "performing"
+    assert ranking_status(500, [500], ks) == "performing"          # the client wins ties
+    assert ranking_status(50, [], ks) == "performing"              # no competitor page to trail
+    assert ranking_status(50, [400], ks) == "potential"
+    assert ranking_status(MIN_TRAFFIC - 1, [400], ks) == "not-ranking"
+    assert ranking_status(0, [], ks) == "not-ranking"
+    assert ranking_status(None, [400], ks) == "gap"
+    assert ranking_status(None, [], KeywordSummary(gap_keywords=3)) == "gap"
+    assert ranking_status(None, [], ks) is None
+
+
 @needs_data
 def test_menu_group_status_follows_its_subtree():
     own = _own_data_nodes()
     for c in client.get(f"/projects/{PROJECT}/subcategories").json():
         if c["id"] in own:
             continue
-        best = c["keywords"]["client_best_position"]
         if c["client_has_page"]:
-            expected = "not-ranking" if best is None else "performing" if best <= 10 else "potential"
+            mine = next(s["traffic"] for s in c["coverage"] if s["role"] == "client")
+            others = [s["traffic"] for s in c["coverage"] if s["role"] == "competitor" and s["pages"]]
+            expected = ("not-ranking" if mine < MIN_TRAFFIC
+                        else "performing" if mine >= max(others, default=0) else "potential")
             assert c["status"] == expected, c["name"]
         else:
             assert c["status"] in ("gap", None), c["name"]
@@ -266,6 +283,33 @@ def test_page_rows_cover_the_subtree_once_per_topic():
     leaf_rows = client.get(f"/projects/{PROJECT}/subcategories/{leaf['id']}/page-rows").json()
     assert [r["subcategory"]["id"] for r in leaf_rows] == [leaf["id"]]
     assert client.get(f"/projects/{PROJECT}/subcategories/999999/page-rows").status_code == 404
+
+
+@needs_data
+def test_page_row_status_agrees_with_its_cells():
+    """Every product type's group is judged on the same main pages its row shows (Stand Mixers once sat under
+    Ranking potential while its own cells said Target leads)."""
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    root = next(n for n in tree if n["level"] == 0)
+    rows = client.get(f"/projects/{PROJECT}/subcategories/{root['id']}/page-rows").json()
+    for r in rows:
+        mine, *others = r["cells"]
+        competitors = [c["traffic"] or 0 for c in others if c["page_id"] is not None]
+        status = ranking_status(None if mine["page_id"] is None else mine["traffic"] or 0, competitors,
+                                KeywordSummary())
+        if status is None:            # no page anywhere: a gap only through keywords
+            assert r["status"] == "gap", r["subcategory"]["name"]
+        else:
+            assert r["status"] == status, r["subcategory"]["name"]
+
+
+def test_min_traffic_matches_the_frontend():
+    """The frontend shows the same threshold in its copy and cell states (design/.../domain/compare.ts)."""
+    from pathlib import Path
+    import re
+    ts = Path(__file__).parents[1] / "design/apps/web/src/domain/compare.ts"
+    match = re.search(r"export const MIN_TRAFFIC = (\d+);", ts.read_text())
+    assert match and int(match.group(1)) == MIN_TRAFFIC
 
 
 @needs_site_stats

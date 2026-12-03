@@ -44,6 +44,7 @@ export * from './data/charts/palette';
 export * from './data/charts/LineChart';
 export * from './data/charts/ChartLegend';
 export * from './data/charts/Bars';
+export * from './data/charts/QuadrantChart';
 
 // Patterns
 export * from './patterns/StatusPills';

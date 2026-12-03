@@ -5,7 +5,7 @@ Reporting queries are plain SQL in text(): they're easier to read and test in ps
 The tree is several levels deep (Fryers > Air Fryers > Air Fryer Inserts). Every number for a node is rolled
 up over its subtree (SUBTREE_CTE), counting each page and keyword once, so a group node like "Fryers" with
 no labels of its own still shows its children's pages, traffic, keywords and status. A leaf is unchanged.
-The one exception is a product type's status: it is judged on its own page and keywords (see _statuses).
+The one exception is a product type's status: it is judged on its own main page and keywords (see _statuses).
 """
 from collections import defaultdict
 
@@ -31,14 +31,19 @@ SELECT t.id, t.parent_id, t.name, t.level,
 FROM tree t ORDER BY t.level, t.name"""
 
 # Pages per node (rolled up over its subtree) per site. AI primary labels only, so a page counts once.
+# main_traffic is the site's main page there: its highest-traffic page, the one the page-level table shows
+# (PAGE_ROW_PAGES_SQL picks the same page). NULL when none of the pages has traffic data yet.
 COVERAGE_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """,
 labelled AS (
-  SELECT DISTINCT st.ancestor_id AS subcategory_id, pp.site_id, pp.role, pp.page_id, pp.est_monthly_traffic
+  SELECT DISTINCT st.ancestor_id AS subcategory_id, pp.site_id, pp.role, pp.page_id, pp.est_monthly_traffic,
+         pp.ranking_keywords_count
   FROM {scope} st
   JOIN project_pages pp ON pp.subcategory_id = st.id
   WHERE pp.project_id = :project_id AND pp.source = 'ai' AND pp.is_primary
 )
-SELECT subcategory_id, site_id, role, count(*) AS pages, coalesce(sum(est_monthly_traffic), 0) AS traffic
+SELECT subcategory_id, site_id, role, count(*) AS pages, coalesce(sum(est_monthly_traffic), 0) AS traffic,
+       max(est_monthly_traffic) AS main_traffic,
+       coalesce(sum(ranking_keywords_count), 0) AS ranking_keywords
 FROM labelled
 GROUP BY subcategory_id, site_id, role
 """
@@ -128,16 +133,24 @@ ORDER BY m.subcategory_id, (k.brand IS NOT NULL), ls.search_volume DESC NULLS LA
 """
 
 
-def ranking_status(client_has_page: bool, competitor_has_pages: bool, ks: KeywordSummary) -> RankingStatus | None:
-    """The Categories-screen bucket. Top 10 = performing, 11-50 = potential, page but no top-50 rank = not ranking,
-    no client page while competitors have one or rank = content gap. Positions come from the client's best
-    ranking URL for the subcategory's keywords, which may not be the category page itself."""
-    if client_has_page:
-        best = ks.client_best_position
-        if best is None:
+# Below this many organic visits a month, a client page counts as earning no traffic ("not ranking").
+MIN_TRAFFIC = 10
+
+
+def ranking_status(client_traffic: int | None, competitor_traffic: list[int], ks: KeywordSummary
+                   ) -> RankingStatus | None:
+    """The Categories-screen bucket, judged on traffic against the competitors' pages for the same node
+    (which traffic figure: see _statuses).
+    client_traffic None = the client has no page; competitor_traffic has one entry per competitor that has a page.
+      performing  : the client earns at least as much as the best competitor (the client wins ties)
+      potential   : the client earns traffic, but a competitor earns more
+      not-ranking : the client has a page that earns under MIN_TRAFFIC visits a month
+      gap         : no client page, while a competitor has one or ranks for the node's keywords"""
+    if client_traffic is not None:
+        if client_traffic < MIN_TRAFFIC:
             return "not-ranking"
-        return "performing" if best <= 10 else "potential"
-    if competitor_has_pages or ks.gap_keywords:
+        return "performing" if client_traffic >= max(competitor_traffic, default=0) else "potential"
+    if competitor_traffic or ks.gap_keywords:
         return "gap"
     return None
 
@@ -167,19 +180,25 @@ def _keyword_summaries(db: Session, params: dict, own: bool = False) -> dict[int
 def _statuses(db: Session, project: ProjectContext, params: dict,
               rolled_coverage: dict, rolled_keywords: dict) -> dict[int, RankingStatus | None]:
     """subcategory_id -> status. A product type (a node with its own keywords or labelled pages) is judged on
-    its OWN page and keywords: Target's mini-fridge page doesn't make "Refrigerators" performing. This is the
-    same scope the rules job uses for content gaps. A menu group (Fryers, the root) has nothing of its own,
-    so it is judged on everything under it."""
+    its OWN pages and keywords: Target's mini-fridge page doesn't make "Refrigerators" performing. This is the
+    same scope the rules job uses for content gaps. It compares each site's MAIN page (its highest-traffic one),
+    the page the page-level table shows, so a row's group always agrees with its cells.
+    A menu group (Fryers, the root) has nothing of its own, so it is judged on the summed traffic of
+    everything under it, the figure the Category table shows."""
     own_coverage = _coverage(db, params, own=True)
     own_keywords = _keyword_summaries(db, params, own=True)
     out = {}
     for node_id in {*rolled_coverage, *rolled_keywords, *own_coverage, *own_keywords}:
         if node_id in own_coverage or node_id in own_keywords:
             per_site, ks = own_coverage.get(node_id, {}), own_keywords.get(node_id, KeywordSummary())
+            field = "main_traffic"
         else:
             per_site, ks = rolled_coverage.get(node_id, {}), rolled_keywords.get(node_id, KeywordSummary())
-        out[node_id] = ranking_status(project.client_site_id in per_site,
-                                      any(s in per_site for s in project.competitor_site_ids), ks)
+            field = "traffic"
+        client = per_site.get(project.client_site_id)
+        out[node_id] = ranking_status(int(client[field] or 0) if client else None,
+                                      [int(per_site[s][field] or 0) for s in project.competitor_site_ids
+                                       if s in per_site], ks)
     return out
 
 
@@ -214,7 +233,8 @@ def subcategory_tree(project: ProjectContext = Depends(get_project), db: Session
             status=statuses.get(c["id"]),
             coverage=[SiteCoverage(site_id=s, role=roles[s],
                                    pages=per_site[s]["pages"] if s in per_site else 0,
-                                   traffic=per_site[s]["traffic"] if s in per_site else 0)
+                                   traffic=per_site[s]["traffic"] if s in per_site else 0,
+                                   ranking_keywords=per_site[s]["ranking_keywords"] if s in per_site else 0)
                       for s in project.site_ids],         # every site listed, zeros included
             keywords=ks,
         ))

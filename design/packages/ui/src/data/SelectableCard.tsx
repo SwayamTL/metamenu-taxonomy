@@ -17,6 +17,7 @@ const selectableVariants = cva(
         warning: 'border-warning-wash-line bg-warning-wash',
         neutral: 'border-line bg-neutral-wash',
         info: 'border-info-wash-line bg-info-wash',
+        danger: 'border-danger-wash-line bg-danger-wash',
       },
       size: {
         /** Filter buckets and options (`.bucket`, `.opt`). */

@@ -11,7 +11,6 @@ import {
   PageHeader,
   PlanToggleButton,
   RankingStatusPill,
-  SourceFooter,
   StatTile,
   Tabs,
   TabsContent,
@@ -27,7 +26,7 @@ import type { Project, Recommendation, SubcategoryDetail, SubcategoryNode } from
 import { useLinks, useProject, useProjectId } from '../../app/project';
 import { PageSkeleton } from '../../components/PageSkeleton';
 import { QueryError } from '../../components/QueryError';
-import { compareRow, gapNote, projectSites } from '../../domain/compare';
+import { compareRow, gapNote, projectSites, topCompetitor } from '../../domain/compare';
 import { enumParam, useUrlState } from '../../lib/urlState';
 import { AuditTab } from './AuditTab';
 import { PageLevelCard } from './PageLevelCard';
@@ -245,15 +244,11 @@ function SubcategoryView({
           </Tabs>
         </>
       )}
-
-      <SourceFooter>
-        Traffic and rankings: DataForSEO. Pages are matched to subcategories by our page mapping.
-      </SourceFooter>
     </>
   );
 }
 
-/** The five tiles: your traffic, the leading competitor's, the gap, and both average positions. */
+/** The five tiles: your traffic, the leading competitor's, the gap, and both sites' ranking keywords. */
 function Metrics({
   project,
   detail,
@@ -268,19 +263,13 @@ function Metrics({
   const yourTraffic = you.page?.traffic ?? 0;
   const traffic = [yourTraffic, ...competitors.map((m) => m.page?.traffic ?? 0)];
   const cmp = compareRow(traffic);
-  // The competitor to show: the leader, or the best competitor when you lead.
-  const topIndex = traffic
-    .slice(1)
-    .reduce((best, v, i) => (v > (traffic[best + 1] ?? -1) ? i : best), 0);
-  const top = competitors[topIndex];
+  // The competitor to show: the leader, or the best competitor when you lead (the first one when
+  // no competitor has traffic).
+  const top = competitors[(topCompetitor(traffic) ?? 1) - 1];
 
-  const positionsOf = (siteId: number | undefined) =>
-    detail.positions.find((p) => p.site_id === siteId);
-  const yourPos = positionsOf(project.client.id);
-  const topPos = positionsOf(top?.siteId);
-  const kwTotal = detail.keywords.keywords;
-  const across = (ranked = 0) => `top 50 for ${ranked} of ${kwTotal} keywords`;
-  const avg = (v: number | null | undefined) => (v == null ? 'Not ranking' : v.toFixed(1));
+  // Keywords the matched page itself ranks for (top 100), the same figure as the match table's
+  // Keywords column. "–" when there is no page or no keyword data for it.
+  const pageKeywords = (n: number | null | undefined) => (n == null ? '–' : formatNumber(n));
 
   const kpis = [
     {
@@ -302,16 +291,16 @@ function Metrics({
       info: 'Traffic of the leading competitor page minus yours. Zero when you lead.',
     },
     {
-      label: 'Your avg. position',
-      value: avg(yourPos?.avg_position),
-      sub: across(yourPos?.keywords_ranked),
-      info: 'Your average Google position over this subcategory’s keywords, counting only the ones where you are in the top 50. It is the best-ranking URL on your site, which may not be the category page.',
+      label: 'Your keywords',
+      value: pageKeywords(you.page?.rankingKeywords),
+      sub: you.page ? 'ranking in the top 100' : 'no page yet',
+      info: 'Google keywords your page ranks for in the top 100',
     },
     {
-      label: `${top?.short ?? 'Competitor'} avg. position`,
-      value: avg(topPos?.avg_position),
-      sub: across(topPos?.keywords_ranked),
-      info: 'That competitor’s average Google position over the same keywords (its best-ranking URL)',
+      label: `${top?.short ?? 'Competitor'} keywords`,
+      value: pageKeywords(top?.page?.rankingKeywords),
+      sub: top?.page ? 'ranking in the top 100' : 'no page yet',
+      info: 'Google keywords the matched competitor page ranks for in the top 100',
     },
   ];
 

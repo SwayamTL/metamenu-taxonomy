@@ -6,7 +6,9 @@ export const paths = {
   root: '/',
   overview: (projectId: number) => `/projects/${projectId}`,
   competitors: (projectId: number) => `/projects/${projectId}/competitors`,
-  /** No id = the project's root category. */
+  /** All categories: every category under the project's root, by priority. */
+  categories: (projectId: number) => `/projects/${projectId}/categories`,
+  /** One category. No id = All categories, which stands for the root. */
   category: (projectId: number, id?: number | string) =>
     id == null ? `/projects/${projectId}/categories` : `/projects/${projectId}/categories/${id}`,
   /** Mock screens link to Microwave Ovens (id 70), a real subcategory with pages on every loaded site. */
@@ -29,6 +31,7 @@ export function linksFor(projectId: number): Links {
   return {
     overview: () => paths.overview(projectId),
     competitors: () => paths.competitors(projectId),
+    categories: () => paths.categories(projectId),
     category: (id) => paths.category(projectId, id),
     subcategory: (id) => paths.subcategory(projectId, id),
     plan: () => paths.plan(projectId),

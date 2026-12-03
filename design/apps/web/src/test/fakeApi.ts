@@ -56,9 +56,10 @@ const node = (
       role: 'client',
       pages: status === 'gap' ? 0 : 2,
       traffic: status === 'gap' ? 0 : 1000,
+      ranking_keywords: status === 'gap' ? 0 : 40,
     },
-    { site_id: 1, role: 'competitor', pages: 5, traffic: 4000 },
-    { site_id: 3, role: 'competitor', pages: 1, traffic: 300 },
+    { site_id: 1, role: 'competitor', pages: 5, traffic: 4000, ranking_keywords: 120 },
+    { site_id: 3, role: 'competitor', pages: 1, traffic: 300, ranking_keywords: 15 },
   ],
   keywords: noKeywords,
 });
@@ -80,9 +81,9 @@ const tree = [
     ...node(300, 'Waffle Makers', 1, null),
     client_has_page: false,
     coverage: [
-      { site_id: 2, role: 'client' as const, pages: 0, traffic: 0 },
-      { site_id: 1, role: 'competitor' as const, pages: 0, traffic: 0 },
-      { site_id: 3, role: 'competitor' as const, pages: 0, traffic: 0 },
+      { site_id: 2, role: 'client' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
+      { site_id: 1, role: 'competitor' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
+      { site_id: 3, role: 'competitor' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
     ],
   },
 ];
@@ -239,17 +240,17 @@ const pageRows: Record<number, PageRow[]> = {
       cell(3, 30, 500),
     ]),
     // Target leads: gap 0.
-    pageRow(74, 'Solo Microwaves', 'potential', 'solo microwave', [
+    pageRow(74, 'Solo Microwaves', 'performing', 'solo microwave', [
       cell(2, 13, 300),
       cell(1, 23, 100),
       cell(3, null),
     ]),
-    pageRow(71, 'Countertop Microwaves', 'performing', 'countertop microwave', [
+    pageRow(71, 'Countertop Microwaves', 'potential', 'countertop microwave', [
       cell(2, 11, 900),
       cell(1, 21, 1762),
       cell(3, null),
     ]),
-    // A Target page that ranks for nothing, and a Best Buy page with no traffic data.
+    // A Target page that earns no traffic, and a Best Buy page with no traffic data.
     pageRow(72, 'Over-the-Range Microwaves', 'not-ranking', 'over the range microwave', [
       cell(2, 12, 0, 0),
       cell(1, 22, null),

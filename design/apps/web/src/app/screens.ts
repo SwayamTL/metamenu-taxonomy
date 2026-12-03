@@ -7,6 +7,7 @@ import { projectQueries } from '../api/queries';
 export const screenModules = {
   overview: async () => (await import('../pages/OverviewPage')).OverviewPage,
   competitors: async () => (await import('../pages/CompetitorsPage')).CompetitorsPage,
+  categories: async () => (await import('../pages/CategoriesPage')).CategoriesPage,
   category: async () => (await import('../pages/CategoryPage')).CategoryPage,
   subcategory: async () => (await import('../pages/subcategory/SubcategoryPage')).SubcategoryPage,
   plan: async () => (await import('../pages/ActionPlanPage')).ActionPlanPage,
@@ -32,6 +33,11 @@ export function warmScreenData(
       return;
     case 'competitors':
       void warm(projectQueries.competitors(projectId));
+      return;
+    case 'categories':
+      void warm(projectQueries.tree(projectId));
+      void warm(projectQueries.recommendations(projectId));
+      void warm(projectQueries.planItems(projectId)); // each row's own "+ Add" state
       return;
     case 'category':
       void warm(projectQueries.tree(projectId));

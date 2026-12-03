@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LineChart } from './LineChart';
 import { ChartLegend } from './ChartLegend';
 import { BarTrack, ComparisonBars, ProgressBar, SplitBar, StackedBar } from './Bars';
+import { QuadrantChart } from './QuadrantChart';
 import { chartPalette } from './palette';
 import { formatCompact } from '../../lib/format';
 
@@ -139,4 +140,45 @@ export const Bars: StoryObj = {
       </div>
     </div>
   ),
+};
+
+export const Quadrant: StoryObj = {
+  render: () => {
+    const categories: Array<[string, number, number, string]> = [
+      // name, client traffic, competitor traffic, colour
+      ['Diapering', 32101, 58953, 'var(--color-danger-solid)'],
+      ['Car seats', 38151, 30453, 'var(--color-success-solid)'],
+      ['Baby formula', 9749, 16460, 'var(--color-warning-icon)'],
+      ['High chairs', 3773, 4493, 'var(--color-chart-2)'],
+      ['Strollers', 35117, 16388, 'var(--color-success-solid)'],
+    ];
+    return (
+      <QuadrantChart
+        aria-label="Categories by client share and combined traffic"
+        points={categories.map(([name, you, them, color]) => ({
+          key: name,
+          label: name,
+          x: you / (you + them),
+          y: you + them,
+          radius: 7 + Math.sqrt(Math.max(0, them - you)) / 14,
+          color,
+          title: name,
+          showLabel: true,
+        }))}
+        yMax={100000}
+        yTicks={[100000, 75000, 50000, 25000, 0]}
+        formatY={(v) => (v ? formatCompact(v) : '0')}
+        xTicks={[0, 0.25, 0.5, 0.75, 1]}
+        formatX={(v) => `${Math.round(v * 100)}%`}
+        xDivider={0.5}
+        yDivider={25000}
+        quadrants={{
+          topLeft: { title: 'Grow here', text: 'Big market, low share' },
+          topRight: { title: 'Protect the lead', text: 'Big market, strong share' },
+          bottomLeft: { title: 'Low return', text: 'Small market, low share' },
+          bottomRight: { title: 'Hold steady', text: 'Small market, strong share' },
+        }}
+      />
+    );
+  },
 };

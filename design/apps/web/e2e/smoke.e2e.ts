@@ -30,32 +30,46 @@ test('the main flow works end to end', async ({ page }) => {
     page.getByRole('region', { name: 'Trend' }).getByRole('heading', { name: 'Organic keywords' }),
   ).toBeVisible();
 
-  // Categories: sort by traffic gap from the header.
+  // All categories: biggest gap first; the header flips the sort and lands in the URL.
   await nav.getByRole('link', { name: 'Categories' }).click();
-  const table = page.getByRole('region', { name: 'Subcategories' });
+  await expect(page.getByRole('heading', { level: 1, name: 'Categories' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Where to focus' })).toBeVisible();
+  const table = page.getByRole('region', { name: 'Categories', exact: true });
+  const gapHeader = table.getByRole('columnheader', { name: /Traffic gap/ });
   await expect(table.getByRole('row').nth(1)).toBeVisible();
   await table.getByRole('button', { name: /Traffic gap/ }).click();
-  await expect(page).toHaveURL(/sort=gap-desc/);
+  await expect(page).toHaveURL(/sort=gap-asc/);
+  await expect(gapHeader).toHaveAttribute('aria-sort', 'ascending');
+  await table.getByRole('button', { name: /Traffic gap/ }).click();
   // Read the first row only once the table has re-sorted.
-  await expect(table.getByRole('columnheader', { name: /Traffic gap/ })).toHaveAttribute(
-    'aria-sort',
-    'descending',
-  );
+  await expect(gapHeader).toHaveAttribute('aria-sort', 'descending');
 
-  // The row with the biggest gap opens its Subcategory page.
+  // The row with the biggest gap opens its page: a category with product types under it opens its
+  // Category page (then its first subcategory), a leaf opens its Subcategory page directly.
   const first = table.getByRole('row').nth(1).getByRole('link').first();
   const name = (await first.textContent())!.trim();
   await first.click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  let screensVisited = 1;
+  if (/\/categories\/\d+/.test(page.url())) {
+    const subcategories = page.getByRole('region', { name: 'Subcategories', exact: true });
+    const child = subcategories.getByRole('row').nth(1).getByRole('link').first();
+    const childName = (await child.textContent())!.trim();
+    await child.click();
+    await expect(page.getByRole('heading', { level: 1, name: childName })).toBeVisible();
+    screensVisited = 2;
+  }
+  await expect(page).toHaveURL(/\/subcategories\/\d+/);
   const card = page.getByRole('region', { name: 'Page-level performance and opportunities' });
-  await expect(card.getByRole('tablist', { name: 'Page groups' })).toBeVisible();
+  await expect(card.getByRole('region', { name: 'Page groups' })).toBeVisible();
   await page.getByRole('tab', { name: 'Page audit and schema' }).click();
   await expect(page).toHaveURL(/tab=audit/);
 
-  // One Back returns to Categories with its sort: tabs and filters replace the history entry
-  // instead of adding one, so Back leaves a screen rather than undoing each click.
-  await page.goBack();
-  await expect(page).toHaveURL(/categories.*sort=gap-desc/);
+  // Back returns to Categories with its sort, one Back per screen: tabs and filters replace the
+  // history entry instead of adding one, so Back leaves a screen rather than undoing each click.
+  for (let i = 0; i < screensVisited; i++) await page.goBack();
+  await expect(page).toHaveURL(/\/categories(\?|$)/);
+  await expect(gapHeader).toHaveAttribute('aria-sort', 'descending');
 
   // Competitors: whole-site traffic for the client and every competitor.
   await nav.getByRole('link', { name: 'Competitors' }).click();

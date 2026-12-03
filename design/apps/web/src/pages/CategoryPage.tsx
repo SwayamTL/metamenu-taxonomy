@@ -24,7 +24,6 @@ import {
   SiteName,
   SiteValueCell,
   SortableHeaderCell,
-  SourceFooter,
   Table,
   TableBody,
   TableCell,
@@ -46,7 +45,14 @@ import { usePrefetchScreen } from '../app/prefetch';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
-import { compareRow, gapNote, projectSites, type ProjectSite } from '../domain/compare';
+import {
+  compareRow,
+  gapNote,
+  projectSites,
+  statusRule,
+  topCompetitor,
+  type ProjectSite,
+} from '../domain/compare';
 import { enumParam, useUrlState } from '../lib/urlState';
 
 type Filter = RankingStatus | 'all';
@@ -55,13 +61,6 @@ type GapSort = 'none' | 'gap-desc' | 'gap-asc';
 const statusOrder: RankingStatus[] = ['performing', 'potential', 'not-ranking', 'gap'];
 const filterParam = enumParam<Filter>(['all', ...statusOrder]);
 const sortParam = enumParam<GapSort>(['none', 'gap-desc', 'gap-asc']);
-
-const bucketInfo: Record<RankingStatus, string> = {
-  performing: 'You have a page and your best keyword ranks in the top 10 on Google',
-  potential: 'You have a page and your best keyword ranks in positions 11 to 50',
-  'not-ranking': 'You have a page but none of its keywords ranks in the top 50',
-  gap: 'You have no page, and a competitor has one or ranks for its keywords',
-};
 
 /** Big numbers compact (55.7M), small ones exact (8,445). */
 const formatValue = (v: number) => (Math.abs(v) >= 100_000 ? formatCompact(v) : formatNumber(v));
@@ -254,7 +253,12 @@ function CategoryView({
       {hasData ? (
         <>
           <ComparisonCard node={node} sites={sites} />
-          <Buckets rows={children} filter={filter} onFilterChange={setFilter} />
+          <Buckets
+            client={project.client.name}
+            rows={children}
+            filter={filter}
+            onFilterChange={setFilter}
+          />
           <SubcategoriesTable
             sites={sites}
             rows={children}
@@ -275,11 +279,6 @@ function CategoryView({
           Comparisons and subcategories appear here once pages are mapped to it.
         </EmptyState>
       )}
-
-      <SourceFooter>
-        Traffic and page counts: DataForSEO and our page mapping. Each row covers the subcategory
-        and everything under it.
-      </SourceFooter>
     </>
   );
 }
@@ -345,10 +344,12 @@ function ComparisonCard({ node, sites }: { node: SubcategoryNode; sites: Project
 }
 
 function Buckets({
+  client,
   rows,
   filter,
   onFilterChange,
 }: {
+  client: string;
   rows: SubcategoryRow[];
   filter: Filter;
   onFilterChange: (f: Filter) => void;
@@ -358,17 +359,18 @@ function Buckets({
       {statusOrder.map((status) => {
         const inBucket = rows.filter((r) => r.node.status === status);
         // Competitor traffic in the bucket: the best competitor per row.
-        const traffic = inBucket.reduce(
-          (sum, r) => sum + Math.max(0, ...r.coverage.slice(1).map((c) => c.traffic)),
-          0,
-        );
+        const traffic = inBucket.reduce((sum, r) => {
+          const values = r.coverage.map((c) => c.traffic);
+          const top = topCompetitor(values);
+          return sum + (top === null ? 0 : values[top]!);
+        }, 0);
         return (
           <BucketCard
             key={status}
             status={status}
             count={inBucket.length}
             traffic={formatValue(traffic)}
-            info={bucketInfo[status]}
+            info={statusRule(status, client)}
             selected={filter === status}
             onSelect={() => onFilterChange(filter === status ? 'all' : status)}
           />

@@ -47,6 +47,7 @@ class SiteCoverage(BaseModel):
     role: Literal["client", "competitor"]
     pages: int
     traffic: int
+    ranking_keywords: int            # keywords those pages rank for (any position), summed over the pages
 
 
 class KeywordSummary(BaseModel):
@@ -68,7 +69,9 @@ RankingStatus = Literal["performing", "potential", "not-ranking", "gap"]
 
 
 class SubcategoryNode(BaseModel):
-    """One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it."""
+    """One tree node. coverage and keywords are ROLLED UP over the node and everything under it. status is
+    rolled up only for a menu group (no pages or keywords of its own); a product type is judged on its own
+    main page and keywords (app/routers/subcategories.py, _statuses)."""
     id: int
     parent_id: Optional[int]
     name: str                        # internal name (stable key)

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All categories</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#161a22;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+a{color:#161a22;text-decoration:none}a:hover{color:#4d5563}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px solid #e1e5eb;background:#ffffff;font-size:14px;color:#232833;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);box-sizing:border-box;white-space:nowrap}
+.ghost:hover{background:#f8f9fb;color:#161a22}
+.ghost.sm{height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.ghost.added{background:#e3f3e9;border-color:#c4e4cf;color:#1c5b3a}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--p);background:var(--p);color:#ffffff;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.12),0 4px 12px -4px rgba(16,24,40,.2);box-sizing:border-box;white-space:nowrap}
+.primary:hover{background:color-mix(in srgb,var(--p) 84%,#0b1020);color:#ffffff}
+.card{box-sizing:border-box;background:#ffffff;border:1px solid #e6e9ee;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.well{box-sizing:border-box;background:#f4f5f8;border:1px solid #e9ecf1;border-radius:18px}
+.tile{box-sizing:border-box;background:#ffffff;border:1px solid #e6e9ee;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08);min-width:0}
+.bucket{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:20px;width:100%;height:100%;padding:20px;border-radius:14px;background:#ffffff;border:1px solid #e6e9ee;box-shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px -12px rgba(16,24,40,.08);transition:border-color .15s, box-shadow .15s}
+.bucket:hover{border-color:#d3d8e0}
+.bucket.hi{background:#fff6f4;border-color:#f6d9d3}
+.bucket.pot{background:#fffaef;border-color:#f4e5c2}
+.bucket.not{background:#f7f8fa;border-color:#e1e5eb}
+.bucket.perf{background:#f1faf4;border-color:#d4ecdd}
+.bucket.on{border-color:var(--p);box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px -12px rgba(16,24,40,.16)}
+.bucket:focus-visible,.seg:focus-visible,.ghost:focus-visible,.primary:focus-visible,.nav:focus-visible,.sortbtn:focus-visible,.mdot:focus-visible{outline:2px solid #161a22;outline-offset:2px}
+.seg{all:unset;cursor:pointer;height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:#5f6878;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg:hover{color:#161a22}
+.seg.on{background:#ffffff;color:#161a22;box-shadow:0 1px 2px rgba(16,24,40,.06),0 0 0 1px #e1e5eb}
+.segs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:#f5f6f8}
+.tt{position:relative;display:inline-flex;align-items:center}
+.tt button{all:unset;cursor:help;display:inline-flex;color:#7d8696;border-radius:50%}
+.tt button:hover,.tt button:focus-visible{color:#161a22}
+.tb{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);opacity:0;pointer-events:none;transition:opacity .15s ease, transform .15s ease;background:#161a22;color:#f5f6f8;font-size:12px;font-weight:400;line-height:1.5;letter-spacing:0;text-transform:none;padding:8px 10px;border-radius:8px;width:max-content;max-width:240px;z-index:30;box-shadow:0 8px 24px -8px rgba(16,24,40,.35);text-align:left;white-space:normal}
+.tt.r .tb{left:auto;right:-6px;transform:translate(0,4px)}
+.tt:hover .tb,.tt:focus-within .tb{opacity:1;transform:translate(-50%,0)}
+.tt.r:hover .tb,.tt.r:focus-within .tb{transform:translate(0,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.track{display:block;height:8px;border-radius:999px;background:#eceff4;overflow:hidden}
+.fill{display:block;height:100%;border-radius:999px}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:#444b58;border:1px solid transparent;box-sizing:border-box}
+.nav:hover{background:#eceef2;color:#161a22}
+.nav.on{background:#ffffff;color:#161a22;border-color:#e1e5eb;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.nav .count{margin-left:auto;min-width:22px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:6px;background:#e1e5eb;color:#232833;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.tree{display:flex;flex-direction:column;gap:1px;margin:2px 0 8px 21px;padding-left:8px;border-left:1px solid #dde1e8}
+.node{display:flex;align-items:center;min-height:32px;border-radius:8px;padding-right:8px;box-sizing:border-box}
+.node:hover{background:#eceef2}
+.node a{display:flex;align-items:center;flex:1 1 auto;min-width:0;font-size:13px;color:#353c48;padding:6px 8px}
+.node a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node.dept a{color:#161a22;font-weight:500}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.tbl th{padding:14px;font-weight:600;font-size:12.5px;color:#232833;text-align:left;background:#ffffff;border-bottom:1.5px solid #d3d8e0;white-space:nowrap}
+.tbl td{padding:16px 14px;border-top:1px solid #e9ecf1;vertical-align:middle}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl th:first-child,.tbl td:first-child{padding-left:24px}
+.tbl th:last-child,.tbl td:last-child{padding-right:24px}
+.tbl tbody tr:hover td{background:#f8f9fb}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.trunc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sub{display:block;font-size:12px;color:#5f6878;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;box-sizing:border-box;line-height:1}
+.pill.sm{height:20px;padding:0 8px;font-size:11px}
+.pill.hi{background:#fde8e6;color:#9a2f24}
+.pill.pot{background:#fdf0d5;color:#7a4f0c}
+.pill.not{background:#eceef2;color:#353c48}
+.pill.perf{background:#e3f3e9;color:#1c5b3a}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.rowmeta{display:flex;align-items:center;gap:8px;min-width:0;margin-top:6px}
+.sortbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sortbtn:hover{color:#161a22}
+.sorti{display:inline-block;min-width:10px;color:#5f6878;font-weight:400}
+.plot{position:relative;height:340px;border-left:1px solid #d3d8e0;border-bottom:1px solid #d3d8e0}
+.quad{position:absolute;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#5f6878;pointer-events:none}
+.quad b{font-size:12.5px;font-weight:600;color:#353c48}
+.mdot{position:absolute;display:block;border-radius:50%;box-sizing:border-box;transform:translate(-50%,-50%)}
+.mdot:hover{filter:brightness(.94)}
+.mlbl{position:absolute;font-size:12.5px;color:#232833;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
+th{font-weight:600}
+</style>
+</helmet>
+
+<div style="--p: {{primary}}; min-height: 100vh; box-sizing: border-box; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+  <aside aria-label="App navigation" style="flex: 0 0 256px; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; gap: 20px">
+    <a href="Overview.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 12px"><img src="/_blob/bff55b88f31e3e66448fc112b4037ad5" alt="Metamenu" width="139" height="24" style="display: block; height: 24px; width: auto"></a>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #e1e5eb; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04)">
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #f5f6f8; border: 1px solid #e6e9ee; box-sizing: border-box; color: #353c48; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">T</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 14px; font-weight: 500">Target</span>
+        <span style="font-size: 12px; color: #5f6878">target.com</span>
+      </div>
+      <button class="ghost" aria-label="Switch project" style="height: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; box-shadow: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
+    </div>
+    <nav aria-label="Analysis" style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #5f6878; padding: 0 12px 8px">Analysis</span>
+      <a class="nav" href="Overview.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>Overview</a>
+      <a class="nav on" href="Categories.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12h-8"></path><path d="M21 6H8"></path><path d="M21 18h-8"></path><path d="M3 6v4c0 1.1.9 2 2 2h3"></path><path d="M3 10v6c0 1.1.9 2 2 2h3"></path></svg>Categories</a>
+      <div class="tree" aria-label="Category tree">
+        <span style="padding: 4px 8px 6px; font-size: 12px; color: #5f6878">From PIM export, 14 Nov</span>
+        <sc-for list="{{tree}}" as="n" hint-placeholder-count="12">
+          <div class="node {{n.cls}}" style="{{n.pad}}"><a href="CategoryV2.dc.html"><span>{{n.name}}</span></a></div>
+        </sc-for>
+      </div>
+      <a class="nav" href="Compare.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Competitors</a>
+      <a class="nav" href="PlanV2.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Action plan<span class="count num">{{planCount}}</span></a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; background: #ffffff; border: 1px solid #e4e7ec; border-radius: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.03),0 12px 40px -20px rgba(16,24,40,.10); padding: 32px 36px 40px; display: flex; flex-direction: column; gap: 28px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; color: #5f6878">All departments</span>
+        <h1 style="margin: 0; font-size: 44px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Categories</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <button class="ghost">
+          <span style="display: inline-flex">
+            <span style="width: 22px; height: 22px; border-radius: 50%; background: #dde1e8; border: 2px solid #ffffff; font-size: 9px; font-weight: 600; color: #353c48; display: inline-flex; align-items: center; justify-content: center">W</span>
+          </span>
+          1 competitor
+        </button>
+        <button class="primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>
+          Export
+        </button>
+      </div>
+    </header>
+
+    <section aria-label="Category totals" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div class="tile" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+            <span class="trunc" style="font-size: 13px; color: #353c48">{{k.label}}</span>
+            <span class="tt r"><button aria-label="{{k.tip}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">{{k.tip}}</span></span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 4px">
+            <span class="num" style="font-size: 28px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap">{{k.value}}</span>
+            <span class="trunc" style="font-size: 12px; color: #5f6878">{{k.sub}}</span>
+          </span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="Priority groups" class="well" style="padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{buckets}}" as="b" hint-placeholder-count="4">
+        <div style="position: relative">
+          <button class="bucket {{b.key}} {{b.cls}}" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}">
+            <span style="padding-right: 24px"><span class="pill {{b.key}}">{{b.label}}</span></span>
+            <span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+              <span class="num" style="font-size: 36px; line-height: 1; font-weight: 500; letter-spacing: -0.03em">{{b.count}}</span>
+              <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+                <span class="num" style="font-size: 14px; color: #161a22">{{b.gap}}</span>
+                <span style="font-size: 12px; color: #5f6878; white-space: nowrap">Traffic gap</span>
+              </span>
+            </span>
+          </button>
+          <span class="tt r" style="position: absolute; top: 22px; right: 18px">
+            <button aria-label="{{b.tip}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button>
+            <span class="tb" role="tooltip">{{b.tip}}</span>
+          </span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="Where to focus" class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Where to focus</h2>
+          <span style="font-size: 13px; color: #444b58">Each circle is a category. Further right means a larger Target share, higher means more traffic at stake, and a bigger circle means a larger traffic gap.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #444b58">
+          <sc-for list="{{tierLegend}}" as="t" hint-placeholder-count="4">
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span class="sdot" style="{{t.dot}}"></span>{{t.label}}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px">
+        <div style="position: relative; width: 48px; height: 340px; flex: 0 0 48px; font-size: 12px; color: #5f6878">
+          <sc-for list="{{yTicks}}" as="y" hint-placeholder-count="5">
+            <span class="num" style="position: absolute; right: 0; transform: translateY(-50%); {{y.style}}">{{y.label}}</span>
+          </sc-for>
+        </div>
+        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div class="plot" role="img" aria-label="{{matrixAria}}">
+            <div style="position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed #c9cfd9; {{fairStyle}}"></div>
+            <div style="position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed #c9cfd9; {{bigStyle}}"></div>
+            <span class="quad" style="top: 142px; left: 12px"><b>Grow here</b>Big market, low Target share</span>
+            <span class="quad" style="top: 10px; right: 12px; text-align: right; align-items: flex-end"><b>Protect the lead</b>Big market, strong share</span>
+            <span class="quad" style="bottom: 10px; left: 12px"><b>Low return</b>Small market, low share</span>
+            <span class="quad" style="bottom: 10px; right: 12px; text-align: right; align-items: flex-end"><b>Hold steady</b>Small market, strong share</span>
+            <sc-for list="{{dots}}" as="d" hint-placeholder-count="9">
+              <a class="mdot" href="CategoryV2.dc.html" style="{{d.style}}" title="{{d.title}}" aria-label="{{d.title}}"></a>
+              <span class="mlbl" style="{{d.lblStyle}}">{{d.name}}</span>
+            </sc-for>
+          </div>
+          <div style="position: relative; height: 16px; font-size: 12px; color: #5f6878">
+            <sc-for list="{{xTicks}}" as="x" hint-placeholder-count="5">
+              <span class="num" style="position: absolute; white-space: nowrap; {{x.style}}">{{x.label}}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #5f6878">
+            <span>Target share of organic traffic against Walmart. The dashed line is an even split.</span>
+            <span>Height: combined monthly organic traffic of both sites.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Categories" class="card" style="overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px">
+        <div style="display: flex; align-items: baseline; gap: 10px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Categories</h2>
+          <span class="num" style="font-size: 14px; color: #5f6878">{{rowCount}}</span>
+        </div>
+        <div class="segs" role="group" aria-label="Filter by priority">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="5">
+            <button class="seg {{f.cls}}" onClick="{{f.pick}}" aria-pressed="{{f.pressed}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="tbl" style="min-width: 1060px">
+          <thead>
+            <tr>
+              <th style="width: 330px">Category</th>
+              <sc-for list="{{siteCols}}" as="c" hint-placeholder-count="3">
+                <th class="r" style="width: 150px"><span style="display: inline-flex; align-items: center; gap: 7px"><span class="sdot" style="{{c.dot}}"></span>{{c.name}}</span></th>
+              </sc-for>
+              <th class="r" style="width: 170px" aria-sort="{{gapAriaSort}}"><span style="display: inline-flex; align-items: center; gap: 6px"><button class="sortbtn" onClick="{{sortGap}}">Traffic gap<span class="sorti" aria-hidden="true">{{gapArrow}}</span></button>
+                <span class="tt r"><button aria-label="Monthly organic traffic of the category's leading site minus Target's. Zero when Target leads."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic of the category's leading site minus Target's. Zero when Target leads.</span></span></span></th>
+              <th class="r" style="width: 96px"><span class="sr">Action plan</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+              <tr>
+                <td>
+                  <a href="CategoryV2.dc.html" class="trunc" title="{{r.name}}" style="color: #161a22; font-weight: 500">{{r.name}}</a>
+                  <span class="rowmeta"><span class="pill sm {{r.tier}}">{{r.tierLabel}}</span><span class="trunc" style="font-size: 12px; color: #5f6878">{{r.meta}}</span></span>
+                </td>
+                <sc-for list="{{r.sites}}" as="s" hint-placeholder-count="3">
+                  <td class="r" style="{{s.tdStyle}}">
+                    <span class="trunc num" style="font-size: 14.5px; {{s.mainStyle}}">{{s.main}}<span class="sr">{{s.srWin}}</span></span>
+                    <span class="sub num">{{s.pages}}</span>
+                  </td>
+                </sc-for>
+                <td class="r">
+                  <span class="trunc num" style="font-size: 14.5px; {{r.gapStyle}}">{{r.gap}}</span>
+                  <span class="sub">{{r.gapNote}}</span>
+                  <span class="track" style="height: 5px; margin-top: 6px"><span class="fill" style="margin-left: auto; {{r.gapFill}}"></span></span>
+                </td>
+                <td class="r"><button class="ghost sm {{r.planCls}}" aria-pressed="{{r.planPressed}}" aria-label="{{r.planAria}}" onClick="{{r.togglePlan}}">{{r.planLabel}}</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 24px; border-top: 1px solid #e9ecf1; font-size: 12.5px; color: #444b58">
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #eef1fb; border: 1px solid #d6defc"></span>Shaded and bold: the site with the most traffic in that row</span>
+        <span>Priority: high for a gap of 10K or more, medium for 3K to 10K, low under 3K</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":2330}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const self = this;
+    const st = this.state || {};
+    const filter = st.filter || 'all';
+    const gapSort = st.gapSort || 'desc';
+    const plan = st.plan || {};
+    const fmt = function (n) { return n.toLocaleString('en-US'); };
+    const kFmt = function (v) { return v >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(v); };
+
+    const SITES = ['Target', 'Walmart'];
+    const SITE = { 'Target': 'var(--p)', 'Walmart': '#d97706' };
+
+    // Sidebar: departments and their categories
+    const depts = [
+      { name: 'Baby', kids: ['Diapering', 'Car seats', 'Baby clothing', 'Nursery furniture', 'Strollers'] },
+      { name: 'Feeding', kids: ['Baby formula', 'Bottle feeding', 'Breastfeeding', 'High chairs'] },
+      { name: 'Baby gear', kids: ['Swings and activity gear', 'Baby safety', 'Playards and travel beds'] }
+    ];
+    const tree = [];
+    depts.forEach(function (d) {
+      tree.push({ name: d.name, cls: 'dept', pad: '' });
+      d.kids.forEach(function (k) { tree.push({ name: k, cls: '', pad: 'padding-left: 12px;' }); });
+    });
+
+    // Rows: category, department, subcategories, subcategories where Target trails, content gaps,
+    // then [monthly organic traffic, pages] for Target and Walmart
+    const raw = [
+      ['Diapering', 'Baby', 20, 0, 0, [32101, 732], [58953, 947]],
+      ['Car seats', 'Baby', 11, 0, 0, [38151, 570], [30453, 838]],
+      ['Baby clothing', 'Baby', 14, 0, 0, [41046, 1890], [15363, 2378]],
+      ['Nursery furniture', 'Baby', 25, 0, 0, [31502, 595], [26415, 1436]],
+      ['Strollers', 'Baby', 17, 0, 0, [35117, 656], [16388, 624]],
+      ['Baby formula', 'Feeding', 8, 0, 0, [9749, 59], [16460, 277]],
+      ['Bottle feeding', 'Feeding', 10, 0, 0, [15913, 243], [8057, 518]],
+      ['Breastfeeding', 'Feeding', 13, 0, 0, [14305, 269], [4490, 506]],
+      ['High chairs', 'Feeding', 5, 0, 0, [3773, 177], [4493, 199]],
+      ['Swings and activity gear', 'Baby gear', 13, 0, 0, [21875, 510], [22557, 600]],
+      ['Baby safety', 'Baby gear', 13, 0, 0, [6227, 93], [8451, 353]],
+      ['Playards and travel beds', 'Baby gear', 4, 0, 0, [2183, 71], [4019, 124]]
+    ];
+
+    // Winner: most organic traffic in the row (Target on a tie). Gap: winner minus Target, 0 when Target wins.
+    const winOf = function (r) { let w = 0; for (let i = 1; i < SITES.length; i++) { if (r[5 + i][0] > r[5 + w][0]) { w = i; } } return w; };
+    const gapOf = function (r) { return r[5 + winOf(r)][0] - r[5][0]; };
+    const tierOf = function (r) { const g = gapOf(r); if (winOf(r) === 0) return 'perf'; return g >= 10000 ? 'hi' : g >= 3000 ? 'pot' : 'not'; };
+    const tierDefs = {
+      hi: { label: 'High priority', color: '#b42318', tip: 'Walmart leads by 10K or more visits a month' },
+      pot: { label: 'Medium priority', color: '#b7791f', tip: 'Walmart leads by 3K to 10K visits a month' },
+      not: { label: 'Low priority', color: '#7d8696', tip: 'Walmart leads by less than 3K visits a month' },
+      perf: { label: 'Target leads', color: '#1c7a4a', tip: 'Target has the most organic traffic in the category' }
+    };
+    const tierOrder = ['hi', 'pot', 'not', 'perf'];
+    const maxGap = Math.max.apply(null, raw.map(gapOf)) || 1;
+
+    const allRows = raw.map(function (r) {
+      const w = winOf(r);
+      const gap = gapOf(r);
+      const tier = tierOf(r);
+      const inPlan = !!plan[r[0]];
+      return {
+        gapVal: gap, tier: tier, tierLabel: tierDefs[tier].label, name: r[0],
+        meta: r[1] + ' · ' + r[2] + ' product types',
+        sites: SITES.map(function (s, i) {
+          const c = r[5 + i];
+          const win = i === w;
+          return {
+            main: fmt(c[0]),
+            mainStyle: win ? 'color: #161a22; font-weight: 600;' : 'color: #353c48;',
+            srWin: win ? ' (most traffic)' : '',
+            tdStyle: win ? 'background: color-mix(in srgb, ' + SITE[s] + ' 9%, #ffffff);' : '',
+            pages: fmt(c[1]) + ' pages'
+          };
+        }),
+        gap: fmt(gap),
+        gapNote: w === 0 ? 'Target leads' : 'behind ' + SITES[w],
+        gapStyle: gap > 0 ? 'color: #161a22; font-weight: 600;' : 'color: #1c5b3a; font-weight: 600;',
+        gapFill: 'width: ' + (gap / maxGap * 100).toFixed(1) + '%; background: ' + SITE[SITES[w]] + ';',
+        planCls: inPlan ? 'added' : '', planPressed: inPlan ? 'true' : 'false', planLabel: inPlan ? 'In plan' : '+ Add',
+        planAria: (inPlan ? 'Remove ' : 'Add ') + r[0] + (inPlan ? ' from' : ' to') + ' the action plan',
+        togglePlan: function () { const p = Object.assign({}, plan); if (inPlan) { delete p[r[0]]; } else { p[r[0]] = true; } self.setState({ plan: p }); }
+      };
+    });
+    const filtered = filter === 'all' ? allRows : allRows.filter(function (r) { return r.tier === filter; });
+    const rows = filtered.slice().sort(function (a, b) { return gapSort === 'desc' ? b.gapVal - a.gapVal : a.gapVal - b.gapVal; });
+
+    // Totals
+    const sum = function (i) { return raw.reduce(function (a, r) { return a + r[5 + i][0]; }, 0); };
+    const tTot = sum(0), allTot = sum(0) + sum(1);
+    const gapTot = raw.reduce(function (a, r) { return a + gapOf(r); }, 0);
+    const leads = raw.filter(function (r) { return winOf(r) === 0; }).length;
+    const kpis = [
+      { label: 'Target category traffic', value: kFmt(tTot), sub: 'visits a month across ' + raw.length + ' categories', tip: 'Monthly organic traffic to Target pages in these categories' },
+      { label: 'Total traffic gap', value: kFmt(gapTot), sub: 'visits a month behind the leaders', tip: 'Sum of each category’s traffic gap: leading site minus Target' },
+      { label: 'Categories Target leads', value: leads + ' of ' + raw.length, sub: 'more traffic than Walmart', tip: 'Categories where Target has more organic traffic than Walmart' },
+      { label: 'Target share of traffic', value: (tTot / allTot * 100).toFixed(1) + '%', sub: 'of both sites combined', tip: 'Target traffic divided by the combined traffic of Target and Walmart' }
+    ];
+
+    const buckets = tierOrder.map(function (k) {
+      const inT = raw.filter(function (r) { return tierOf(r) === k; });
+      const on = filter === k;
+      return {
+        key: k, label: tierDefs[k].label, tip: tierDefs[k].tip, count: inT.length,
+        gap: kFmt(inT.reduce(function (a, r) { return a + gapOf(r); }, 0)),
+        cls: on ? 'on' : '', pressed: on ? 'true' : 'false',
+        pick: function () { self.setState({ filter: on ? 'all' : k }); }
+      };
+    });
+    const filters = [{ key: 'all', label: 'All' }].concat(tierOrder.map(function (k) { return { key: k, label: tierDefs[k].label }; })).map(function (f) {
+      const on = filter === f.key;
+      return { label: f.label, cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ filter: f.key }); } };
+    });
+
+    // Matrix: x = Target share (20% to 80%), y = combined traffic on a square-root scale (0 to 80K)
+    const X0 = 20, X1 = 80, YMAX = 100000;
+    const xp = function (share) { return (share - X0) / (X1 - X0) * 100; };
+    const yp = function (v) { return (1 - Math.sqrt(v / YMAX)) * 100; };
+    const leftLabels = { 'Strollers': true, 'Baby clothing': true, 'Breastfeeding': true, 'Bottle feeding': true, 'Nursery furniture': true };
+    const dots = raw.map(function (r) {
+      const tot = r[5][0] + r[6][0];
+      const share = r[5][0] / tot * 100;
+      const x = xp(share), y = yp(tot);
+      const rad = 7 + Math.sqrt(gapOf(r)) / 14;
+      const col = tierDefs[tierOf(r)].color;
+      const side = leftLabels[r[0]] ? 'right: ' + (100 - x).toFixed(2) + '%; margin-right: ' + (rad + 6).toFixed(0) + 'px;' : 'left: ' + x.toFixed(2) + '%; margin-left: ' + (rad + 6).toFixed(0) + 'px;';
+      return {
+        name: r[0],
+        title: r[0] + ': Target share ' + share.toFixed(1) + '%, combined traffic ' + kFmt(tot) + ', traffic gap ' + fmt(gapOf(r)),
+        style: 'left: ' + x.toFixed(2) + '%; top: ' + y.toFixed(2) + '%; width: ' + (rad * 2).toFixed(0) + 'px; height: ' + (rad * 2).toFixed(0) + 'px; background: color-mix(in srgb, ' + col + ' 22%, #ffffff); border: 1.5px solid ' + col + ';',
+        lblStyle: side + ' top: ' + y.toFixed(2) + '%;'
+      };
+    });
+    const yTicks = [100000, 75000, 50000, 25000, 0].map(function (v) { return { label: v ? kFmt(v).replace('.0K', 'K') : '0', style: 'top: ' + yp(v).toFixed(2) + '%;' }; });
+    const xTicks = [20, 35, 50, 65, 80].map(function (v, i) { return { label: v + '%', style: i === 0 ? 'left: 0;' : i === 4 ? 'right: 0;' : 'left: ' + xp(v).toFixed(2) + '%; transform: translateX(-50%);' }; });
+
+    return {
+      primary: this.props.primary ?? '#2f4ad9',
+      tree: tree, planCount: String(Object.keys(plan).length + 8),
+      kpis: kpis, buckets: buckets, filters: filters, rows: rows, rowCount: String(raw.length),
+      siteCols: SITES.map(function (s) { return { name: s, dot: 'background: ' + SITE[s] + ';' }; }),
+      gapArrow: gapSort === 'desc' ? '↓' : '↑',
+      gapAriaSort: gapSort === 'desc' ? 'descending' : 'ascending',
+      sortGap: function () { self.setState({ gapSort: gapSort === 'desc' ? 'asc' : 'desc' }); },
+      tierLegend: tierOrder.map(function (k) { return { label: tierDefs[k].label, dot: 'background: ' + tierDefs[k].color + ';' }; }),
+      dots: dots, yTicks: yTicks, xTicks: xTicks,
+      fairStyle: 'left: ' + xp(50).toFixed(2) + '%;',
+      bigStyle: 'top: ' + yp(40000).toFixed(2) + '%;',
+      matrixAria: 'Categories plotted by Target share of traffic against combined traffic of Target and Walmart; circle size shows the traffic gap'
+    };
+  }
+}
+</script>
+</body>
+</html>

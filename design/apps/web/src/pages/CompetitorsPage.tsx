@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Settings2 } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   BarTrack,
   Button,
   Card,
   CardHeader,
   ChartLegend,
-  IconButton,
   InfoTip,
   LineChart,
   PageHeader,
@@ -15,16 +14,12 @@ import {
   SegmentedControl,
   SiteName,
   Skeleton,
-  SourceFooter,
-  StackedBar,
-  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
-  Tooltip,
   chartPalette,
   cn,
   formatCompact,
@@ -39,7 +34,6 @@ import { niceTicks } from '../lib/chartAxis';
 import { enumParam, useUrlState } from '../lib/urlState';
 import {
   pageTypeHistory,
-  pageTypes,
   rankingPagesByType,
   trafficMix,
   type HistoryMetric,
@@ -47,16 +41,7 @@ import {
 } from '../mocks/competitors';
 import { trafficMonths } from '../mocks/overview';
 
-const typeColors: Record<PageType, { color: string; text: string }> = {
-  collection: { color: chartPalette.brand, text: 'var(--color-on-brand)' },
-  product: { color: chartPalette.ink, text: 'var(--color-on-brand)' },
-  blog: { color: chartPalette.stone, text: 'var(--color-ink)' },
-  other: { color: chartPalette.mist, text: 'var(--color-ink-3)' },
-};
-
-const pageTypeParam = enumParam<PageType>(['collection', 'product', 'blog', 'other']);
 const metricParam = enumParam<HistoryMetric>(['traffic', 'pages']);
-const otherParam = enumParam(['hide', 'show'] as const);
 
 const monthLabel = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
@@ -102,7 +87,10 @@ export function CompetitorsPage() {
       />
 
       <Card aria-label="Organic traffic">
-        <CardHeader title="Organic traffic" />
+        <CardHeader
+          title="Organic traffic"
+          addon={month && <span className="text-small text-muted">{monthLabel(month)}</span>}
+        />
         {sites.error ? (
           <div className="px-6 pb-6">
             <QueryError
@@ -120,13 +108,7 @@ export function CompetitorsPage() {
         )}
       </Card>
 
-      <TrafficMixCard project={project} />
-      <PageTypePerformanceCard project={project} />
-
-      <SourceFooter>
-        Organic traffic: DataForSEO Labs{month ? `, ${monthLabel(month)}` : ''}. Page types: sample
-        data until the sites&apos; ranking pages are classified.
-      </SourceFooter>
+      <CollectionPerformanceCard project={project} />
     </>
   );
 }
@@ -180,89 +162,11 @@ function OrganicTrafficTable({ sites }: { sites: SiteSummary[] }) {
   );
 }
 
-/** Each site's organic traffic split by page type, as shares. */
-function TrafficMixCard({ project }: { project: Project | null }) {
-  const [other, setOther] = useUrlState('other', 'hide', otherParam);
-  const colorOf = useSiteColors(project);
-  const shownTypes = other === 'hide' ? pageTypes.filter((t) => t.key !== 'other') : pageTypes;
-  const totalOf = (row: (typeof trafficMix)[number]) =>
-    shownTypes.reduce((sum, t) => sum + row[t.key], 0);
-
-  return (
-    <Card aria-label="Traffic by page type" padding="md" className="flex flex-col gap-6">
-      <CardHeader
-        inset={false}
-        title="Traffic by page type"
-        addon={<SampleBadge />}
-        actions={
-          <>
-            <Switch
-              label='Exclude "Other"'
-              labelAddon={
-                <InfoTip
-                  align="end"
-                  content="Other covers pages we could not classify as collection, product or blog. Hiding it makes the three main page types easier to compare."
-                />
-              }
-              checked={other === 'hide'}
-              onCheckedChange={(hide) => setOther(hide ? 'hide' : 'show')}
-            />
-            <Tooltip content="Page type rules" align="end">
-              <IconButton variant="outline" aria-label="Page type rules">
-                <Settings2 size={16} aria-hidden />
-              </IconButton>
-            </Tooltip>
-          </>
-        }
-      />
-      <ChartLegend
-        aria-label="Page types"
-        className="gap-5 text-small"
-        items={shownTypes.map((t) => ({
-          key: t.key,
-          label: t.label,
-          color: typeColors[t.key].color,
-          shape: 'square' as const,
-        }))}
-      />
-      <div className="flex flex-col gap-[18px]">
-        {trafficMix.map((row) => {
-          const site = colorOf(row.name);
-          return (
-            <div
-              key={row.name}
-              className="grid grid-cols-[minmax(120px,160px)_minmax(0,1fr)_minmax(72px,96px)] items-center gap-5"
-            >
-              <SiteName name={row.name} color={site.color} you={site.you} className="text-body" />
-              <StackedBar
-                scale={1}
-                showPercentages
-                formatValue={(v) => `${formatNumber(v)} visits`}
-                segments={shownTypes.map((t) => ({
-                  key: t.key,
-                  label: t.label,
-                  value: row[t.key],
-                  color: typeColors[t.key].color,
-                  textColor: typeColors[t.key].text,
-                }))}
-              />
-              <span className="text-right text-body tabular-nums">
-                {formatCompact(totalOf(row))}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-/** One page type at a time: traffic, pages and traffic per page per site, then its 24-month trend. */
-function PageTypePerformanceCard({ project }: { project: Project | null }) {
-  const [type, setType] = useUrlState<PageType>('type', 'collection', pageTypeParam);
+/** Collection pages only: traffic, pages and traffic per page per site, then their 24-month trend. */
+function CollectionPerformanceCard({ project }: { project: Project | null }) {
+  const type: PageType = 'collection';
   const [metric, setMetric] = useUrlState<HistoryMetric>('metric', 'traffic', metricParam);
   const colorOf = useSiteColors(project);
-  const typeLabel = pageTypes.find((t) => t.key === type)!.label;
 
   const rows = trafficMix
     .map((m) => ({ name: m.name, traffic: m[type], pages: rankingPagesByType[type][m.name] ?? 0 }))
@@ -283,23 +187,17 @@ function PageTypePerformanceCard({ project }: { project: Project | null }) {
   const range = `${trafficMonths[0]!.long} to ${trafficMonths[23]!.long}`;
 
   return (
-    <Card aria-label="Page type performance">
-      <div className="flex flex-wrap items-end justify-between gap-4 px-6 py-5">
-        <div className="flex flex-col gap-1">
-          <span className="inline-flex items-center gap-2.5">
-            <h2 className="m-0 text-heading font-medium tracking-heading">Page type performance</h2>
-            <SampleBadge />
-          </span>
-          <span className="text-small text-muted">
-            Pick a page type to compare sites. The chart below follows this choice.
-          </span>
-        </div>
-        <SegmentedControl
-          aria-label="Page type"
-          value={type}
-          onValueChange={setType}
-          options={pageTypes.map((t) => ({ value: t.key, label: t.label }))}
-        />
+    <Card aria-label="Collection page performance">
+      <div className="flex flex-col gap-1 px-6 py-5">
+        <span className="inline-flex items-center gap-2.5">
+          <h2 className="m-0 text-heading font-medium tracking-heading">
+            Collection page performance
+          </h2>
+          <SampleBadge />
+        </span>
+        <span className="text-small text-muted">
+          Collection pages only: category and subcategory listing pages.
+        </span>
       </div>
       <Table minWidth={860}>
         <colgroup>
@@ -313,7 +211,12 @@ function PageTypePerformanceCard({ project }: { project: Project | null }) {
             <TableHeaderCell>Website</TableHeaderCell>
             <TableHeaderCell align="right">Monthly organic traffic</TableHeaderCell>
             <TableHeaderCell align="right">Ranking pages</TableHeaderCell>
-            <TableHeaderCell align="right">Avg. traffic per page</TableHeaderCell>
+            <TableHeaderCell
+              align="right"
+              info="Monthly organic traffic divided by ranking pages, for collection pages"
+            >
+              Avg. traffic per page
+            </TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -348,9 +251,7 @@ function PageTypePerformanceCard({ project }: { project: Project | null }) {
       <div className="flex flex-col gap-5 border-t border-line-faint p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h3 className="m-0 text-title font-semibold">
-              {metricLabel}, {typeLabel.toLowerCase()} pages
-            </h3>
+            <h3 className="m-0 text-title font-semibold">{metricLabel}, collection pages</h3>
             <span className="text-small text-muted">Monthly, {range}</span>
           </div>
           <SegmentedControl
@@ -369,7 +270,7 @@ function PageTypePerformanceCard({ project }: { project: Project | null }) {
           items={series.map((s) => ({ key: s.key, label: s.label, color: s.color }))}
         />
         <LineChart
-          aria-label={`Monthly ${metricLabel.toLowerCase()} for ${typeLabel.toLowerCase()} pages, ${range}`}
+          aria-label={`Monthly ${metricLabel.toLowerCase()} for collection pages, ${range}`}
           series={series}
           labels={trafficMonths.map((m) => m.long)}
           xTickStep={4}

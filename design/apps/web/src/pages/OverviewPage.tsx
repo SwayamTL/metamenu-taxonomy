@@ -12,7 +12,6 @@ import {
   PageHeader,
   SegmentedControl,
   SelectableStatTile,
-  SourceFooter,
   SplitBar,
   Well,
   chartPalette,
@@ -189,11 +188,6 @@ function OverviewView({ data }: { data: Overview }) {
           setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]))
         }
       />
-
-      <SourceFooter>
-        {data.source}, {monthLabel(data.month, 'long')}. Paid traffic and paid keywords are patchy
-        in this source: treat them as rough.
-      </SourceFooter>
     </>
   );
 }

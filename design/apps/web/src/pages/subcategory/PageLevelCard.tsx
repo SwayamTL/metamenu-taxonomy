@@ -3,13 +3,11 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarTrack,
+  BucketCard,
   Button,
   Card,
   CellStack,
-  CountTabs,
   PlanToggleButton,
-  RankingStatusDot,
-  Select,
   SiteDot,
   SiteValueCell,
   Skeleton,
@@ -21,9 +19,10 @@ import {
   TableHeaderCell,
   TableRow,
   TextField,
+  Well,
   cn,
+  formatCompact,
   formatNumber,
-  rankingStatusMeta,
   truncateMiddle,
   type RankingStatus,
 } from '@metamenu/ui';
@@ -32,10 +31,9 @@ import type { Recommendation } from '../../api/types';
 import { usePrefetchScreen } from '../../app/prefetch';
 import { useLinks } from '../../app/project';
 import { QueryError } from '../../components/QueryError';
-import { gapNote, type ProjectSite } from '../../domain/compare';
+import { gapNote, statusRule, type ProjectSite } from '../../domain/compare';
 import {
   enumParam,
-  stringParam,
   useClearUrlState,
   useUrlState,
   useUrlText,
@@ -45,7 +43,6 @@ import {
   firstGroup,
   groups,
   matchesQuery,
-  pageTypeLabel,
   parseSort,
   sortRows,
   toTableRows,
@@ -65,15 +62,18 @@ const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, '') || '/';
 function description(group: RankingStatus, client: string): string {
   switch (group) {
     case 'performing':
-      return `${client} pages whose best keyword ranks in the top 10, next to the matching page on each competitor's site. Protect these first.`;
+      return `Topics where ${client}'s page gets at least as much traffic as each competitor's equivalent page. Protect these first.`;
     case 'potential':
-      return `${client} pages whose best keyword ranks 11 to 50. The traffic gap is how much more the leading site earns from its page.`;
+      return `${client} has a page with traffic, but a competitor's equivalent page earns more. The traffic gap is the difference.`;
     case 'not-ranking':
-      return `${client} pages with no top 50 ranking for their keywords. Competitor pages show what the topic is worth.`;
+      return `${client} has a page but it earns almost no traffic. Competitor pages show what the topic is worth.`;
     case 'gap':
-      return `Topics competitors cover with their own page and ${client} doesn't. The leading competitor's traffic is a rough benchmark for a new page.`;
+      return `Topics competitors cover with their own page and ${client} doesn't. The leading competitor's traffic is a benchmark for a new page.`;
   }
 }
+
+/** Gaps can be large (55.7K) or small (8,445): compact from 10K up. */
+const formatGap = (v: number) => (v >= 10_000 ? formatCompact(v) : formatNumber(v));
 
 /**
  * "Page-level performance and opportunities": one row per topic under this subcategory, each site's
@@ -165,7 +165,6 @@ function PageTable({
 
   const [groupRaw, setGroup] = useUrlState('group', '', groupParam);
   const [search, setSearch] = useUrlText('q');
-  const [type, setType] = useUrlState('type', 'all', stringParam);
   const [sortRaw, setSort] = useUrlState('sort', DEFAULT_SORT, sortParam);
   // Typing stays instant; the table catches up a moment later on big lists.
   const deferredSearch = useDeferredValue(search);
@@ -177,16 +176,13 @@ function PageTable({
   const shown = useMemo(
     () =>
       sortRows(
-        inGroup.filter(
-          (r) => (type === 'all' || r.row.page_type === type) && matchesQuery(r, deferredSearch),
-        ),
+        inGroup.filter((r) => matchesQuery(r, deferredSearch)),
         sort.key,
         sort.dir,
       ),
-    [inGroup, type, deferredSearch, sort.key, sort.dir],
+    [inGroup, deferredSearch, sort.key, sort.dir],
   );
-  const types = [...new Set(all.map((r) => r.row.page_type))];
-  const filtered = search.trim() !== '' || type !== 'all';
+  const filtered = search.trim() !== '';
   const maxGap = Math.max(1, ...shown.map((r) => r.gap ?? 0));
   const client = sites[0]!.site.name;
 
@@ -198,21 +194,28 @@ function PageTable({
   const sortOf = (key: SortKey) => (sort.key === key ? sort.dir : undefined);
 
   return (
-    <CountTabs
-      label="Page groups"
-      value={group}
-      onValueChange={setGroup}
-      className="gap-0"
-      tabs={groups.map((g) => ({
-        value: g,
-        label: rankingStatusMeta[g].label,
-        count: all.filter((r) => r.row.status === g).length,
-        icon: <RankingStatusDot status={g} />,
-      }))}
-      // The tab list sits in the card's padding; the panel runs edge to edge for the table.
-      panelClassName="pt-[18px]"
-    >
-      <div className="flex flex-col gap-[18px] px-6 pb-[18px]">
+    <div className="flex flex-col">
+      {/* Each group doubles as the table's filter. */}
+      <div className="px-6">
+        <Well aria-label="Page groups" columns={4}>
+          {groups.map((g) => {
+            const inBucket = all.filter((r) => r.row.status === g);
+            return (
+              <BucketCard
+                key={g}
+                status={g}
+                count={inBucket.length}
+                traffic={formatGap(inBucket.reduce((sum, r) => sum + (r.gap ?? 0), 0))}
+                trafficLabel="Traffic gap"
+                info={statusRule(g, client)}
+                selected={group === g}
+                onSelect={() => setGroup(g)}
+              />
+            );
+          })}
+        </Well>
+      </div>
+      <div className="flex flex-col gap-[18px] px-6 pt-[18px] pb-[18px]">
         <p className="m-0 text-[13.5px] leading-normal text-ink-3">{description(group, client)}</p>
         <div className="flex flex-wrap items-center gap-2.5">
           <TextField
@@ -225,18 +228,8 @@ function PageTable({
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-[360px] flex-[1_1_240px]"
           />
-          <Select
-            label="Page type"
-            hideLabel
-            value={type}
-            onValueChange={setType}
-            options={[
-              { value: 'all', label: 'All page types' },
-              ...types.map((t) => ({ value: t, label: pageTypeLabel(t) })),
-            ]}
-          />
           {filtered && (
-            <Button variant="text" onClick={() => clear(['q', 'type'])}>
+            <Button variant="text" onClick={() => clear(['q'])}>
               Clear filters
             </Button>
           )}
@@ -311,7 +304,7 @@ function PageTable({
         </Table>
       </div>
       <Legend />
-    </CountTabs>
+    </div>
   );
 }
 
@@ -462,8 +455,7 @@ function Legend() {
         Shaded and bold: most traffic in the row
       </span>
       <span className="inline-flex items-center gap-2">
-        <span className="font-medium text-danger-fg">Not ranking</span>page exists, ranks for no
-        keywords
+        <span className="font-medium text-danger-fg">Not ranking</span>page exists, no traffic
       </span>
       <span className="inline-flex items-center gap-2">
         <span className="text-subtle italic">No page</span>no page for this topic on that site

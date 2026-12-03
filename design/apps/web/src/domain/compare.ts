@@ -1,7 +1,30 @@
 // How Metamenu compares the client with its competitors. One definition for every screen,
 // so Category and Subcategory can never disagree about who leads or by how much.
-import { siteColor } from '@metamenu/ui';
+import { siteColor, type RankingStatus } from '@metamenu/ui';
 import type { Project, Site } from '../api/types';
+
+/**
+ * A page earning fewer organic visits a month than this counts as earning no traffic: "Not ranking".
+ * Same threshold as the API's status rule (MIN_TRAFFIC in app/routers/subcategories.py).
+ */
+export const MIN_TRAFFIC = 10;
+
+/**
+ * How the API puts a subcategory in each bucket, in words, for bucket tooltips. The status itself is
+ * decided by the API (ranking_status in app/routers/subcategories.py): traffic against the competitors.
+ */
+export function statusRule(status: RankingStatus, client: string): string {
+  switch (status) {
+    case 'performing':
+      return `${client}'s page gets at least as much traffic as every competitor's`;
+    case 'potential':
+      return `${client}'s page has traffic, but a competitor's gets more`;
+    case 'not-ranking':
+      return `${client} has a page, but it earns under ${MIN_TRAFFIC} visits a month`;
+    case 'gap':
+      return `${client} has no page, and a competitor has one or ranks for its keywords`;
+  }
+}
 
 export interface ProjectSite {
   site: Site;
@@ -47,6 +70,21 @@ export function compareRow(values: Array<number | null>): RowComparison {
   if (client === null || client === undefined) return { leader, gap: null };
   if (leader === null || leader === 0) return { leader, gap: 0 };
   return { leader, gap: values[leader]! - client };
+}
+
+/**
+ * The competitor with the most traffic in one row: its index in `values` (project order, client
+ * first), or null when no competitor has any. Same rules as `compareRow`: sites without data or
+ * traffic never count, and on a tie the earlier competitor wins.
+ */
+export function topCompetitor(values: Array<number | null>): number | null {
+  let top: number | null = null;
+  for (let i = 1; i < values.length; i++) {
+    const v = values[i];
+    if (v === null || v === undefined || v <= 0) continue;
+    if (top === null || v > values[top]!) top = i;
+  }
+  return top;
 }
 
 /** "Target leads", "behind Walmart" or "No traffic yet", for under a gap figure. */

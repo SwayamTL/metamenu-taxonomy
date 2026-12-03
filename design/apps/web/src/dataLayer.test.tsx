@@ -11,10 +11,10 @@ const h1 = (name: string) => screen.findByRole('heading', { level: 1, name });
 describe('shared cache', () => {
   it('fetches the tree once for the sidebar and Categories, across navigation', async () => {
     const { router } = renderApp('/projects/1/categories');
-    await h1('Kitchen Appliances');
+    await h1('Categories');
     await act(() => router.navigate('/projects/1/subcategories/70'));
     await h1('Microwave Ovens');
-    await act(() => router.navigate('/projects/1/categories'));
+    await act(() => router.navigate('/projects/1/categories/1'));
     await h1('Kitchen Appliances');
 
     expect(countRequests('GET /projects/1/subcategories')).toBe(1);
@@ -143,7 +143,7 @@ describe('sections fail on their own', () => {
 
     failing.clear();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('tab', { name: /^Performing well/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Performing well/ })).toBeInTheDocument();
   });
 });
 

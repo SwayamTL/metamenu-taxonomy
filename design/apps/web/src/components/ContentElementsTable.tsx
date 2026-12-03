@@ -18,13 +18,13 @@ export function ContentElementsTable({ elements }: { elements: ContentElement[] 
   const links = useLinks();
   return (
     <Table minWidth={1040}>
+      {/* Widths from design-reference/Audit.dc.html: element, one column per site, action. */}
       <colgroup>
-        <col className="w-[30%]" />
-        <col />
-        <col />
-        <col />
-        <col />
-        <col className="w-[160px]" />
+        <col className="w-[380px]" />
+        {auditSites.map((site) => (
+          <col key={site} className="w-[150px]" />
+        ))}
+        <col className="w-[210px]" />
       </colgroup>
       <TableHead>
         <TableRow>

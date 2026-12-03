@@ -570,6 +570,8 @@ export interface components {
         SiteCoverage: {
             /** Pages */
             pages: number;
+            /** Ranking Keywords */
+            ranking_keywords: number;
             /**
              * Role
              * @enum {string}

@@ -75,7 +75,13 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               lazy: { Component: screenModules.competitors },
             },
             {
-              path: 'categories/:categoryId?',
+              path: 'categories',
+              shouldRevalidate,
+              loader: prefetch((warm, id) => warmScreenData(warm, 'categories', id)),
+              lazy: { Component: screenModules.categories },
+            },
+            {
+              path: 'categories/:categoryId',
               shouldRevalidate,
               loader: prefetch((warm, id) => warmScreenData(warm, 'category', id)),
               lazy: { Component: screenModules.category },

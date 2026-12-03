@@ -3,6 +3,7 @@ import { toast } from '../lib/toast';
 import { http, unwrap } from './client';
 import { keys, projectQueries } from './queries';
 import type { PlanItem, Recommendation } from './types';
+import { categoryPlanItem, type CategoryPlanInput } from '../domain/plan';
 
 interface PlanToggle {
   rec: Recommendation;
@@ -80,6 +81,95 @@ export function usePlanToggle(projectId: number) {
       if (!pendingIds.includes(rec.id)) mutation.mutate({ rec, add });
     },
     isPending: (rec: Recommendation) => pendingIds.includes(rec.id),
+  };
+}
+
+// ------------------------------------------------------------------ category plan items
+
+type CategoryToggle = { add: true; input: CategoryPlanInput } | { add: false; item: PlanItem };
+const subcategoryOf = (v: CategoryToggle) =>
+  v.add ? v.input.subcategoryId : v.item.subcategory_id;
+
+/**
+ * "+ Add" ⇄ "In plan" for a category no recommendation covers: creates or removes a plan item of
+ * its own (`categoryPlanItem`). The button flips at once (a placeholder item in the plan items
+ * cache); on failure only that item goes back and a toast says why. Only plan items refetch.
+ */
+export function useCategoryPlanToggle(projectId: number) {
+  const queryClient = useQueryClient();
+  const key = keys.planItems(projectId);
+  const mutationKey = ['category-plan-toggle', projectId];
+
+  const mutation = useMutation({
+    mutationKey,
+    mutationFn: async (v: CategoryToggle) => {
+      if (v.add) {
+        return unwrap(
+          http.POST('/projects/{project_id}/plan-items', {
+            params: { path: { project_id: projectId } },
+            body: categoryPlanItem(v.input),
+          }),
+        );
+      }
+      await unwrap(
+        http.DELETE('/plan-items/{item_id}', { params: { path: { item_id: v.item.id } } }),
+      );
+      return null;
+    },
+    onMutate: async (v) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<PlanItem[]>(key, (items) => {
+        if (!v.add) return items?.filter((i) => i.id !== v.item.id);
+        const now = new Date().toISOString();
+        const placeholder: PlanItem = {
+          ...categoryPlanItem(v.input),
+          id: -v.input.subcategoryId,
+          project_id: projectId,
+          proposed_name: null,
+          page_id: null,
+          recommendation_id: null,
+          status: 'todo',
+          owner: null,
+          source: 'human',
+          created_at: now,
+          updated_at: now,
+        };
+        return [...(items ?? []), placeholder];
+      });
+    },
+    onSuccess: (saved, v) => {
+      if (saved && v.add) {
+        queryClient.setQueryData<PlanItem[]>(key, (items) =>
+          items?.map((i) => (i.id === -v.input.subcategoryId ? saved : i)),
+        );
+      }
+    },
+    onError: (error, v) => {
+      queryClient.setQueryData<PlanItem[]>(key, (items) => {
+        if (v.add) return items?.filter((i) => i.id !== -v.input.subcategoryId);
+        return items && !items.some((i) => i.id === v.item.id) ? [...items, v.item] : items;
+      });
+      toast({
+        tone: 'error',
+        title: v.add
+          ? "Couldn't add it to the action plan"
+          : "Couldn't remove it from the action plan",
+        description: `${v.add ? v.input.name : v.item.recommendation}: ${error.message}`,
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+
+  const pending = useMutationState({
+    filters: { mutationKey, status: 'pending' },
+    select: (m) => subcategoryOf(m.state.variables as CategoryToggle),
+  });
+
+  return {
+    toggle: (v: CategoryToggle) => {
+      if (!pending.includes(subcategoryOf(v))) mutation.mutate(v);
+    },
+    isPending: (subcategoryId: number) => pending.includes(subcategoryId),
   };
 }
 

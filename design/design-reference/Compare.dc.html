@@ -159,107 +159,64 @@ th{font-weight:600}
         <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Organic traffic</h2>
       </div>
       <div style="overflow-x: auto">
-        <sc-raw-table class="tbl" style="min-width: 1000px">
+        <table class="tbl" style="min-width: 1000px">
           
-          <sc-raw-thead>
-            <sc-raw-tr>
-              <sc-raw-th style="width: 340px">Site</sc-raw-th>
-              <sc-raw-th class="r" style="width: 240px">Organic traffic a month</sc-raw-th>
-              <sc-raw-th class="r" style="width: 240px">Ranking pages</sc-raw-th>
-              <sc-raw-th class="r" style="width: 220px">
+          <thead>
+            <tr>
+              <th style="width: 340px">Site</th>
+              <th class="r" style="width: 240px">Organic traffic a month</th>
+              <th class="r" style="width: 240px">Ranking pages</th>
+              <th class="r" style="width: 220px">
                 <span style="display: inline-flex; align-items: center; gap: 6px">Traffic per page
                   <span class="tt r"><button aria-label="Monthly organic traffic divided by ranking pages"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages</span></span>
                 </span>
-              </sc-raw-th>
-            </sc-raw-tr>
-          </sc-raw-thead>
-          <sc-raw-tbody>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
             <sc-for list="{{traffic}}" as="t" hint-placeholder-count="4">
-              <sc-raw-tr class="row {{t.cls}}">
-                <sc-raw-td style="white-space: nowrap; {{t.nameStyle}}">{{t.name}}</sc-raw-td>
-                <sc-raw-td class="num r">{{t.us}}</sc-raw-td>
-                <sc-raw-td class="num r">{{t.pages}}</sc-raw-td>
-                <sc-raw-td class="num r">{{t.per}}</sc-raw-td>
-              </sc-raw-tr>
+              <tr class="row {{t.cls}}">
+                <td style="white-space: nowrap; {{t.nameStyle}}">{{t.name}}</td>
+                <td class="num r">{{t.us}}</td>
+                <td class="num r">{{t.pages}}</td>
+                <td class="num r">{{t.per}}</td>
+              </tr>
             </sc-for>
-          </sc-raw-tbody>
-        </sc-raw-table>
-      </div>
-    </section>
-
-    <section class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 24px">
-      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
-        <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Traffic by page type</h2>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
-          <span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #353c48">
-            <span id="exOther" style="display: inline-flex; align-items: center; gap: 6px">Exclude "Other"
-              <span class="tt r"><button aria-label="Other covers pages we could not classify as collection, product or blog. Hiding it makes the three main page types easier to compare."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Other covers pages we could not classify as collection, product or blog. Hiding it makes the three main page types easier to compare.</span></span>
-            </span>
-            <button class="sw {{exCls}}" role="switch" aria-checked="{{exChecked}}" aria-labelledby="exOther" onClick="{{toggleEx}}"></button>
-          </span>
-          <span class="tt r">
-            <button aria-label="Page type rules" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e1e5eb; color: #444b58"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg></button>
-            <span class="tb" role="tooltip">Page type rules</span>
-          </span>
-        </div>
-      </div>
-
-      <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; color: #444b58">
-        <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
-          <span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; {{l.sw}}"></span>{{l.label}}</span>
-        </sc-for>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 18px">
-        <sc-for list="{{mix}}" as="x" hint-placeholder-count="4">
-          <div style="display: grid; grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) minmax(72px, 96px); align-items: center; gap: 20px">
-            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; {{x.nameStyle}}"><span class="sdot" style="{{x.dot}}"></span>{{x.name}}</span>
-            <span style="display: flex; gap: 2px; height: 28px; border-radius: 8px; overflow: hidden; background: #f4f5f8; {{x.trackStyle}}">
-              <sc-for list="{{x.segs}}" as="s" hint-placeholder-count="4">
-                <span style="height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; overflow: hidden; white-space: nowrap; {{s.style}}" title="{{s.title}}"><span class="num">{{s.label}}</span></span>
-              </sc-for>
-            </span>
-            <span class="num" style="font-size: 14px; text-align: right; color: #161a22">{{x.total}}</span>
-          </div>
-        </sc-for>
+          </tbody>
+        </table>
       </div>
     </section>
 
     <section aria-label="Page type performance" class="card" style="overflow: hidden">
       <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 20px 24px">
         <div style="display: flex; flex-direction: column; gap: 4px">
-          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Page type performance</h2>
-          <span style="font-size: 13px; color: #5f6878">Pick a page type to compare sites. The chart below follows this choice.</span>
-        </div>
-        <div class="segs" role="group" aria-label="Page type">
-          <sc-for list="{{ptTypes}}" as="p" hint-placeholder-count="4">
-            <button class="seg {{p.cls}}" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}">{{p.label}}</button>
-          </sc-for>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -0.01em">Collection page performance</h2>
+          <span style="font-size: 13px; color: #5f6878">Collection pages only: category and subcategory listing pages.</span>
         </div>
       </div>
       <div style="overflow-x: auto">
-        <sc-raw-table class="tbl" style="min-width: 860px">
-          <sc-raw-thead>
-            <sc-raw-tr>
-              <sc-raw-th style="width: 240px">Website</sc-raw-th>
-              <sc-raw-th class="r" style="width: 280px">Monthly organic traffic</sc-raw-th>
-              <sc-raw-th class="r" style="width: 170px">Ranking pages</sc-raw-th>
-              <sc-raw-th class="r" style="width: 200px"><span style="display: inline-flex; align-items: center; gap: 6px">Avg. traffic per page
-                <span class="tt r"><button aria-label="Monthly organic traffic divided by ranking pages, for the selected page type"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages, for the selected page type</span></span>
-              </span></sc-raw-th>
-            </sc-raw-tr>
-          </sc-raw-thead>
-          <sc-raw-tbody>
+        <table class="tbl" style="min-width: 860px">
+          <thead>
+            <tr>
+              <th style="width: 240px">Website</th>
+              <th class="r" style="width: 280px">Monthly organic traffic</th>
+              <th class="r" style="width: 170px">Ranking pages</th>
+              <th class="r" style="width: 200px"><span style="display: inline-flex; align-items: center; gap: 6px">Avg. traffic per page
+                <span class="tt r"><button aria-label="Monthly organic traffic divided by ranking pages, for collection pages"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button><span class="tb" role="tooltip">Monthly organic traffic divided by ranking pages, for collection pages</span></span>
+              </span></th>
+            </tr>
+          </thead>
+          <tbody>
             <sc-for list="{{ptRows}}" as="t" hint-placeholder-count="3">
-              <sc-raw-tr class="row {{t.cls}}">
-                <sc-raw-td><span style="display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; {{t.nameStyle}}"><span class="sdot" style="{{t.dot}}"></span>{{t.name}}</span></sc-raw-td>
-                <sc-raw-td class="r"><span style="display: flex; align-items: center; justify-content: flex-end; gap: 14px"><span class="track" style="flex: 0 1 110px; height: 6px"><span class="fill" style="{{t.bar}}"></span></span><span class="num" style="font-weight: 500; min-width: 96px">{{t.traffic}}</span></span></sc-raw-td>
-                <sc-raw-td class="num r">{{t.pages}}</sc-raw-td>
-                <sc-raw-td class="num r">{{t.per}}</sc-raw-td>
-              </sc-raw-tr>
+              <tr class="row {{t.cls}}">
+                <td><span style="display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; {{t.nameStyle}}"><span class="sdot" style="{{t.dot}}"></span>{{t.name}}</span></td>
+                <td class="r"><span style="display: flex; align-items: center; justify-content: flex-end; gap: 14px"><span class="track" style="flex: 0 1 110px; height: 6px"><span class="fill" style="{{t.bar}}"></span></span><span class="num" style="font-weight: 500; min-width: 96px">{{t.traffic}}</span></span></td>
+                <td class="num r">{{t.pages}}</td>
+                <td class="num r">{{t.per}}</td>
+              </tr>
             </sc-for>
-          </sc-raw-tbody>
-        </sc-raw-table>
+          </tbody>
+        </table>
       </div>
       <div style="border-top: 1px solid #e9ecf1; padding: 24px; display: flex; flex-direction: column; gap: 20px">
         <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
@@ -291,7 +248,6 @@ th{font-weight:600}
                 <line x1="0" x2="1000" y1="{{hg.b}}" y2="{{hg.b}}" stroke="#e9ecf1" stroke-width="1" vector-effect="non-scaling-stroke"></line>
                 <line x1="0" x2="1000" y1="{{hg.c}}" y2="{{hg.c}}" stroke="#e9ecf1" stroke-width="1" vector-effect="non-scaling-stroke"></line>
                 <line x1="0" x2="1000" y1="228" y2="228" stroke="#dde1e8" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                <path d="{{hLines.bb}}" fill="none" stroke="#0f8b7f" stroke-width="1.75" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                 <path d="{{hLines.wm}}" fill="none" stroke="#d97706" stroke-width="1.75" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                 <path d="{{hLines.tg}}" fill="none" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke: var(--p)"></path>
               </svg>
@@ -328,12 +284,11 @@ th{font-weight:600}
             
     </section>
 
-    <footer style="display: flex; justify-content: flex-end; font-size: 12px; color: #5f6878">Source: DataForSEO, Nov 2026</footer>
 
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script="" data-props="{&quot;primary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2f4ad9&quot;,&quot;options&quot;:[&quot;#2f4ad9&quot;,&quot;#2f4ad9&quot;,&quot;#5b4fd6&quot;,&quot;#161a22&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1880}}">
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#2f4ad9","options":["#2f4ad9","#2f4ad9","#5b4fd6","#161a22"]},"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
   renderVals() {
     const P = this.props.primary ?? '#2f4ad9';
@@ -345,12 +300,11 @@ class Component extends DCLogic {
     const youName = 'Target';
     const youNameStyle = 'color: #161a22; font-weight: 500;';
     const otherNameStyle = 'color: #161a22;';
-    const SITE = { 'Target': 'var(--p)', 'Walmart': '#d97706', 'Best Buy': '#0f8b7f' };
+    const SITE = { 'Target': 'var(--p)', 'Walmart': '#d97706' };
 
     const traffic = [
       ['Walmart', 0, 214906300, 0, 0, 6812450],
-      ['Target', 0, 98412600, 0, 0, 2104310],
-      ['Best Buy', 0, 51873900, 0, 0, 638920]
+      ['Target', 0, 98412600, 0, 0, 2104310]
     ].map(function (r) {
       const you = r[0] === youName;
       return { name: r[0], us: fmt(r[2]), pages: fmt(r[5]), per: (r[2] / r[5]).toFixed(1), cls: you ? 'sel' : '', nameStyle: you ? youNameStyle : otherNameStyle };
@@ -364,8 +318,7 @@ class Component extends DCLogic {
     ];
     const mixRaw = [
       { name: 'Walmart', product: 98204100, collection: 61412800, blog: 4108300, other: 51181100 },
-      { name: 'Target', product: 46812400, collection: 31602700, blog: 6904300, other: 13093200 },
-      { name: 'Best Buy', product: 21708600, collection: 18921400, blog: 3196200, other: 8047700 }
+      { name: 'Target', product: 46812400, collection: 31602700, blog: 6904300, other: 13093200 }
     ];
     const shownTypes = exOther ? types.filter(function (t) { return t.key !== 'other'; }) : types;
     const sumOf = function (m) { return shownTypes.reduce(function (a, t) { return a + m[t.key]; }, 0); };
@@ -392,23 +345,19 @@ class Component extends DCLogic {
     });
 
     // Page type performance: one page type at a time
-    const ptType = st.ptType || 'collection';
+    const ptType = 'collection';
     const hMetric = st.hMetric || 'traffic';
     const hover = (st.hHover === undefined || st.hHover === null) ? null : st.hHover;
     const ptLabels = { collection: 'Collection', product: 'Product', blog: 'Blog', other: 'Other' };
     // Ranking pages per page type; each site's four types sum to its ranking pages in the Organic traffic table
     const ptPages = {
-      collection: { 'Walmart': 489330, 'Target': 171080, 'Best Buy': 65215 },
-      product: { 'Walmart': 5295506, 'Target': 1675370, 'Best Buy': 436798 },
-      blog: { 'Walmart': 14951, 'Target': 28345, 'Best Buy': 24208 },
-      other: { 'Walmart': 1012663, 'Target': 229515, 'Best Buy': 112699 }
+      collection: { 'Walmart': 489330, 'Target': 171080 },
+      product: { 'Walmart': 5295506, 'Target': 1675370 },
+      blog: { 'Walmart': 14951, 'Target': 28345 },
+      other: { 'Walmart': 1012663, 'Target': 229515 }
     };
-    const ptTypes = ['collection', 'product', 'blog', 'other'].map(function (k) {
-      const on = ptType === k;
-      return { label: ptLabels[k], cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ ptType: k, hHover: null }); } };
-    });
     const trafficOf = function (name) { return mixRaw.filter(function (m) { return m.name === name; })[0][ptType]; };
-    const ptBase = ['Walmart', 'Target', 'Best Buy'].map(function (name) { return { name: name, traffic: trafficOf(name), pages: ptPages[ptType][name] }; })
+    const ptBase = ['Walmart', 'Target'].map(function (name) { return { name: name, traffic: trafficOf(name), pages: ptPages[ptType][name] }; })
       .sort(function (a, b) { return b.traffic - a.traffic; });
     const ptMax = ptBase[0].traffic;
     const ptRows = ptBase.map(function (r) {
@@ -422,10 +371,10 @@ class Component extends DCLogic {
     });
 
     // 24-month history for the selected page type and metric, ending at the current month's figures
-    const growth = { traffic: { 'Target': 0.09, 'Walmart': 0.06, 'Best Buy': 0.03 }, pages: { 'Target': 0.12, 'Walmart': 0.05, 'Best Buy': 0.02 } };
+    const growth = { traffic: { 'Target': 0.09, 'Walmart': 0.06 }, pages: { 'Target': 0.12, 'Walmart': 0.05 } };
     const typeAdj = { collection: 0.02, product: 0, blog: 0.04, other: -0.02 };
     const typeSeed = { collection: 1, product: 2, blog: 3, other: 4 };
-    const siteSeed = { 'Target': 0.7, 'Walmart': 1.9, 'Best Buy': 3.1 };
+    const siteSeed = { 'Target': 0.7, 'Walmart': 1.9 };
     const hist = function (end, yoy, seed) {
       const out = [];
       for (let i = 0; i < 24; i++) {
@@ -435,7 +384,7 @@ class Component extends DCLogic {
       }
       return out;
     };
-    const hSeries = ['Walmart', 'Target', 'Best Buy'].map(function (name) {
+    const hSeries = ['Walmart', 'Target'].map(function (name) {
       const end = hMetric === 'traffic' ? trafficOf(name) : ptPages[ptType][name];
       return { name: name, color: SITE[name], data: hist(end, growth[hMetric][name] + typeAdj[ptType], siteSeed[name] + typeSeed[ptType] * 1.3 + (hMetric === 'pages' ? 0.9 : 0)) };
     });
@@ -461,7 +410,7 @@ class Component extends DCLogic {
       }
       return d;
     };
-    const hLines = { wm: hSmooth(hSeries[0].data), tg: hSmooth(hSeries[1].data), bb: hSmooth(hSeries[2].data) };
+    const hLines = { wm: hSmooth(hSeries[0].data), tg: hSmooth(hSeries[1].data) };
     const hg = { a: hy(step * 3).toFixed(1), b: hy(step * 2).toFixed(1), c: hy(step).toFixed(1) };
     const hYTicks = [3, 2, 1, 0].map(function (k) { const v = step * k; return { label: k ? shortT(v) : '0', style: 'top: ' + (hy(v) / 240 * 100).toFixed(2) + '%;' }; });
     const mN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -495,9 +444,9 @@ class Component extends DCLogic {
       exCls: exOther ? 'on' : '', exChecked: exOther ? 'true' : 'false',
       toggleEx: function () { self.setState({ exOther: !exOther }); },
       mix: mix,
-      ptTypes: ptTypes, ptRows: ptRows,
+      ptRows: ptRows,
       histTitle: metricLabel + ', ' + ptLabels[ptType].toLowerCase() + ' pages', histMetrics: histMetrics, histLegend: histLegend,
-      histAria: 'Monthly ' + metricLabel.toLowerCase() + ' for ' + ptLabels[ptType].toLowerCase() + ' pages on Walmart, Target and Best Buy, ' + hMonths[0] + ' to ' + hMonths[23],
+      histAria: 'Monthly ' + metricLabel.toLowerCase() + ' for ' + ptLabels[ptType].toLowerCase() + ' pages on Walmart and Target, ' + hMonths[0] + ' to ' + hMonths[23],
       hLines: hLines, hg: hg, hYTicks: hYTicks, hXTicks: hXTicks, hHits: hHits,
       hClear: function () { self.setState({ hHover: null }); },
       hHasHover: hover !== null, hGuide: hGuide, hTip: hTip, hDots: hDots, hRows: hRows, hMonth: hMonth
@@ -506,6 +455,5 @@ class Component extends DCLogic {
   }
 }
 </script>
-
-
-</body></html>
+</body>
+</html>

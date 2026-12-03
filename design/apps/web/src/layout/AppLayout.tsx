@@ -42,7 +42,7 @@ function withoutGaps(nodes: TreeNavNode[]): TreeNavNode[] {
       const children = n.children && withoutGaps(n.children);
       if (n.gap || n.placement === 'added') return children ?? [];
       if (!children) return [n];
-      return [{ ...n, children, meta: children.length ? String(children.length) : undefined }];
+      return [{ ...n, children }];
     })
     .sort(byLabel);
 }
@@ -80,7 +80,7 @@ function buildTree(nodes: SubcategoryNode[], clientName: string, links: Links): 
       }),
       // The root opens the Categories page, every other node its Subcategory page.
       href: n.level === 0 ? links.category() : links.subcategory(n.id),
-      ...(kids && { meta: String(kids.length), children: kids.map(toNav).sort(byLabel) }),
+      ...(kids && { children: kids.map(toNav).sort(byLabel) }),
     };
   };
   return nodes.filter((n) => n.level === 0).map(toNav);
@@ -153,7 +153,7 @@ export function AppLayout() {
         </NavItem>
         {/* Categories stays active on every page inside the tree. */}
         <NavItem asChild active={!!selected} icon={<ListTree {...iconProps} />}>
-          <Link to={links.category()} {...prefetchProps('category')}>
+          <Link to={links.categories()} {...prefetchProps('categories')}>
             Categories
           </Link>
         </NavItem>

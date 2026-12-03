@@ -2,6 +2,15 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "Categories.dc.html": {
+      "expand": "fill",
+      "h": 2330,
+      "is_interactive": true,
+      "title": "7. All categories",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
     "Audit.dc.html": {
       "expand": "fill",
       "h": 2040,
@@ -13,7 +22,7 @@
     },
     "CategoryV2.dc.html": {
       "expand": "fill",
-      "h": 1840,
+      "h": 1880,
       "is_interactive": true,
       "title": "3. Category",
       "w": 1440,
@@ -22,7 +31,7 @@
     },
     "Compare.dc.html": {
       "expand": "fill",
-      "h": 1880,
+      "h": 1560,
       "is_interactive": true,
       "title": "2. Competitors",
       "w": 1440,
@@ -81,7 +90,8 @@
     "CategoryV2.dc.html",
     "SubcategoryV2.dc.html",
     "PlanV2.dc.html",
-    "Audit.dc.html"
+    "Audit.dc.html",
+    "Categories.dc.html"
   ],
   "pages": [],
   "title": "Metamenu Taxonomy: Target Demo"
