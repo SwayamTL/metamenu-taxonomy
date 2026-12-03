@@ -9,7 +9,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.db import engine
-from app.routers import subcategories, competitors, keywords, overview, plan_items, projects, recommendations
+from app.routers import (
+    competitors, keywords, overview, plan_items, projects, proposals, recommendations, schema_markup, subcategories,
+)
 
 app = FastAPI(
     title="Metamenu API",
@@ -27,6 +29,8 @@ app.include_router(overview.router)
 app.include_router(competitors.router)
 app.include_router(recommendations.router)
 app.include_router(plan_items.router)
+app.include_router(proposals.router)
+app.include_router(schema_markup.router)
 
 
 @app.exception_handler(DBAPIError)

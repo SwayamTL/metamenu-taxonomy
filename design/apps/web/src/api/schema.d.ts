@@ -160,6 +160,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposals
+         * @description Open proposals (and dismissed ones on request), the strongest first.
+         */
+        get: operations["list_proposals_projects__project_id__proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/proposals/{node_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Proposal
+         * @description Put a proposal in the action plan: a new_page item on the proposed node, copied from its current
+         *     recommendation when there is one. Accepting an accepted one is a no-op; a dismissed one is refused (422).
+         */
+        post: operations["accept_proposal_projects__project_id__proposals__node_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/proposals/{node_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Proposal
+         * @description Take a proposal out of the project: it leaves the tree, its pages go back to the parent, and later rules
+         *     runs don't propose it again. Refused (422) while it is in the action plan. Dismissing twice is a no-op.
+         */
+        post: operations["dismiss_proposal_projects__project_id__proposals__node_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/proposals/{node_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Proposal
+         * @description Undo a dismissal: the proposal is back in the tree with its pages. Restoring an open one is a no-op.
+         */
+        post: operations["restore_proposal_projects__project_id__proposals__node_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/recommendations": {
         parameters: {
             query?: never;
@@ -226,10 +308,36 @@ export interface paths {
         };
         /**
          * Page Rows
-         * @description The page-level table: one row per subcategory in this one's subtree (itself included) that has its own
-         *     pages or keywords, with each site's main page for it. The row's status says which tab it belongs in.
+         * @description The page-level table: for every node in this one's subtree (itself included) with pages or keywords of its
+         *     own, one row for the node's own page and one per topic inside it (a brand, a size, a type: app/topics.py) that
+         *     some site earns MIN_TRAFFIC visits a month with. Each site's cell is its best page for the row (unfiltered
+         *     first, then the most traffic); every other page of the node goes in the node's own row, so each page is in
+         *     exactly one row and the rows' page counts add up to the node's. A row's status is judged on its cells, so its
+         *     tab always agrees with them. main_keyword: the node's top keyword for its own row; otherwise (and with no
+         *     keyword data) the top keyword of the client's best page (or the first competitor's), with no volume.
          */
         get: operations["page_rows_projects__project_id__subcategories__subcategory_id__page_rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/subcategories/{subcategory_id}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schema Audit
+         * @description Which of CollectionPage, ItemList, FAQPage and BreadcrumbList each site's page for this node carries.
+         *     Pages and statuses come one per project site, client first.
+         */
+        get: operations["schema_audit_projects__project_id__subcategories__subcategory_id__schema_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -381,46 +489,63 @@ export interface components {
         };
         /**
          * PageRow
-         * @description One row of the Subcategory screen's page-level table: a subcategory in the subtree (one topic),
-         *     with each site's main page for it. Only nodes with their own labelled pages or keywords get a row,
-         *     so no page is counted twice; rows that fall in no bucket (status None) are left out.
+         * @description One row of the Subcategory screen's page-level table. Each node in the subtree with pages or keywords of
+         *     its own gets a row for itself (topic None: its collection page) and one per topic inside it that some site
+         *     earns traffic with (a brand, a size, a type). Every page of the node is in exactly one row, so no page counts
+         *     twice; rows that fall in no bucket (status None) are left out.
          */
         PageRow: {
             /** Cells */
             cells: components["schemas"]["PageRowCell"][];
+            /** Key */
+            key: string;
             /** Main Keyword */
             main_keyword: string | null;
             /** Main Keyword Volume */
             main_keyword_volume: number | null;
-            /**
-             * Page Type
-             * @constant
-             */
-            page_type: "collection";
             /**
              * Status
              * @enum {string}
              */
             status: "performing" | "potential" | "not-ranking" | "gap";
             subcategory: components["schemas"]["SubcategoryRef"];
+            /** Title */
+            title: string;
+            topic: components["schemas"]["PageTopic"] | null;
         };
         /**
          * PageRowCell
-         * @description One site's page for one row. page_id None = the site has no page labelled with this subcategory.
+         * @description One site's page for one row. page_id None = the site has no page for this row's topic.
          */
         PageRowCell: {
+            /** Is Filtered */
+            is_filtered: boolean | null;
             /** Page Id */
             page_id: number | null;
             /** Pages */
             pages: number;
             /** Ranking Keywords */
             ranking_keywords: number | null;
+            /** Row Traffic */
+            row_traffic: number | null;
             /** Site Id */
             site_id: number;
             /** Traffic */
             traffic: number | null;
             /** Url */
             url: string | null;
+        };
+        /**
+         * PageTopic
+         * @description What a topic row is about inside its node (app/topics.py).
+         */
+        PageTopic: {
+            /** Facet Type */
+            facet_type: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * PlanItemCreate
@@ -525,6 +650,77 @@ export interface components {
             name: string;
             root_subcategory: components["schemas"]["SubcategoryRef"];
         };
+        /**
+         * ProposalAccept
+         * @description Optional wording for the plan item; defaults come from the proposal's recommendation.
+         */
+        ProposalAccept: {
+            /** Evidence */
+            evidence?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Recommendation */
+            recommendation?: string | null;
+        };
+        /**
+         * ProposalOut
+         * @description A subcategory we propose: a product type the taxonomy lacks that a competitor has pages for.
+         *     Accept it by adding `recommendation_id` to the action plan; dismiss or restore it with the endpoints.
+         */
+        ProposalOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dismissed At */
+            dismissed_at: string | null;
+            /** Evidence */
+            evidence: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            parent: components["schemas"]["SubcategoryRef"];
+            /** Plan Item Id */
+            plan_item_id: number | null;
+            /** Recommendation Id */
+            recommendation_id: number | null;
+            /** Score */
+            score: number | null;
+            /** Sites */
+            sites: components["schemas"]["ProposalSite"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "accepted" | "dismissed";
+            /** Title */
+            title: string | null;
+        };
+        /**
+         * ProposalSite
+         * @description One site's pages for a proposed subcategory (the pages filed under it, primary labels).
+         */
+        ProposalSite: {
+            /** Collections */
+            collections: number;
+            /** Main Url */
+            main_url: string | null;
+            /** Pages */
+            pages: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            /** Site Id */
+            site_id: number;
+            /** Top Keyword */
+            top_keyword: string | null;
+            /** Traffic */
+            traffic: number;
+        };
         /** RecommendationOut */
         RecommendationOut: {
             /**
@@ -563,15 +759,82 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** SchemaAudit */
+        SchemaAudit: {
+            /** Pages */
+            pages: components["schemas"]["SchemaPage"][];
+            /** Subcategory Id */
+            subcategory_id: number;
+            /** Types */
+            types: components["schemas"]["SchemaTypeRow"][];
+        };
+        /**
+         * SchemaPage
+         * @description The page judged for one site: the client's node page (subcategories.url), a competitor's main page for the node.
+         */
+        SchemaPage: {
+            /** Checked */
+            checked: boolean;
+            /** Page Id */
+            page_id: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "client" | "competitor";
+            /** Scrape Status */
+            scrape_status: string | null;
+            /** Site Id */
+            site_id: number;
+            /** Url */
+            url: string | null;
+        };
+        /** SchemaTypeRow */
+        SchemaTypeRow: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "CollectionPage" | "ItemList" | "FAQPage" | "BreadcrumbList";
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "High" | "Medium";
+            /** Purpose */
+            purpose: string;
+            /** Statuses */
+            statuses: components["schemas"]["SchemaTypeStatus"][];
+        };
+        /** SchemaTypeStatus */
+        SchemaTypeStatus: {
+            /** Basis */
+            basis: ("page" | "site") | null;
+            /** Reference Pages */
+            reference_pages?: number | null;
+            /** Reference With Type */
+            reference_with_type?: number | null;
+            /** Site Id */
+            site_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "missing" | "unknown" | "no_page";
+        };
         /**
          * SiteCoverage
          * @description One site's pages in one subcategory (AI primary labels) and their latest traffic.
          */
         SiteCoverage: {
+            /** Collections */
+            collections: number;
             /** Pages */
             pages: number;
             /** Ranking Keywords */
             ranking_keywords: number;
+            /** Ranking Pages */
+            ranking_pages: number;
             /**
              * Role
              * @enum {string}
@@ -642,6 +905,8 @@ export interface components {
         SubcategoryDetail: {
             /** Children */
             children: components["schemas"]["SubcategoryRef"][];
+            /** Code */
+            code: string | null;
             /** Display Name */
             display_name: string;
             /** Id */
@@ -659,6 +924,8 @@ export interface components {
             placement: "same" | "moved" | "added";
             /** Positions */
             positions: components["schemas"]["SitePositions"][];
+            /** Product Type Id */
+            product_type_id: string | null;
             /**
              * Source
              * @enum {string}
@@ -671,13 +938,16 @@ export interface components {
         };
         /**
          * SubcategoryNode
-         * @description One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it.
+         * @description One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it, so the
+         *     status agrees with the numbers shown beside it (app/routers/subcategories.py, _statuses).
          */
         SubcategoryNode: {
             /** Child Count */
             child_count: number;
             /** Client Has Page */
             client_has_page: boolean;
+            /** Code */
+            code: string | null;
             /** Coverage */
             coverage: components["schemas"]["SiteCoverage"][];
             /** Display Name */
@@ -696,6 +966,8 @@ export interface components {
              * @enum {string}
              */
             placement: "same" | "moved" | "added";
+            /** Product Type Id */
+            product_type_id: string | null;
             /**
              * Source
              * @enum {string}
@@ -712,6 +984,8 @@ export interface components {
             breadcrumb: string[];
             /** Confidence */
             confidence: number | null;
+            /** Is Filtered */
+            is_filtered: boolean | null;
             /** Is Primary */
             is_primary: boolean;
             /** Page Id */
@@ -1091,6 +1365,140 @@ export interface operations {
             };
         };
     };
+    list_proposals_projects__project_id__proposals_get: {
+        parameters: {
+            query?: {
+                /** @description Also list dismissed proposals */
+                include_dismissed?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_proposal_projects__project_id__proposals__node_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProposalAccept"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_proposal_projects__project_id__proposals__node_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_proposal_projects__project_id__proposals__node_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_recommendations_projects__project_id__recommendations_get: {
         parameters: {
             query?: {
@@ -1208,6 +1616,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_audit_projects__project_id__subcategories__subcategory_id__schema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subcategory_id: number;
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaAudit"];
                 };
             };
             /** @description Validation Error */

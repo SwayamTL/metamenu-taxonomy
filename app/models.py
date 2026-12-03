@@ -12,8 +12,8 @@ Rules of thumb
   * Constraint names follow Postgres' own defaults (see NAMING) so autogenerate stays quiet.
 
 Layers (see docs/DESIGN.md for the full picture)
-  raw, per site      : Site, Page, PageStats, Keyword, KeywordStats, Ranking, SiteStats
-  taxonomy + labels  : Subcategory, PageSubcategory, PageTypeLabel, keyword_subcategories
+  raw, per site      : Site, Page, PageStats, PageFacet, Keyword, KeywordStats, Ranking, SiteStats
+  taxonomy + labels  : Subcategory, PageSubcategory, PageMapping, PageTypeLabel, keyword_subcategories
   per project        : Project, ProjectCompetitor, Run, Recommendation, PlanItem
 """
 import datetime
@@ -70,6 +70,7 @@ class Page(Base):
     __table_args__ = (
         CheckConstraint("fetch_status IN ('ok', 'failed')", name="pages_fetch_status_check"),
         Index("idx_pages_site_id", "site_id"),
+        Index("idx_pages_site_collection", "site_id", "collection_key"),
     )
 
     id: Mapped[int] = id_column()
@@ -92,8 +93,62 @@ class Page(Base):
     is_noindex: Mapped[Optional[bool]] = mapped_column(Boolean)
     breadcrumb: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY)
     depth: Mapped[Optional[int]] = mapped_column(Integer, Computed("cardinality(breadcrumb)", persisted=True))
+    # From the Baby mapping pipeline (NULL for older crawls).
+    # collection_key: the retailer collection the URL belongs to (the mapper's unit_id). A collection's base page
+    # and its filter variants (brand, size, color...) share it: to a shopper they are one page.
+    collection_key: Mapped[Optional[str]] = mapped_column(Text)
+    # Merchandising type: category_page, category_hub, deals, curated_shop, brand_shop, gifts_registry, ...
+    page_type: Mapped[Optional[str]] = mapped_column(Text)
+    is_filtered: Mapped[Optional[bool]] = mapped_column(Boolean)       # a filter variant of its collection
+    filter_type: Mapped[Optional[str]] = mapped_column(Text)           # first filter: brand, size, color... (none = NULL)
+    filter_value: Mapped[Optional[str]] = mapped_column(Text)
+    products_on_page: Mapped[Optional[int]] = mapped_column(Integer)
+    total_results: Mapped[Optional[int]] = mapped_column(Integer)      # assortment size the page reports
+    has_jsonld: Mapped[Optional[bool]] = mapped_column(Boolean)        # superseded by jsonld_types (see below)
+    # From the raw scrape (python -m app.loaders.raw_scrape). scrape_status: the scraper's status (ok, ok_no_jsonld =
+    # Target served a shell without JSON-LD, ok_lang_es-US, no_grid, no_page_content, failed).
+    # jsonld_types: the schema.org @types in the page's JSON-LD; NULL = not checked (the page didn't render fully),
+    # '{}' = checked, none found.
+    scrape_status: Mapped[Optional[str]] = mapped_column(Text)
+    jsonld_types: Mapped[Optional[list[str]]] = mapped_column(ARRAY(Text))
     created_at: Mapped[datetime.datetime] = created_at_column()
     updated_at: Mapped[datetime.datetime] = created_at_column()
+
+
+class PageFacet(Base):
+    """One facet of a page (brand: Graco, size: Size 6, age_stage: Newborn...), as the mapper read it."""
+    __tablename__ = "page_facets"
+    __table_args__ = (
+        Index("idx_page_facets_type_value", "facet_type", "value"),
+    )
+
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id", ondelete="CASCADE"), primary_key=True)
+    facet_type: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[str] = mapped_column(Text, primary_key=True)
+    source: Mapped[str] = mapped_column(Text, nullable=False)          # filter / heading / filter:jev ...
+
+
+class PageMapping(Base):
+    """The mapper's verdict on one page (every page, excluded and review ones included) and its reasoning.
+    The label itself is in page_subcategories; this keeps what the label can't hold."""
+    __tablename__ = "page_mappings"
+    __table_args__ = (
+        CheckConstraint("status IN ('mapped', 'excluded', 'review')", name="page_mappings_status_check"),
+    )
+
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    # single_type / parent_collection / multi_category / division_hub / out_of_scope / mixed_divisions / unknown
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    method: Mapped[Optional[str]] = mapped_column(Text)                # jev, code:exact+jev, override:manual ...
+    reason: Mapped[Optional[str]] = mapped_column(Text)
+    flags: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY)
+    candidates: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY)
+    spans_categories: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY)
+    proposed_term: Mapped[Optional[str]] = mapped_column(Text)         # a product type the taxonomy lacks
+    taxonomy_version: Mapped[Optional[str]] = mapped_column(Text)
+    rules_version: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime.datetime] = created_at_column()
 
 
 class PageStats(Base):
@@ -112,10 +167,18 @@ class PageStats(Base):
     ranks_in_google: Mapped[bool] = mapped_column(Boolean, nullable=False)
     est_monthly_traffic: Mapped[int] = mapped_column(Integer, nullable=False)
     ranking_keywords_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    pos_1: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    pos_2_3: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    pos_4_10: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    pos_11_100: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # Position buckets (DataForSEO). NULL = the source doesn't give them (SEMrush), which is not "no rankings".
+    pos_1: Mapped[Optional[int]] = mapped_column(Integer, server_default=text("0"))
+    pos_2_3: Mapped[Optional[int]] = mapped_column(Integer, server_default=text("0"))
+    pos_4_10: Mapped[Optional[int]] = mapped_column(Integer, server_default=text("0"))
+    pos_11_100: Mapped[Optional[int]] = mapped_column(Integer, server_default=text("0"))
+    # SEMrush extras (NULL for DataForSEO rows).
+    top_keyword: Mapped[Optional[str]] = mapped_column(Text)            # the keyword bringing the most traffic
+    traffic_change: Mapped[Optional[int]] = mapped_column(Integer)
+    traffic_pct_of_site: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(9, 6))
+    intents: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)    # {"commercial": 12, "transactional": 3, ...}
+    llm_prompts: Mapped[Optional[int]] = mapped_column(Integer)         # AI-assistant prompts the page is cited for
+    answer_engines: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY)
     created_at: Mapped[datetime.datetime] = created_at_column()
 
 
@@ -203,6 +266,8 @@ class Subcategory(Base):
         UniqueConstraint("site_id", "parent_id", "name", name="subcategories_site_parent_name_key",
                          postgresql_nulls_not_distinct=True),
         CheckConstraint("source IN ('client_site', 'ai', 'human')", name="subcategories_source_check"),
+        UniqueConstraint("site_id", "code", name="subcategories_site_id_code_key"),
+        CheckConstraint("dismissed_at IS NULL OR source <> 'client_site'", name="subcategories_only_proposals_dismissed"),
     )
 
     id: Mapped[int] = id_column()
@@ -218,6 +283,13 @@ class Subcategory(Base):
     # The client's own menu page for the node. NULL = no menu page (a type from the client's product-type
     # list that has no page in its menu, or a node we proposed; `source` says which).
     url: Mapped[Optional[str]] = mapped_column(Text, unique=True)
+    # Stable key from the taxonomy file ("BP.02.01"), unique per site; loaders match on it when present.
+    code: Mapped[Optional[str]] = mapped_column(Text)
+    # Leaf product-type id ("BP-0012"). Set only on leaves: a node with one is a product type, the rest are groups.
+    product_type_id: Mapped[Optional[str]] = mapped_column(Text)
+    # A node we proposed (source ai / human) that someone dismissed. NULL = open. Dismissed nodes leave the
+    # project tree everywhere and their pages go back to the parent; restoring clears it. Never on client nodes.
+    dismissed_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime.datetime] = created_at_column()
 
 
@@ -230,7 +302,6 @@ class PageSubcategory(Base):
         CheckConstraint("confidence BETWEEN 0 AND 1", name="page_subcategories_confidence_check"),
         CheckConstraint("source IN ('golden', 'ai', 'human')", name="page_subcategories_source_check"),
         CheckConstraint("source <> 'golden' OR grade IS NOT NULL", name="page_subcategories_golden_has_grade"),
-        CheckConstraint("source <> 'ai' OR confidence IS NOT NULL", name="page_subcategories_ai_has_confidence"),
         Index("idx_page_subcategories_subcategory_id", "subcategory_id"),
         Index("uq_page_subcategories_one_primary", "page_id", "source", unique=True, postgresql_where=text("is_primary")),
     )
@@ -239,7 +310,8 @@ class PageSubcategory(Base):
     page_id: Mapped[int] = mapped_column(ForeignKey("pages.id", ondelete="CASCADE"), nullable=False)
     subcategory_id: Mapped[int] = mapped_column(ForeignKey("subcategories.id"), nullable=False)
     grade: Mapped[Optional[int]] = mapped_column(SmallInteger)                 # golden: 1..3
-    confidence: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(4, 3))  # ai: 0..1
+    # ai: 0..1 when the labeller reports one. The Baby mapper has none for code and manual matches (NULL).
+    confidence: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(4, 3))
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     source: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime.datetime] = created_at_column()
@@ -258,6 +330,8 @@ class PageTypeLabel(Base):
     source: Mapped[str] = mapped_column(Text, primary_key=True)
     is_brand: Mapped[bool] = mapped_column(Boolean, nullable=False)
     is_hub: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Merchandising page (deals, seasonal, gifts, new arrivals, character / curated shops): not a category page.
+    is_promo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     confidence: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(4, 3))
     created_at: Mapped[datetime.datetime] = created_at_column()
 

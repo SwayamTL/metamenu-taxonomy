@@ -20,10 +20,11 @@ import {
   formatNumber,
 } from '@metamenu/ui';
 import { useQuery } from '@tanstack/react-query';
+import { isNotFound } from '../api/client';
 import { projectQueries } from '../api/queries';
 import type { Kpi, Overview } from '../api/types';
 import type { Links } from '../app/paths';
-import { useLinks, useProjectId } from '../app/project';
+import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
 import { axisFor, changeOver, niceTicks } from '../lib/chartAxis';
@@ -60,6 +61,8 @@ const formatValue = (v: number) => (Math.abs(v) >= 100_000 ? formatCompact(v) : 
 
 export function OverviewPage() {
   const overview = useQuery(projectQueries.overview(useProjectId()));
+  const project = useProject();
+  const links = useLinks();
 
   return (
     <>
@@ -72,7 +75,27 @@ export function OverviewPage() {
           </Button>
         }
       />
-      {overview.error ? (
+      {overview.error && isNotFound(overview.error) ? (
+        // No site_stats for the client yet (expected until the site data is loaded): say so, and point at the
+        // screens that do have data.
+        <EmptyState title="Site data isn't loaded yet" aria-label="No site data yet">
+          <span className="flex flex-col items-center gap-4">
+            <span>
+              The overview needs the site's monthly traffic and keyword history, which isn't loaded for{' '}
+              {project?.client.name ?? 'this site'} yet. Categories, subcategories and the action plan already
+              have data.
+            </span>
+            <span className="flex flex-wrap justify-center gap-2">
+              <Button asChild variant="primary">
+                <Link to={links.categories()}>Open categories</Link>
+              </Button>
+              <Button asChild>
+                <Link to={links.plan()}>Open the action plan</Link>
+              </Button>
+            </span>
+          </span>
+        </EmptyState>
+      ) : overview.error ? (
         <QueryError
           title="Couldn't load the overview"
           error={overview.error}

@@ -3,6 +3,8 @@ import { Tile } from '../layout/Card';
 
 export interface ProposalCardProps {
   name: string;
+  /** The name as a link (e.g. a router Link to the proposal's page). Default: plain text. */
+  nameLink?: ReactNode;
   url: string;
   /** The shopper need the page would serve. */
   need: string;
@@ -18,6 +20,7 @@ export interface ProposalCardProps {
 /** Proposed new subcategory page, with demand and who already ranks. */
 export function ProposalCard({
   name,
+  nameLink,
   url,
   need,
   volume,
@@ -29,7 +32,7 @@ export function ProposalCard({
     <Tile className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 gap-y-3.5 px-5 py-[18px]">
       <div className="flex min-w-0 flex-col gap-1.5">
         <h3 className="m-0 truncate text-lead font-medium" title={name}>
-          {name}
+          {nameLink ?? name}
         </h3>
         <span className="truncate font-mono text-caption text-ink-4">{url}</span>
         <span className="mt-1 truncate text-small text-ink-4" title={need}>
@@ -44,7 +47,7 @@ export function ProposalCard({
         <span className="truncate text-label text-ink-4">
           Have a page: <span className="text-ink">{competitors}</span>
         </span>
-        {action}
+        {action && <div className="flex shrink-0 items-center gap-3">{action}</div>}
       </div>
     </Tile>
   );

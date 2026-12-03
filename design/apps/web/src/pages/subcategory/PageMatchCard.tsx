@@ -41,7 +41,7 @@ export function PageMatchCard({ review }: { review: MatchReview }) {
         size="md"
         className="pt-[22px] pb-4"
         title="Your page vs. competitor pages"
-        description="We matched the closest page on each competitor's site. Confirm or change a match and the numbers above update."
+        description="We matched the closest page on each competitor's site. Confirm or change a match and the structure comparison below follows it."
         actions={
           <Pill tone={toReview ? 'warning' : 'success'}>
             {toReview

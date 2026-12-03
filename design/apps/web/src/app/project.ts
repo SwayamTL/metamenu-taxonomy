@@ -24,7 +24,7 @@ export function useProject(): Project | null {
   return data ?? null;
 }
 
-/** URL builders for the current project: `links.subcategory(70)`. */
+/** URL builders for the current project: `links.subcategory(id)`. */
 export function useLinks(): Links {
   const projectId = useProjectId();
   return useMemo(() => linksFor(projectId), [projectId]);

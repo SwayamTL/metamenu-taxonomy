@@ -6,9 +6,11 @@ import type {
   PageRow,
   PageRowCell,
   PlanItem,
+  Proposal,
   SiteSummary,
   Project,
   Recommendation,
+  SchemaAudit,
   SubcategoryDetail,
   SubcategoryNode,
 } from '../api/types';
@@ -46,6 +48,8 @@ const node = (
   source: 'client_site',
   placement: 'same',
   url: `https://www.target.com/c/${name.toLowerCase().replace(/ /g, '-')}`,
+  code: null,
+  product_type_id: null,
   child_count: level ? 0 : 4,
   level,
   client_has_page: status !== 'gap',
@@ -55,11 +59,29 @@ const node = (
       site_id: 2,
       role: 'client',
       pages: status === 'gap' ? 0 : 2,
+      collections: status === 'gap' ? 0 : 1,
+      ranking_pages: status === 'gap' ? 0 : 1,
       traffic: status === 'gap' ? 0 : 1000,
       ranking_keywords: status === 'gap' ? 0 : 40,
     },
-    { site_id: 1, role: 'competitor', pages: 5, traffic: 4000, ranking_keywords: 120 },
-    { site_id: 3, role: 'competitor', pages: 1, traffic: 300, ranking_keywords: 15 },
+    {
+      site_id: 1,
+      role: 'competitor',
+      pages: 5,
+      collections: 3,
+      ranking_pages: 4,
+      traffic: 4000,
+      ranking_keywords: 120,
+    },
+    {
+      site_id: 3,
+      role: 'competitor',
+      pages: 1,
+      collections: 1,
+      ranking_pages: 1,
+      traffic: 300,
+      ranking_keywords: 15,
+    },
   ],
   keywords: noKeywords,
 });
@@ -81,9 +103,33 @@ const tree = [
     ...node(300, 'Waffle Makers', 1, null),
     client_has_page: false,
     coverage: [
-      { site_id: 2, role: 'client' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
-      { site_id: 1, role: 'competitor' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
-      { site_id: 3, role: 'competitor' as const, pages: 0, traffic: 0, ranking_keywords: 0 },
+      {
+        site_id: 2,
+        role: 'client' as const,
+        pages: 0,
+        collections: 0,
+        ranking_pages: 0,
+        traffic: 0,
+        ranking_keywords: 0,
+      },
+      {
+        site_id: 1,
+        role: 'competitor' as const,
+        pages: 0,
+        collections: 0,
+        ranking_pages: 0,
+        traffic: 0,
+        ranking_keywords: 0,
+      },
+      {
+        site_id: 3,
+        role: 'competitor' as const,
+        pages: 0,
+        collections: 0,
+        ranking_pages: 0,
+        traffic: 0,
+        ranking_keywords: 0,
+      },
     ],
   },
 ];
@@ -109,11 +155,99 @@ const page = (
   breadcrumb,
   confidence,
   is_primary: true,
+  is_filtered: false,
   traffic,
   ranking_keywords: 100,
 });
 
+/** Schema markup for a subcategory: Target's page wasn't read (inferred), Best Buy has none, Walmart's was read. */
+const schemaAudit = (id: number): SchemaAudit => {
+  const types = [
+    ['CollectionPage', 'Defines the page as a category page', 'High', false],
+    ['ItemList', 'Helps Google understand grouped products and their order', 'High', false],
+    ['FAQPage', 'Answers buying questions for AI answers and shoppers', 'Medium', false],
+    ['BreadcrumbList', 'Shows where the page sits in your site', 'High', true],
+  ] as const;
+  return {
+    subcategory_id: id,
+    pages: [
+      {
+        site_id: 2,
+        role: 'client',
+        page_id: 700,
+        url: 'https://www.target.com/c/x',
+        scrape_status: 'ok_no_jsonld',
+        checked: false,
+      },
+      {
+        site_id: 1,
+        role: 'competitor',
+        page_id: null,
+        url: null,
+        scrape_status: null,
+        checked: false,
+      },
+      {
+        site_id: 3,
+        role: 'competitor',
+        page_id: 701,
+        url: 'https://www.walmart.com/browse/x',
+        scrape_status: 'ok',
+        checked: true,
+      },
+    ],
+    types: types.map(([name, purpose, priority, onTarget]) => ({
+      name,
+      purpose,
+      priority,
+      statuses: [
+        {
+          site_id: 2,
+          status: onTarget ? 'present' : 'missing',
+          basis: 'site',
+          reference_pages: 28,
+          reference_with_type: onTarget ? 28 : 0,
+        },
+        { site_id: 1, status: 'no_page', basis: null },
+        { site_id: 3, status: name === 'FAQPage' ? 'missing' : 'present', basis: 'page' },
+      ],
+    })),
+  };
+};
+
 const details: Record<number, SubcategoryDetail> = {
+  // Our proposal (not on Target's site): Walmart has a page, Target none.
+  200: {
+    id: 200,
+    name: 'Breakfast Sandwich Makers',
+    display_name: 'Breakfast Sandwich Makers',
+    source: 'ai',
+    placement: 'added',
+    url: null,
+    code: null,
+    product_type_id: null,
+    parent: { id: 1, name: 'Kitchen Appliances' },
+    children: [],
+    status: 'gap',
+    keywords: noKeywords,
+    positions: [],
+    pages: [
+      {
+        subcategory: { id: 200, name: 'Breakfast Sandwich Makers' },
+        page_id: 900,
+        site_id: 3,
+        site_name: 'Walmart',
+        role: 'competitor',
+        url: 'https://www.walmart.com/browse/breakfast-sandwich-makers/4044_90546',
+        breadcrumb: ['Home', 'Kitchen', 'Breakfast Sandwich Makers'],
+        confidence: 0.9,
+        is_primary: true,
+        is_filtered: false,
+        traffic: 640,
+        ranking_keywords: 30,
+      },
+    ],
+  },
   // On Target's menu, but no site has a page for it and it has no keywords: the empty state.
   300: {
     id: 300,
@@ -122,6 +256,8 @@ const details: Record<number, SubcategoryDetail> = {
     source: 'client_site',
     placement: 'same',
     url: null,
+    code: null,
+    product_type_id: null,
     parent: { id: 1, name: 'Kitchen Appliances' },
     children: [],
     status: null,
@@ -136,6 +272,8 @@ const details: Record<number, SubcategoryDetail> = {
     source: 'client_site',
     placement: 'same',
     url: 'https://www.target.com/c/microwave-ovens',
+    code: null,
+    product_type_id: null,
     parent: { id: 1, name: 'Kitchen Appliances' },
     children: [],
     status: 'potential',
@@ -183,6 +321,8 @@ const details: Record<number, SubcategoryDetail> = {
     source: 'client_site',
     placement: 'same',
     url: null,
+    code: null,
+    product_type_id: null,
     parent: { id: 1, name: 'Kitchen Appliances' },
     children: [],
     status: 'gap',
@@ -206,7 +346,16 @@ const cell = (
   ranking_keywords: number | null = 10,
 ): PageRowCell =>
   page_id === null
-    ? { site_id, page_id: null, url: null, traffic: null, ranking_keywords: null, pages: 0 }
+    ? {
+        site_id,
+        page_id: null,
+        url: null,
+        traffic: null,
+        ranking_keywords: null,
+        pages: 0,
+        is_filtered: null,
+        row_traffic: null,
+      }
     : {
         site_id,
         page_id,
@@ -214,6 +363,8 @@ const cell = (
         traffic,
         ranking_keywords,
         pages: 1,
+        is_filtered: false,
+        row_traffic: traffic,
       };
 
 const pageRow = (
@@ -222,12 +373,15 @@ const pageRow = (
   status: PageRow['status'],
   keyword: string,
   cells: PageRowCell[],
+  topic: PageRow['topic'] = null,
 ): PageRow => ({
+  key: topic ? `${id}:${topic.key}` : String(id),
   subcategory: { id, name, display_name: name },
+  title: topic ? `${topic.label} ${name}` : name,
+  topic,
   status,
-  page_type: 'collection',
   main_keyword: keyword,
-  main_keyword_volume: 1000,
+  main_keyword_volume: topic ? null : 1000,
   cells,
 });
 
@@ -239,6 +393,19 @@ const pageRows: Record<number, PageRow[]> = {
       cell(1, 20, 2682),
       cell(3, 30, 500),
     ]),
+    // A topic inside Microwave Ovens: Target's Panasonic brand filter (3 pages) leads Best Buy's.
+    pageRow(
+      70,
+      'Microwave Ovens',
+      'performing',
+      'panasonic microwave',
+      [
+        { ...cell(2, 14, 400), pages: 3, row_traffic: 460, is_filtered: true },
+        cell(1, 24, 120),
+        cell(3, null),
+      ],
+      { key: 'panasonic', label: 'Panasonic', facet_type: 'brand' },
+    ),
     // Target leads: gap 0.
     pageRow(74, 'Solo Microwaves', 'performing', 'solo microwave', [
       cell(2, 13, 300),
@@ -374,6 +541,58 @@ const competitors: SiteSummary[] = [
 
 let planItems: PlanItem[] = [];
 let nextPlanId = 1;
+/** Proposals someone dismissed (they leave the tree and the proposals list). */
+const dismissed = new Set<number>();
+
+/** The one proposal: Breakfast Sandwich Makers (node 200), under the root. State derives from the plan, as in the API. */
+export const PROPOSAL_ID = 200;
+function proposal(): Proposal {
+  const item = planItems.find(
+    (p) => p.subcategory_id === PROPOSAL_ID && p.action_type === 'new_page',
+  );
+  return {
+    id: PROPOSAL_ID,
+    name: 'Breakfast Sandwich Makers',
+    parent: { id: 1, name: 'Kitchen Appliances', display_name: 'Kitchen Appliances' },
+    state: dismissed.has(PROPOSAL_ID) ? 'dismissed' : item ? 'accepted' : 'proposed',
+    created_at: '2026-12-03T10:00:00Z',
+    dismissed_at: dismissed.has(PROPOSAL_ID) ? '2026-12-03T11:00:00Z' : null,
+    recommendation_id: null,
+    title: 'Create a category page for Breakfast Sandwich Makers',
+    evidence: 'Walmart ranks with 3 pages, 640 visits a month. Not a type in the taxonomy yet',
+    score: 640,
+    plan_item_id: item?.id ?? null,
+    sites: [
+      {
+        site_id: 2,
+        role: 'client',
+        pages: 0,
+        collections: 0,
+        traffic: 0,
+        main_url: null,
+        top_keyword: null,
+      },
+      {
+        site_id: 1,
+        role: 'competitor',
+        pages: 0,
+        collections: 0,
+        traffic: 0,
+        main_url: null,
+        top_keyword: null,
+      },
+      {
+        site_id: 3,
+        role: 'competitor',
+        pages: 3,
+        collections: 1,
+        traffic: 640,
+        main_url: 'https://www.walmart.com/browse/breakfast-sandwich-makers/4044_90546',
+        top_keyword: 'breakfast sandwich maker',
+      },
+    ],
+  };
+}
 
 /** A plan item as the API returns it; pass what the test cares about. */
 export const planItem = (over: Partial<PlanItem> & Pick<PlanItem, 'subcategory_id'>): PlanItem => ({
@@ -402,12 +621,16 @@ export function seedPlanItems(items: PlanItem[]) {
 export const requests: string[] = [];
 /** Requests (e.g. "POST /projects/1/plan-items") that answer 500 until reset. */
 export const failing = new Set<string>();
+/** Requests that answer 404 until reset (e.g. the overview before any site data is loaded). */
+export const missing = new Set<string>();
 
 export function resetFakeApi() {
   planItems = [];
+  dismissed.clear();
   nextPlanId = 1;
   requests.length = 0;
   failing.clear();
+  missing.clear();
 }
 
 /** How many logged requests match `call` exactly ("GET /projects/1/overview"). */
@@ -428,22 +651,56 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
   const call = `${method} ${path}`;
   requests.push(call);
   if (failing.has(call)) return json({ detail: 'The fake server failed on purpose' }, 500);
+  if (missing.has(call)) return json({ detail: 'No site_stats for target.com yet' }, 404);
 
   if (path === '/projects') return json([project]);
   if (path === '/projects/1') return json(project);
   if (/^\/projects\/\d+$/.test(path)) return json({ detail: 'Project not found' }, 404);
-  if (path === '/projects/1/subcategories') return json(tree);
+  if (path === '/projects/1/subcategories') return json(tree.filter((n) => !dismissed.has(n.id)));
+  if (path === '/projects/1/proposals') {
+    const all = url.searchParams.get('include_dismissed') === 'true';
+    return json(dismissed.has(PROPOSAL_ID) && !all ? [] : [proposal()]);
+  }
+  const decide = /^\/projects\/1\/proposals\/(\d+)\/(accept|dismiss|restore)$/.exec(path);
+  if (decide && method === 'POST') {
+    if (Number(decide[1]) !== PROPOSAL_ID) return json({ detail: 'Not a proposal' }, 404);
+    const p = proposal();
+    if (decide[2] === 'accept') {
+      if (p.state === 'dismissed') return json({ detail: 'dismissed; restore it first' }, 422);
+      if (p.state === 'proposed') {
+        planItems.push(
+          planItem({
+            subcategory_id: PROPOSAL_ID,
+            recommendation: p.title!,
+            evidence: p.evidence,
+            source: 'ai',
+          }),
+        );
+      }
+    } else if (decide[2] === 'dismiss') {
+      if (p.state === 'accepted') return json({ detail: 'is in the action plan' }, 422);
+      dismissed.add(PROPOSAL_ID);
+    } else {
+      dismissed.delete(PROPOSAL_ID);
+    }
+    return json(proposal());
+  }
   if (path === '/projects/1/overview') return json(overview);
   if (path === '/projects/1/competitors') return json(competitors);
   const sub = /^\/projects\/1\/subcategories\/(\d+)$/.exec(path);
   if (sub) {
-    const d = details[Number(sub[1])];
+    const d = dismissed.has(Number(sub[1])) ? undefined : details[Number(sub[1])];
     return d ? json(d) : json({ detail: 'Subcategory not found' }, 404);
   }
   const rows = /^\/projects\/1\/subcategories\/(\d+)\/page-rows$/.exec(path);
   if (rows) {
     const id = Number(rows[1]);
     return details[id] ? json(pageRows[id] ?? []) : json({ detail: 'Subcategory not found' }, 404);
+  }
+  const schema = /^\/projects\/1\/subcategories\/(\d+)\/schema$/.exec(path);
+  if (schema) {
+    const id = Number(schema[1]);
+    return details[id] ? json(schemaAudit(id)) : json({ detail: 'Subcategory not found' }, 404);
   }
   if (path === '/projects/1/recommendations') {
     return json([{ ...gapRec, in_plan: planItems.some((p) => p.recommendation_id === gapRec.id) }]);

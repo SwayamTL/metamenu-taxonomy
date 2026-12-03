@@ -10,7 +10,7 @@ class Settings(BaseSettings):
 
     # The subcategory taxonomy keywords and labels are mapped to (Target's, for now).
     taxonomy_domain: str = "target.com"
-    taxonomy_root: str = "Kitchen Appliances"
+    taxonomy_root: str = "Baby Products"
 
     @property
     def sqlalchemy_url(self) -> str:

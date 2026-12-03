@@ -25,10 +25,15 @@ export interface CategoryRow extends RowComparison {
   node: SubcategoryNode;
   /** The department it sits in: the project's root. */
   department: string;
-  /** Nodes anywhere under it. */
+  /**
+   * Product types anywhere under it: nodes with a product-type id (Baby), or, in a tree without ids, the
+   * leaves. Our proposals are not product types yet: they are counted in `proposed`.
+   */
   productTypes: number;
+  /** Our proposed subcategories (placement "added") anywhere under it. */
+  proposed: number;
   /** Per project site, in project order. */
-  coverage: Array<{ pages: number; traffic: number }>;
+  coverage: Array<{ pages: number; ranking_pages: number; traffic: number }>;
   tier: PriorityTier | null;
   /** Every site's traffic added up. */
   combined: number;
@@ -44,15 +49,25 @@ export function categoryRows(tree: SubcategoryNode[], sites: ProjectSite[]): Cat
   for (const n of tree) {
     if (n.parent_id !== null) kids.set(n.parent_id, [...(kids.get(n.parent_id) ?? []), n.id]);
   }
-  const descendants = (id: number): number =>
-    (kids.get(id) ?? []).reduce((sum, k) => sum + 1 + descendants(k), 0);
+  const byId = new Map(tree.map((n) => [n.id, n]));
+  const descendants = (id: number): SubcategoryNode[] =>
+    (kids.get(id) ?? []).flatMap((k) => [byId.get(k)!, ...descendants(k)]);
+  const hasTypeIds = tree.some((n) => n.product_type_id != null);
+  const isProductType = (n: SubcategoryNode) =>
+    n.placement !== 'added' && (hasTypeIds ? n.product_type_id != null : !kids.has(n.id));
 
   return tree
     .filter((n) => n.parent_id === root.id)
     .map((n) => {
       const coverage = sites.map(
-        (s) => n.coverage.find((c) => c.site_id === s.site.id) ?? { pages: 0, traffic: 0 },
+        (s) =>
+          n.coverage.find((c) => c.site_id === s.site.id) ?? {
+            pages: 0,
+            ranking_pages: 0,
+            traffic: 0,
+          },
       );
+      const under = descendants(n.id);
       const traffic = coverage.map((c) => c.traffic);
       const cmp = compareRow(traffic);
       const combined = traffic.reduce((a, b) => a + b, 0);
@@ -60,7 +75,8 @@ export function categoryRows(tree: SubcategoryNode[], sites: ProjectSite[]): Cat
         ...cmp,
         node: n,
         department: root.display_name,
-        productTypes: descendants(n.id),
+        productTypes: under.filter(isProductType).length,
+        proposed: under.filter((d) => d.placement === 'added').length,
         coverage,
         tier: priorityOf(cmp),
         combined,

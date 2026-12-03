@@ -307,6 +307,10 @@ export interface SiteValueCellProps extends Omit<TableCellProps, 'children'> {
   sub?: ReactNode;
   /** Second line as a link to the site's page, opening in a new tab. */
   link?: { href: string; text: string; title?: string; siteName: string };
+  /** Muted line under the link, e.g. "+65 pages · 1.2K in all". */
+  note?: ReactNode;
+  /** A small label before the value, e.g. "Filter" for a filtered page. */
+  tag?: string;
 }
 
 /**
@@ -320,6 +324,8 @@ export function SiteValueCell({
   tone,
   sub,
   link,
+  note,
+  tag,
   align = 'right',
   className,
   style,
@@ -343,6 +349,11 @@ export function SiteValueCell({
           siteValueTone[tone ?? (winner ? 'winner' : 'default')],
         )}
       >
+        {tag && (
+          <span className="mr-1.5 inline-block rounded-sm border border-line px-1 align-middle text-[11px] leading-4 font-normal text-muted">
+            {tag}
+          </span>
+        )}
         {value}
         {winner && <span className="sr-only"> (most traffic)</span>}
       </span>
@@ -361,6 +372,9 @@ export function SiteValueCell({
         sub !== undefined && (
           <span className="mt-1 block truncate text-caption text-muted tabular-nums">{sub}</span>
         )
+      )}
+      {note !== undefined && (
+        <span className="mt-0.5 block truncate text-caption text-muted tabular-nums">{note}</span>
       )}
     </TableCell>
   );

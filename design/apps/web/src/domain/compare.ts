@@ -26,6 +26,21 @@ export function statusRule(status: RankingStatus, client: string): string {
   }
 }
 
+/**
+ * A status from traffic, for rows the API doesn't judge (the Category table's row for pages filed on the
+ * category itself). Same rule as ranking_status in app/routers/subcategories.py, without keywords.
+ * `sites` are in project order, client first; a site with no pages is `null`.
+ */
+export function rankingStatusOf(sites: Array<{ traffic: number } | null>): RankingStatus | null {
+  const [client, ...competitors] = sites;
+  const theirs = competitors.filter((c) => c !== null).map((c) => c!.traffic);
+  if (client) {
+    if (client.traffic < MIN_TRAFFIC) return 'not-ranking';
+    return client.traffic >= Math.max(0, ...theirs) ? 'performing' : 'potential';
+  }
+  return theirs.length > 0 ? 'gap' : null;
+}
+
 export interface ProjectSite {
   site: Site;
   /** Position in the project: 0 = the client, then competitors in project order. */

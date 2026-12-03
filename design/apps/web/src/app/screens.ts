@@ -42,6 +42,7 @@ export function warmScreenData(
     case 'category':
       void warm(projectQueries.tree(projectId));
       void warm(projectQueries.recommendations(projectId));
+      void warm(projectQueries.proposals(projectId)); // the "Proposed subcategories" card
       return;
     case 'subcategory':
       if (subcategoryId == null) return;

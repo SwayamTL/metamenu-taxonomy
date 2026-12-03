@@ -17,7 +17,7 @@ import {
 import { isNotFound } from '../api/client';
 import { projectQueries } from '../api/queries';
 import type { SubcategoryNode } from '../api/types';
-import { paths, type Links } from '../app/paths';
+import { nodeHref, paths, type Links } from '../app/paths';
 import { usePrefetchProps } from '../app/prefetch';
 import { useLinks, useProjectId } from '../app/project';
 import { NavigationProgress } from '../components/NavigationProgress';
@@ -78,8 +78,8 @@ function buildTree(nodes: SubcategoryNode[], clientName: string, links: Links): 
             ? `Not on ${clientName}'s site: added by Metamenu`
             : `On ${clientName}'s site, under another parent`,
       }),
-      // The root opens the Categories page, every other node its Subcategory page.
-      href: n.level === 0 ? links.category() : links.subcategory(n.id),
+      // The root opens All categories, a category its Category page, every other node its Subcategory page.
+      href: nodeHref(links, n),
       ...(kids && { children: kids.map(toNav).sort(byLabel) }),
     };
   };
@@ -129,9 +129,11 @@ export function AppLayout() {
   const nodes = useMemo(() => (showGaps ? tree : withoutGaps(tree)), [showGaps, tree]);
   const inProject = pathname.slice(paths.overview(projectId).length) || '/';
   const selected = treeSelection(inProject, project.data?.root_subcategory.id);
-  // The client's own types and groups, without the root; proposals aren't counted.
-  const subcategoryCount =
-    (subcategories.data?.filter((n) => n.source === 'client_site').length ?? 1) - 1;
+  // The product types (the taxonomy's leaves with a type id: 283 for Baby). A tree without type ids counts the
+  // client's own types and groups, without the root. Proposals are never counted.
+  const own = subcategories.data?.filter((n) => n.source === 'client_site') ?? [];
+  const types = own.filter((n) => n.product_type_id !== null).length;
+  const subcategoryCount = types > 0 ? types : own.length - 1;
 
   const sidebar = (
     <>

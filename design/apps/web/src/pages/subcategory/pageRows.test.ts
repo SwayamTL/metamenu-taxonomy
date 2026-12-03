@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { PageRow, PageRowCell } from '../../api/types';
-import { cellState, firstGroup, matchesQuery, parseSort, sortRows, toTableRows } from './pageRows';
+import {
+  cellState,
+  cellTag,
+  firstGroup,
+  kindLabel,
+  kindsIn,
+  matchesQuery,
+  morePagesNote,
+  parseSort,
+  sortRows,
+  toTableRows,
+} from './pageRows';
 
 const cell = (over: Partial<PageRowCell>): PageRowCell => ({
   site_id: 1,
@@ -9,6 +20,8 @@ const cell = (over: Partial<PageRowCell>): PageRowCell => ({
   traffic: 100,
   ranking_keywords: 5,
   pages: 1,
+  is_filtered: false,
+  row_traffic: 100,
   ...over,
 });
 
@@ -17,10 +30,13 @@ const row = (
   name: string,
   status: PageRow['status'],
   traffic: Array<number | null | 'none'>,
+  topic: PageRow['topic'] = null,
 ): PageRow => ({
+  key: topic ? `${id}:${topic.key}` : String(id),
   subcategory: { id, name, display_name: name },
+  title: topic ? `${topic.label} ${name}` : name,
+  topic,
   status,
-  page_type: 'collection',
   main_keyword: name.toLowerCase(),
   main_keyword_volume: null,
   cells: traffic.map((t, i) =>
@@ -53,12 +69,59 @@ describe('toTableRows', () => {
     expect(r!.leader).toBe(1);
     expect(r!.gap).toBe(500);
     expect(r!.benchmark).toBe(true);
-    expect(r!.meta).toBe('Collection · a');
+    expect(r!.meta).toBe('a');
   });
 
   it("has no gap when the client's own figure wasn't collected", () => {
     const [r] = toTableRows([row(1, 'A', 'potential', [null, 500, 100])]);
     expect(r!.gap).toBeNull();
+  });
+});
+
+describe('topic rows', () => {
+  const brand = { key: 'graco', label: 'Graco', facet_type: 'brand' };
+  const line = { key: 'pamper swaddler', label: 'Pampers Swaddlers', facet_type: null };
+
+  it('describes a row by its facet and keyword', () => {
+    const [own, filter, page] = toTableRows([
+      row(1, 'Car Seats', 'performing', [100, 50]),
+      row(1, 'Car Seats', 'potential', [100, 500], brand),
+      row(2, 'Diapers', 'gap', ['none', 4122], line),
+    ]);
+    expect([own!.kind, filter!.kind, page!.kind]).toEqual(['own', 'brand', 'page']);
+    expect(own!.meta).toBe('car seats');
+    expect(filter!.meta).toBe('Brand · car seats');
+    expect(filter!.title).toBe('Graco Car Seats');
+    expect(filter!.key).toBe('1:graco');
+    expect(page!.meta).toBe('diapers');
+  });
+
+  it('tags each filtered page, site by site', () => {
+    expect(cellTag(cell({ is_filtered: true }))).toBe('Filter');
+    expect(cellTag(cell({ is_filtered: false }))).toBeUndefined();
+    expect(cellTag(cell({ page_id: null, is_filtered: null }))).toBeUndefined();
+  });
+
+  it('lists the kinds present, category pages first and other pages last', () => {
+    const rows = toTableRows([
+      row(2, 'X', 'gap', ['none', 1], line),
+      row(1, 'X', 'performing', [1, 1], brand),
+      row(1, 'X', 'performing', [1, 1], { ...brand, key: 'joie' }),
+      row(1, 'X', 'performing', [1, 1], { key: 'size 5', label: 'Size 5', facet_type: 'size' }),
+      row(1, 'X', 'performing', [1, 1]),
+    ]);
+    expect(kindsIn(rows)).toEqual(['own', 'brand', 'size', 'page']);
+    expect(kindLabel('age_stage')).toBe('Age');
+    expect(kindLabel('page')).toBe('Other pages');
+  });
+
+  it("notes a cell's other pages only when there are some", () => {
+    const k = (v: number) => `${v}`;
+    expect(morePagesNote(cell({ pages: 1 }), k)).toBeUndefined();
+    expect(morePagesNote(cell({ pages: 2, traffic: 10, row_traffic: 10 }), k)).toBe('+1 page');
+    expect(morePagesNote(cell({ pages: 66, traffic: 792, row_traffic: 1240 }), k)).toBe(
+      '+65 pages · 1240 in all',
+    );
   });
 });
 

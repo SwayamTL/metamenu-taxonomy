@@ -2,7 +2,7 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 import { toast } from '../lib/toast';
 import { http, unwrap } from './client';
 import { keys, projectQueries } from './queries';
-import type { PlanItem, Recommendation } from './types';
+import type { PlanItem, Proposal, Recommendation } from './types';
 import { categoryPlanItem, type CategoryPlanInput } from '../domain/plan';
 
 interface PlanToggle {
@@ -39,7 +39,16 @@ export function usePlanToggle(projectId: number) {
       }
       // Uses the cached plan items when they're fresh.
       const items = await queryClient.fetchQuery(projectQueries.planItems(projectId));
-      const item = items.find((i) => i.recommendation_id === rec.id);
+      // The item copied from this recommendation, or (after a newer rules run gave it a new id) the item for
+      // the same action on the same node.
+      const item =
+        items.find((i) => i.recommendation_id === rec.id) ??
+        items.find(
+          (i) =>
+            i.subcategory_id === rec.subcategory.id &&
+            i.action_type === rec.action_type &&
+            i.proposed_name === rec.proposed_name,
+        );
       if (item) {
         await unwrap(
           http.DELETE('/plan-items/{item_id}', { params: { path: { item_id: item.id } } }),
@@ -68,6 +77,8 @@ export function usePlanToggle(projectId: number) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.recommendations(projectId) }),
         queryClient.invalidateQueries({ queryKey: keys.planItems(projectId) }),
+        // A proposal's state (accepted) follows its plan item.
+        queryClient.invalidateQueries({ queryKey: keys.proposals(projectId) }),
       ]),
   });
 
@@ -87,8 +98,21 @@ export function usePlanToggle(projectId: number) {
 // ------------------------------------------------------------------ category plan items
 
 type CategoryToggle = { add: true; input: CategoryPlanInput } | { add: false; item: PlanItem };
-const subcategoryOf = (v: CategoryToggle) =>
-  v.add ? v.input.subcategoryId : v.item.subcategory_id;
+
+/** What a toggle is about: a node, or one topic inside it ("12|Pampers Disposable Diapers"). */
+export const planTargetKey = (subcategoryId: number, proposedName?: string | null) =>
+  `${subcategoryId}|${proposedName ?? ''}`;
+const targetOf = (v: CategoryToggle) =>
+  v.add
+    ? planTargetKey(v.input.subcategoryId, v.input.proposedName)
+    : planTargetKey(v.item.subcategory_id, v.item.proposed_name);
+
+/** The optimistic item's id until the server answers: negative, one per node or topic. */
+function placeholderId(input: CategoryPlanInput): number {
+  let h = 0;
+  for (const ch of input.proposedName ?? '') h = (h * 31 + ch.charCodeAt(0)) % 1000;
+  return -(input.subcategoryId * 1000 + h);
+}
 
 /**
  * "+ Add" ⇄ "In plan" for a category no recommendation covers: creates or removes a plan item of
@@ -123,10 +147,8 @@ export function useCategoryPlanToggle(projectId: number) {
         const now = new Date().toISOString();
         const placeholder: PlanItem = {
           ...categoryPlanItem(v.input),
-          id: -v.input.subcategoryId,
+          id: placeholderId(v.input),
           project_id: projectId,
-          proposed_name: null,
-          page_id: null,
           recommendation_id: null,
           status: 'todo',
           owner: null,
@@ -140,13 +162,13 @@ export function useCategoryPlanToggle(projectId: number) {
     onSuccess: (saved, v) => {
       if (saved && v.add) {
         queryClient.setQueryData<PlanItem[]>(key, (items) =>
-          items?.map((i) => (i.id === -v.input.subcategoryId ? saved : i)),
+          items?.map((i) => (i.id === placeholderId(v.input) ? saved : i)),
         );
       }
     },
     onError: (error, v) => {
       queryClient.setQueryData<PlanItem[]>(key, (items) => {
-        if (v.add) return items?.filter((i) => i.id !== -v.input.subcategoryId);
+        if (v.add) return items?.filter((i) => i.id !== placeholderId(v.input));
         return items && !items.some((i) => i.id === v.item.id) ? [...items, v.item] : items;
       });
       toast({
@@ -162,14 +184,16 @@ export function useCategoryPlanToggle(projectId: number) {
 
   const pending = useMutationState({
     filters: { mutationKey, status: 'pending' },
-    select: (m) => subcategoryOf(m.state.variables as CategoryToggle),
+    select: (m) => targetOf(m.state.variables as CategoryToggle),
   });
 
   return {
     toggle: (v: CategoryToggle) => {
-      if (!pending.includes(subcategoryOf(v))) mutation.mutate(v);
+      if (!pending.includes(targetOf(v))) mutation.mutate(v);
     },
-    isPending: (subcategoryId: number) => pending.includes(subcategoryId),
+    /** `proposedName`: a topic row's name; omit for the node itself. */
+    isPending: (subcategoryId: number, proposedName?: string | null) =>
+      pending.includes(planTargetKey(subcategoryId, proposedName)),
   };
 }
 
@@ -227,6 +251,7 @@ export function useRemovePlanItem(projectId: number) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
       queryClient.invalidateQueries({ queryKey: keys.recommendations(projectId) }),
+      queryClient.invalidateQueries({ queryKey: keys.proposals(projectId) }),
     ]);
 
   const restore = useMutation({
@@ -295,4 +320,133 @@ export function useRemovePlanItem(projectId: number) {
     },
     onSettled: refresh,
   });
+}
+
+// ------------------------------------------------------------------ proposals
+
+type ProposalAction = 'accept' | 'unaccept' | 'dismiss' | 'restore';
+
+const withState = (list: Proposal[] | undefined, id: number, state: Proposal['state']) =>
+  list?.map((p) => (p.id === id ? { ...p, state } : p));
+
+/**
+ * Accept ⇄ un-accept, dismiss (with Undo) and restore for proposed subcategories (app/proposals.py).
+ *
+ * - Accepting puts a new-page item for the proposal in the action plan; un-accepting removes that item.
+ * - Dismissing takes the proposal out of the tree (its pages go back to the parent); the toast's Undo restores it.
+ * - The proposal's state flips at once (proposals cache); on failure it flips back and a toast says why.
+ * - Afterwards what the decision changes refetches: proposals, recommendations and plan items, plus the tree
+ *   and the subcategory screens when the tree changed (dismiss, restore).
+ * - A second action on the same proposal while one is in flight is ignored.
+ */
+export function useProposalActions(projectId: number) {
+  const queryClient = useQueryClient();
+  const key = keys.proposals(projectId);
+  const mutationKey = ['proposal', projectId];
+  const path = (p: Proposal) => ({ params: { path: { project_id: projectId, node_id: p.id } } });
+
+  const refresh = (treeChanged: boolean) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: keys.recommendations(projectId) }),
+      queryClient.invalidateQueries({ queryKey: keys.planItems(projectId) }),
+      ...(treeChanged
+        ? [
+            queryClient.invalidateQueries({ queryKey: keys.tree(projectId) }),
+            queryClient.invalidateQueries({
+              predicate: (q) =>
+                q.queryKey[0] === 'projects' &&
+                q.queryKey[1] === projectId &&
+                (q.queryKey[2] === 'subcategory' || q.queryKey[2] === 'page-rows'),
+            }),
+          ]
+        : []),
+    ]);
+
+  const mutation = useMutation({
+    mutationKey,
+    mutationFn: async ({ proposal, action }: { proposal: Proposal; action: ProposalAction }) => {
+      switch (action) {
+        case 'accept':
+          return unwrap(http.POST('/projects/{project_id}/proposals/{node_id}/accept', path(proposal)));
+        case 'dismiss':
+          return unwrap(http.POST('/projects/{project_id}/proposals/{node_id}/dismiss', path(proposal)));
+        case 'restore':
+          return unwrap(http.POST('/projects/{project_id}/proposals/{node_id}/restore', path(proposal)));
+        case 'unaccept': {
+          // The plan item may have been made elsewhere ("+ Add" in a table): look it up by node.
+          const items = await queryClient.fetchQuery(projectQueries.planItems(projectId));
+          const item = items.find(
+            (i) => i.subcategory_id === proposal.id && i.action_type === 'new_page',
+          );
+          if (item) {
+            await unwrap(
+              http.DELETE('/plan-items/{item_id}', { params: { path: { item_id: item.id } } }),
+            );
+          }
+          return null;
+        }
+      }
+    },
+    onMutate: async ({ proposal, action }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const next = {
+        accept: 'accepted',
+        unaccept: 'proposed',
+        dismiss: 'dismissed',
+        restore: 'proposed',
+      } as const;
+      queryClient.setQueryData<Proposal[]>(key, (list) =>
+        withState(list, proposal.id, next[action]),
+      );
+    },
+    onSuccess: (_, { proposal, action }) => {
+      if (action === 'dismiss') {
+        toast({
+          title: 'Proposal dismissed',
+          description: `${proposal.name} is out of the category tree. Restore it any time from its category.`,
+          action: {
+            label: 'Undo',
+            onClick: () => mutation.mutate({ proposal, action: 'restore' }),
+          },
+        });
+      }
+    },
+    onError: (error, { proposal, action }) => {
+      queryClient.setQueryData<Proposal[]>(key, (list) =>
+        withState(list, proposal.id, proposal.state),
+      );
+      const what = {
+        accept: "Couldn't add it to the action plan",
+        unaccept: "Couldn't remove it from the action plan",
+        dismiss: "Couldn't dismiss it",
+        restore: "Couldn't restore it",
+      };
+      toast({ tone: 'error', title: what[action], description: `${proposal.name}: ${error.message}` });
+    },
+    onSettled: (_, __, { proposal, action }) => {
+      if (action === 'dismiss') {
+        // It left the tree: drop its own screens' data rather than refetch it (that would 404).
+        queryClient.removeQueries({ queryKey: keys.subcategory(projectId, proposal.id) });
+        queryClient.removeQueries({ queryKey: keys.pageRows(projectId, proposal.id) });
+      }
+      return refresh(action === 'dismiss' || action === 'restore');
+    },
+  });
+
+  const pendingIds = useMutationState({
+    filters: { mutationKey, status: 'pending' },
+    select: (m) => (m.state.variables as { proposal: Proposal } | undefined)?.proposal.id,
+  });
+  const run = (proposal: Proposal, action: ProposalAction) => {
+    if (!pendingIds.includes(proposal.id)) mutation.mutate({ proposal, action });
+  };
+
+  return {
+    /** Accept (add to the plan) or take it out of the plan again. */
+    toggle: (proposal: Proposal, add: boolean) => run(proposal, add ? 'accept' : 'unaccept'),
+    dismiss: (proposal: Proposal) => run(proposal, 'dismiss'),
+    restore: (proposal: Proposal) => run(proposal, 'restore'),
+    isPending: (proposal: Proposal) => pendingIds.includes(proposal.id),
+  };
 }

@@ -11,13 +11,30 @@ export const paths = {
   /** One category. No id = All categories, which stands for the root. */
   category: (projectId: number, id?: number | string) =>
     id == null ? `/projects/${projectId}/categories` : `/projects/${projectId}/categories/${id}`,
-  /** Mock screens link to Microwave Ovens (id 70), a real subcategory with pages on every loaded site. */
-  subcategory: (projectId: number, id: number | string = 70) =>
+  subcategory: (projectId: number, id: number | string) =>
     `/projects/${projectId}/subcategories/${id}`,
   plan: (projectId: number) => `/projects/${projectId}/plan`,
-  audit: (projectId: number, id = 'french-door') => `/projects/${projectId}/audit/${id}`,
+  /** Page audit of one subcategory's page (sample data until the audit crawl is loaded). */
+  audit: (projectId: number, subcategoryId: number | string) =>
+    `/projects/${projectId}/audit/${subcategoryId}`,
   designSystem: (projectId: number) => `/projects/${projectId}/design-system`,
 };
+
+/**
+ * Where a tree node opens: the root opens All categories, a category (the root's child, with
+ * subcategories under it) its Category screen, every other node its Subcategory screen.
+ */
+export const nodeScreen = (n: { level: number; child_count: number }) =>
+  n.level === 0 ? 'categories' : n.level === 1 && n.child_count > 0 ? 'category' : 'subcategory';
+
+export function nodeHref(links: Links, n: { id: number; level: number; child_count: number }) {
+  const screen = nodeScreen(n);
+  return screen === 'categories'
+    ? links.category()
+    : screen === 'category'
+      ? links.category(n.id)
+      : links.subcategory(n.id);
+}
 
 type Paths = typeof paths;
 type DropProject<F> = F extends (projectId: number, ...rest: infer A) => string

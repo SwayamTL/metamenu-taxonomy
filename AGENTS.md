@@ -3,9 +3,15 @@
 The schema, the data, and how the backend fits together are in [`docs/DESIGN.md`](docs/DESIGN.md).
 Read it first. This file covers only the repo's own conventions.
 
+**Current goal (since 2026-12-03): Target – Baby Products vs Walmart** (Walmart is the only competitor). The Baby build
+(revisions 0005–0006, loaders `semrush_pages` / `subcategories` / `mappings`, proposals in `app/proposals.py`) is in the database `metamenu_baby`, the `.env`
+default; the Kitchen build stays in `metamenu`. Code must keep working for both: a tree without `product_type_id`s
+(Kitchen) falls back to the old rules. [`docs/BABY_PLAN.md`](docs/BABY_PLAN.md): data audit, screen wiring, decisions, what's left.
+
 ## Commands
 - Build schema: `uv run alembic upgrade head` · check models match the DB: `uv run alembic check`
-- Serve: `uv run uvicorn app.main:app --reload` · test: `uv run pytest -q` (needs a loaded DB)
+- Serve: `uv run uvicorn app.main:app --reload` · test: `uv run pytest -q` (needs a loaded DB; Baby-only, keyword and
+  `site_stats` tests skip when that data isn't there)
 - Load data: `uv run python -m app.loaders.<name> <file>` · rules: `uv run python -m app.jobs.run_rules <project_id>`
 
 ## Conventions

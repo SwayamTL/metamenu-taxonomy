@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -7,9 +7,9 @@ import {
   Button,
   Card,
   CellStack,
-  PlanToggleButton,
   SiteDot,
   SiteValueCell,
+  Select,
   Skeleton,
   SortableHeaderCell,
   Table,
@@ -32,6 +32,8 @@ import { usePrefetchScreen } from '../../app/prefetch';
 import { useLinks } from '../../app/project';
 import { QueryError } from '../../components/QueryError';
 import { gapNote, statusRule, type ProjectSite } from '../../domain/compare';
+import { newPageRecOf, planEvidence } from '../../domain/plan';
+import { NodePlanButton } from '../../components/NodePlanButton';
 import {
   enumParam,
   useClearUrlState,
@@ -42,7 +44,11 @@ import {
 import {
   firstGroup,
   groups,
+  kindLabel,
+  cellTag,
+  kindsIn,
   matchesQuery,
+  morePagesNote,
   parseSort,
   sortRows,
   toTableRows,
@@ -56,6 +62,8 @@ const sortParam: ParamCodec<string> = {
   serialize: (v) => v,
 };
 const DEFAULT_SORT = 'gap:desc';
+/** Rows shown at first and added by "Show more": a category's subtree can have hundreds of topics. */
+const PAGE_SIZE = 50;
 
 const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, '') || '/';
 
@@ -86,16 +94,12 @@ export function PageLevelCard({
   subcategoryName,
   sites,
   recommendations,
-  isPlanPending,
-  onPlanToggle,
 }: {
   projectId: number;
   subcategoryId: number;
   subcategoryName: string;
   sites: ProjectSite[];
   recommendations: Recommendation[];
-  isPlanPending: (rec: Recommendation) => boolean;
-  onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const query = useQuery(projectQueries.pageRows(projectId, subcategoryId));
   const client = sites[0]!.site.name;
@@ -108,7 +112,8 @@ export function PageLevelCard({
           Page-level performance and opportunities
         </h2>
         <span className="text-small text-muted">
-          {subcategoryName} · {client} vs {competitors.join(' and ')}
+          {subcategoryName} · {client} vs {competitors.join(' and ')} · one row per category page,
+          brand, size or type a site earns traffic with
         </span>
       </div>
       {query.error ? (
@@ -125,8 +130,6 @@ export function PageLevelCard({
           currentId={subcategoryId}
           sites={sites}
           recommendations={recommendations}
-          isPlanPending={isPlanPending}
-          onPlanToggle={onPlanToggle}
         />
       ) : (
         <div
@@ -148,15 +151,11 @@ function PageTable({
   currentId,
   sites,
   recommendations,
-  isPlanPending,
-  onPlanToggle,
 }: {
   rows: Parameters<typeof toTableRows>[0];
   currentId: number;
   sites: ProjectSite[];
   recommendations: Recommendation[];
-  isPlanPending: (rec: Recommendation) => boolean;
-  onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const links = useLinks();
   const prefetchScreen = usePrefetchScreen();
@@ -166,6 +165,7 @@ function PageTable({
   const [groupRaw, setGroup] = useUrlState('group', '', groupParam);
   const [search, setSearch] = useUrlText('q');
   const [sortRaw, setSort] = useUrlState('sort', DEFAULT_SORT, sortParam);
+  const [kindRaw, setKind] = useUrlText('topic');
   // Typing stays instant; the table catches up a moment later on big lists.
   const deferredSearch = useDeferredValue(search);
   const clear = useClearUrlState();
@@ -173,16 +173,24 @@ function PageTable({
   const group = groupRaw || firstGroup(all);
   const sort = parseSort(sortRaw)!;
   const inGroup = useMemo(() => all.filter((r) => r.row.status === group), [all, group]);
-  const shown = useMemo(
+  const kinds = useMemo(() => kindsIn(inGroup), [inGroup]);
+  // A topic kind this group doesn't have (picked in another tab) shows everything.
+  const kind = kinds.includes(kindRaw) ? kindRaw : '';
+  const matching = useMemo(
     () =>
       sortRows(
-        inGroup.filter((r) => matchesQuery(r, deferredSearch)),
+        inGroup.filter((r) => (!kind || r.kind === kind) && matchesQuery(r, deferredSearch)),
         sort.key,
         sort.dir,
       ),
-    [inGroup, deferredSearch, sort.key, sort.dir],
+    [inGroup, kind, deferredSearch, sort.key, sort.dir],
   );
-  const filtered = search.trim() !== '';
+  // "Show more" counts for this view only: a new tab, filter or sort starts from the first page again.
+  const view = `${group}|${kind}|${deferredSearch}|${sortRaw}`;
+  const [more, setMore] = useState({ view, limit: PAGE_SIZE });
+  const limit = more.view === view ? more.limit : PAGE_SIZE;
+  const shown = matching.slice(0, limit);
+  const filtered = search.trim() !== '' || kind !== '';
   const maxGap = Math.max(1, ...shown.map((r) => r.gap ?? 0));
   const client = sites[0]!.site.name;
 
@@ -228,8 +236,24 @@ function PageTable({
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-[360px] flex-[1_1_240px]"
           />
+          {kinds.length > 1 && (
+            <Select
+              label="Topic"
+              hideLabel
+              size="sm"
+              value={kind}
+              onValueChange={setKind}
+              options={[
+                { value: '', label: 'All topics' },
+                ...kinds.map((k) => ({
+                  value: k,
+                  label: `${kindLabel(k)} (${inGroup.filter((r) => r.kind === k).length})`,
+                })),
+              ]}
+            />
+          )}
           {filtered && (
-            <Button variant="text" onClick={() => clear(['q'])}>
+            <Button variant="text" onClick={() => clear(['q', 'topic'])}>
               Clear filters
             </Button>
           )}
@@ -280,17 +304,13 @@ function PageTable({
           <TableBody>
             {shown.map((r) => (
               <PageTableRowView
-                key={r.id}
+                key={r.key}
                 r={r}
                 sites={sites}
                 maxGap={maxGap}
-                href={r.id === currentId ? null : links.subcategory(r.id)}
-                onPrefetch={() => prefetch(r.id)}
-                rec={recommendations.find(
-                  (x) => x.rec_type === 'content_gap' && x.subcategory.id === r.id,
-                )}
-                isPlanPending={isPlanPending}
-                onPlanToggle={onPlanToggle}
+                href={r.nodeId === currentId ? null : links.subcategory(r.nodeId)}
+                onPrefetch={() => prefetch(r.nodeId)}
+                rec={r.row.topic === null ? newPageRecOf(recommendations, r.nodeId) : undefined}
               />
             ))}
             {shown.length === 0 && (
@@ -303,6 +323,17 @@ function PageTable({
           </TableBody>
         </Table>
       </div>
+      {matching.length > shown.length && (
+        <div className="flex justify-center border-t border-line-faint px-6 py-3">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setMore({ view, limit: limit + PAGE_SIZE })}
+          >
+            Show {Math.min(PAGE_SIZE, matching.length - shown.length)} more
+          </Button>
+        </div>
+      )}
       <Legend />
     </div>
   );
@@ -315,18 +346,14 @@ function PageTableRowView({
   href,
   onPrefetch,
   rec,
-  isPlanPending,
-  onPlanToggle,
 }: {
   r: PageTableRow;
   sites: ProjectSite[];
   maxGap: number;
-  /** Link to the topic's own Subcategory page; null when it's this page. */
+  /** Link to the row's node's Subcategory page; null when it's this page. */
   href: string | null;
   onPrefetch: () => void;
   rec: Recommendation | undefined;
-  isPlanPending: (rec: Recommendation) => boolean;
-  onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const leader = r.leader !== null ? sites[r.leader] : undefined;
   return (
@@ -364,6 +391,8 @@ function PageTableRowView({
               siteName: site.site.name,
             }
           : undefined;
+        const note = morePagesNote(cell, formatCompact);
+        const tag = cellTag(cell);
         if (state === 'none') {
           return (
             <SiteValueCell key={site.site.id} color={site.color} value="No page" tone="empty" />
@@ -377,6 +406,7 @@ function PageTableRowView({
               value="No data"
               tone="muted"
               sub="Not collected"
+              tag={tag}
             />
           );
         }
@@ -388,6 +418,8 @@ function PageTableRowView({
               value="Not ranking"
               tone="danger"
               link={link}
+              note={note}
+              tag={tag}
             />
           );
         }
@@ -398,6 +430,8 @@ function PageTableRowView({
             winner={r.leader === i}
             value={formatNumber(cell.traffic ?? 0)}
             link={link}
+            note={note}
+            tag={tag}
           />
         );
       })}
@@ -430,15 +464,25 @@ function PageTableRowView({
         )}
       </TableCell>
       <TableCell align="right">
-        {rec && (
-          <PlanToggleButton
-            added={rec.in_plan}
-            aria-busy={isPlanPending(rec) || undefined}
-            addLabel="+ Add"
-            itemName={r.title}
-            onToggle={(add) => onPlanToggle(rec, add)}
-          />
-        )}
+        {/* Every row, as on the board: its recommendation, or an item of its own. */}
+        <NodePlanButton
+          node={{
+            id: r.nodeId,
+            name: r.title,
+            clientHasPage: r.cells[0]?.cell.page_id != null,
+            evidence: planEvidence(
+              r,
+              sites.map((s) => s.site.name),
+            ),
+            // A topic row's item is its own ("Pampers Disposable Diapers"), apart from the node's.
+            ...(r.row.topic !== null && {
+              proposedName: r.title,
+              pageId: r.cells[0]?.cell.page_id ?? null,
+            }),
+          }}
+          rec={rec}
+          itemName={r.title}
+        />
       </TableCell>
     </TableRow>
   );
@@ -462,6 +506,12 @@ function Legend() {
       </span>
       <span className="inline-flex items-center gap-2">
         <span className="text-subtle">No data</span>not collected yet, left out of the gap
+      </span>
+      <span className="inline-flex items-center gap-2">
+        <span className="rounded-sm border border-line px-1 text-[11px] leading-4 text-muted">
+          Filter
+        </span>
+        a filtered view of a collection (brand, size…), not a page of its own
       </span>
     </div>
   );

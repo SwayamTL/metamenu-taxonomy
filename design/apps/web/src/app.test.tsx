@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axisFor, changeOver, niceRangeTicks, niceTicks } from './lib/chartAxis';
-import { failing, planItem, requests, seedPlanItems } from './test/fakeApi';
+import { failing, missing, planItem, requests, seedPlanItems } from './test/fakeApi';
 import { renderApp } from './test/renderApp';
 
 /** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
@@ -331,6 +331,16 @@ describe('category', () => {
     expect(within(card).getByText('3,000')).toBeInTheDocument();
   });
 
+  it('compares ranking pages and divides traffic by them', async () => {
+    renderAt('/categories/1');
+    const card = await screen.findByRole('region', { name: 'Category comparison' });
+    expect(within(card).getByText('Ranking pages')).toBeInTheDocument();
+    expect(within(card).queryByText('Category pages')).toBeNull();
+    // Each row says how many of a site's pages earn traffic (Best Buy: 4 of its 5).
+    const table = screen.getByRole('region', { name: 'Subcategories' });
+    expect(within(table).getAllByText('4 ranking pages').length).toBeGreaterThan(0);
+  });
+
   it('gives each site a column and marks the row winner', async () => {
     renderAt('/categories/1');
     const table = await screen.findByRole('region', { name: 'Subcategories' });
@@ -403,8 +413,233 @@ describe('category', () => {
   });
 });
 
+describe('plan buttons everywhere', () => {
+  it('gives every category row a plan button, with or without a recommendation', async () => {
+    renderAt('/categories/1');
+    const table = await screen.findByRole('region', { name: 'Subcategories' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    await waitFor(() =>
+      rows.forEach((row) =>
+        expect(
+          within(row).getByRole('button', { name: /add to the action plan$/ }),
+        ).toBeInTheDocument(),
+      ),
+    );
+  });
+
+  it("adds a row without a recommendation as the node's own item: a page fix when the client has a page", async () => {
+    renderAt('/categories/1');
+    const table = await screen.findByRole('region', { name: 'Subcategories' });
+    await userEvent.click(
+      await within(table).findByRole('button', { name: 'Microwave Ovens: add to the action plan' }),
+    );
+    expect(
+      await within(table).findByRole('button', { name: 'Microwave Ovens: in the action plan' }),
+    ).toBeInTheDocument();
+    const plan = await (await fetch('/api/projects/1/plan-items')).json();
+    expect(plan).toEqual([
+      expect.objectContaining({
+        subcategory_id: 70,
+        action_type: 'page_fix',
+        recommendation: 'Close the traffic gap on Microwave Ovens',
+        evidence: 'Best Buy leads by 3,000 visits a month',
+      }),
+    ]);
+  });
+
+  it('puts "Add to action plan" in every subcategory header', async () => {
+    renderAt('/subcategories/70');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to action plan' }));
+    expect(await screen.findByRole('button', { name: 'In action plan' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'In action plan' }));
+    expect(await screen.findByRole('button', { name: 'Add to action plan' })).toBeInTheDocument();
+  });
+
+  it('gives every page-level row a plan button', async () => {
+    renderAt('/subcategories/70?group=potential');
+    const card = await screen.findByRole('region', { name: /Page-level performance/ });
+    const rows = (await within(card).findAllByRole('row')).slice(1);
+    await waitFor(() =>
+      rows.forEach((row) =>
+        expect(
+          within(row).getByRole('button', { name: /add to the action plan$/ }),
+        ).toBeInTheDocument(),
+      ),
+    );
+  });
+});
+
+describe('overview without site data', () => {
+  it('says the site data is not loaded yet and links to the screens that have data', async () => {
+    missing.add('GET /projects/1/overview');
+    renderAt('/');
+    expect(await screen.findByText("Site data isn't loaded yet")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open categories' })).toHaveAttribute(
+      'href',
+      '/projects/1/categories',
+    );
+    expect(screen.getByRole('link', { name: 'Open the action plan' })).toHaveAttribute(
+      'href',
+      '/projects/1/plan',
+    );
+  });
+});
+
+describe('proposals', () => {
+  const card = () => screen.findByRole('region', { name: 'Proposed subcategories' });
+
+  it('lists the proposals under a category with the evidence and who has a page', async () => {
+    renderAt('/categories/1');
+    const proposals = await card();
+    expect(
+      within(proposals).getByRole('link', { name: 'Breakfast Sandwich Makers' }),
+    ).toHaveAttribute('href', '/projects/1/subcategories/200');
+    expect(
+      within(proposals).getByText(
+        'Shoppers search “breakfast sandwich maker”. Walmart has 3 pages.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(proposals).getByText('/browse/breakfast-sandwich-makers/4044_90546'),
+    ).toBeInTheDocument();
+    expect(within(proposals).getByText('Walmart traffic a month')).toBeInTheDocument();
+  });
+
+  it('accepts a proposal into the action plan, and can take it out again', async () => {
+    renderAt('/categories/1');
+    const proposals = await card();
+    await userEvent.click(
+      within(proposals).getByRole('button', {
+        name: 'Breakfast Sandwich Makers: add to the action plan',
+      }),
+    );
+    expect(
+      await within(proposals).findByRole('button', {
+        name: 'Breakfast Sandwich Makers: in the action plan',
+      }),
+    ).toBeInTheDocument();
+    expect(requests).toContain('POST /projects/1/proposals/200/accept');
+    // In the plan: no dismissing it from here.
+    expect(
+      within(proposals).queryByRole('button', { name: 'Dismiss Breakfast Sandwich Makers' }),
+    ).toBeNull();
+
+    await userEvent.click(
+      within(proposals).getByRole('button', {
+        name: 'Breakfast Sandwich Makers: in the action plan',
+      }),
+    );
+    expect(
+      await within(proposals).findByRole('button', {
+        name: 'Breakfast Sandwich Makers: add to the action plan',
+      }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(requests.some((r) => r.startsWith('DELETE /plan-items/'))).toBe(true),
+    );
+  });
+
+  it('shows an accepted proposal in the action plan as a new page', async () => {
+    const { router } = renderAt('/categories/1');
+    const proposals = await card();
+    await userEvent.click(
+      within(proposals).getByRole('button', {
+        name: 'Breakfast Sandwich Makers: add to the action plan',
+      }),
+    );
+    await within(proposals).findByRole('button', {
+      name: 'Breakfast Sandwich Makers: in the action plan',
+    });
+    await act(() => router.navigate('/projects/1/plan'));
+    const plan = await screen.findByRole('region', { name: 'Actions' });
+    expect(
+      await within(plan).findByText('Create a category page for Breakfast Sandwich Makers'),
+    ).toBeInTheDocument();
+    for (const link of within(plan).getAllByRole('link', { name: /Breakfast Sandwich Makers/ })) {
+      expect(link).toHaveAttribute('href', '/projects/1/subcategories/200');
+    }
+  });
+
+  it('dismisses a proposal, and Undo brings it back', async () => {
+    renderAt('/categories/1');
+    const proposals = await card();
+    await userEvent.click(
+      within(proposals).getByRole('button', { name: 'Dismiss Breakfast Sandwich Makers' }),
+    );
+    expect(
+      await within(proposals).findByText('Every proposal here was dismissed.'),
+    ).toBeInTheDocument();
+    expect(requests).toContain('POST /projects/1/proposals/200/dismiss');
+    const tree = screen.getByRole('tree');
+    await waitFor(() =>
+      expect(
+        within(tree).queryByRole('treeitem', { name: /^Breakfast Sandwich Makers/ }),
+      ).toBeNull(),
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(
+      await within(proposals).findByRole('button', {
+        name: 'Breakfast Sandwich Makers: add to the action plan',
+      }),
+    ).toBeInTheDocument();
+    expect(requests).toContain('POST /projects/1/proposals/200/restore');
+    expect(
+      await within(tree).findByRole('treeitem', { name: /^Breakfast Sandwich Makers/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('restores a dismissed proposal from its category, without the toast', async () => {
+    renderAt('/categories/1');
+    const proposals = await card();
+    await userEvent.click(
+      within(proposals).getByRole('button', { name: 'Dismiss Breakfast Sandwich Makers' }),
+    );
+    const dismissedList = await within(proposals).findByRole('group', {
+      name: 'Dismissed proposals',
+    });
+    await userEvent.click(
+      within(dismissedList).getByRole('button', { name: 'Restore Breakfast Sandwich Makers' }),
+    );
+    expect(
+      await within(proposals).findByRole('button', {
+        name: 'Breakfast Sandwich Makers: add to the action plan',
+      }),
+    ).toBeInTheDocument();
+    expect(requests).toContain('POST /projects/1/proposals/200/restore');
+  });
+
+  it('explains a proposal on its own page and accepts it from the header', async () => {
+    renderAt('/subcategories/200');
+    expect(await h1('Breakfast Sandwich Makers')).toBeInTheDocument();
+    expect(
+      await screen.findByText("Proposed subcategory: not on Target's site yet"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to action plan' }));
+    expect(await screen.findByRole('button', { name: 'In action plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dismiss proposal' })).toBeNull();
+  });
+
+  it('dismisses a proposal from its own page and goes to its category', async () => {
+    renderAt('/subcategories/200');
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss proposal' }));
+    expect(await h1('Kitchen Appliances')).toBeInTheDocument();
+    expect(requests).toContain('POST /projects/1/proposals/200/dismiss');
+  });
+
+  it('marks a proposal in the category table', async () => {
+    renderAt('/categories/1');
+    const table = await screen.findByRole('region', { name: 'Subcategories' });
+    const row = within(table)
+      .getByRole('link', { name: 'Breakfast Sandwich Makers' })
+      .closest('tr')!;
+    expect(within(row).getByText('Proposed')).toBeInTheDocument();
+    expect(within(row).getByText("Not on Target's site")).toBeInTheDocument();
+  });
+});
+
 describe('subcategory', () => {
-  it('re-matches a competitor page and updates the KPIs', async () => {
+  it("re-matches a competitor page, while the KPIs stay the subcategory's totals", async () => {
     renderAt('/subcategories/70');
     // Walmart's match is 80% confident, below the auto-accept threshold.
     expect(await screen.findByText('1 match to review')).toBeInTheDocument();
@@ -415,8 +650,12 @@ describe('subcategory', () => {
     await userEvent.click(screen.getByRole('button', { name: /Countertop Microwaves/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Use this page' }));
     expect(screen.getByText('Changed by you')).toBeInTheDocument();
+    // The tiles are the tree's totals for the node (as on the Category screen), not the matched pages.
     const kpis = screen.getByRole('region', { name: 'Subcategory metrics' });
-    expect(within(kpis).getByText('1,762')).toBeInTheDocument();
+    expect(within(kpis).getByText('1,000')).toBeInTheDocument();
+    expect(within(kpis).getByText('4,000')).toBeInTheDocument();
+    expect(within(kpis).getByText('3,000')).toBeInTheDocument();
+    expect(within(kpis).queryByText('1,762')).toBeNull();
   });
 
   it('adds a content gap to the action plan and removes it again', async () => {
@@ -446,7 +685,7 @@ describe('page-level table', () => {
     renderAt('/subcategories/70');
     const c = await card();
     // Each group: its count, then the traffic gap summed over its rows.
-    expect(bucket(c, /^Performing well\s?1\s?0\s?Traffic gap$/)).toHaveAttribute(
+    expect(bucket(c, /^Performing well\s?2\s?0\s?Traffic gap$/)).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -457,7 +696,7 @@ describe('page-level table', () => {
     expect(bucket(c, /^Not ranking\s?1\s?350\s?Traffic gap$/)).toBeInTheDocument();
     expect(bucket(c, /^Content gap\s?1\s?210\s?Traffic gap$/)).toBeInTheDocument();
     expect(within(c).getByText('Solo Microwaves')).toBeInTheDocument();
-    expect(within(c).getByText('Collection · solo microwave')).toBeInTheDocument();
+    expect(within(c).getByText('solo microwave')).toBeInTheDocument();
     expect(within(rowOf(c, 'Solo Microwaves')).getAllByRole('cell')[4]).toHaveTextContent(
       'Target leads',
     );
@@ -537,6 +776,50 @@ describe('page-level table', () => {
     await userEvent.click(within(c).getByRole('button', { name: 'Clear filters' }));
     expect(router.state.location.search).toBe('?group=potential');
     expect(await within(c).findByText('Showing 2 of 2')).toBeInTheDocument();
+  });
+
+  it('shows topics inside a node: a brand filter with its other pages, filterable by kind', async () => {
+    const { router } = renderAt('/subcategories/70?group=performing');
+    const c = await card();
+    const row = rowOf(c, 'Panasonic Microwave Ovens');
+    expect(within(row).getByText('Brand · panasonic microwave')).toBeInTheDocument();
+    const cells = within(row).getAllByRole('cell');
+    // Each site's page says whether it's a filter: Target's is, Best Buy's is a page of its own.
+    expect(cells[1]).toHaveTextContent('Filter400 (most traffic)');
+    expect(cells[2]).not.toHaveTextContent('Filter');
+    expect(cells[1]).toHaveTextContent('+2 pages · 460 in all');
+    // It belongs to this node, so its title doesn't link anywhere.
+    expect(within(row).queryByRole('link', { name: 'Panasonic Microwave Ovens' })).toBeNull();
+
+    await userEvent.selectOptions(within(c).getByRole('combobox', { name: 'Topic' }), 'brand');
+    expect(router.state.location.search).toContain('topic=brand');
+    expect(within(c).getByText('Showing 1 of 2')).toBeInTheDocument();
+    expect(within(c).queryByText('Solo Microwaves')).toBeNull();
+  });
+
+  it("puts a topic row in the plan as its own item, about the client's page", async () => {
+    renderAt('/subcategories/70?group=performing');
+    const c = await card();
+    await userEvent.click(
+      await within(c).findByRole('button', { name: 'Panasonic Microwave Ovens: add to the action plan' }),
+    );
+    expect(
+      await within(c).findByRole('button', { name: 'Panasonic Microwave Ovens: in the action plan' }),
+    ).toBeInTheDocument();
+    // The node's own row is still out of the plan.
+    expect(
+      within(c).queryByRole('button', { name: 'Microwave Ovens: in the action plan' }),
+    ).toBeNull();
+    const plan = await (await fetch('/api/projects/1/plan-items')).json();
+    expect(plan).toEqual([
+      expect.objectContaining({
+        subcategory_id: 70,
+        proposed_name: 'Panasonic Microwave Ovens',
+        page_id: 14,
+        action_type: 'page_fix',
+        recommendation: 'Close the traffic gap on Panasonic Microwave Ovens',
+      }),
+    ]);
   });
 
   it('shows an empty state for a subcategory with no pages or keywords', async () => {

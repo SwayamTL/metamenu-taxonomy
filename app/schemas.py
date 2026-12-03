@@ -45,7 +45,9 @@ class SiteCoverage(BaseModel):
     """One site's pages in one subcategory (AI primary labels) and their latest traffic."""
     site_id: int
     role: Literal["client", "competitor"]
-    pages: int
+    pages: int                       # URLs, filter variants (brand, size, color...) included
+    collections: int                 # retailer collections: a collection and its filter variants count once
+    ranking_pages: int               # URLs that earn organic traffic (latest snapshot > 0 visits a month)
     traffic: int
     ranking_keywords: int            # keywords those pages rank for (any position), summed over the pages
 
@@ -69,16 +71,17 @@ RankingStatus = Literal["performing", "potential", "not-ranking", "gap"]
 
 
 class SubcategoryNode(BaseModel):
-    """One tree node. coverage and keywords are ROLLED UP over the node and everything under it. status is
-    rolled up only for a menu group (no pages or keywords of its own); a product type is judged on its own
-    main page and keywords (app/routers/subcategories.py, _statuses)."""
+    """One tree node. coverage, keywords and status are ROLLED UP over the node and everything under it, so the
+    status agrees with the numbers shown beside it (app/routers/subcategories.py, _statuses)."""
     id: int
     parent_id: Optional[int]
     name: str                        # internal name (stable key)
     display_name: str                # what to show: the client's own label, or name when it has none
     source: SubcategorySource        # client_site = one of the client's own types; ai / human = our proposal
     placement: SitePlacement
-    url: Optional[str]               # the client's own menu page for this node; None = no menu page
+    url: Optional[str]               # the client's own page for this node; None = no (unfiltered) page
+    code: Optional[str]              # the taxonomy's node id ("BP.02.01"); None for trees without codes
+    product_type_id: Optional[str]   # set on product types (leaves) only: "BP-0012"
     level: int                       # 0 = the project's root
     child_count: int                 # direct children; 0 = leaf (the sidebar shows no expander)
     client_has_page: bool
@@ -95,8 +98,9 @@ class SubcategoryPage(BaseModel):
     role: Role
     url: str
     breadcrumb: list[str]
-    confidence: Optional[float]
+    confidence: Optional[float]      # the labeller's confidence; None = it gave none
     is_primary: bool
+    is_filtered: Optional[bool]      # a filter variant (brand, size...) of a collection; None = unknown
     traffic: Optional[int]
     ranking_keywords: Optional[int]
 
@@ -116,7 +120,9 @@ class SubcategoryDetail(BaseModel):
     display_name: str
     source: SubcategorySource
     placement: SitePlacement
-    url: Optional[str]               # the client's own menu page for this node, if it has one
+    url: Optional[str]               # the client's own page for this node, if it has one
+    code: Optional[str]
+    product_type_id: Optional[str]
     parent: Optional[SubcategoryRef]
     children: list[SubcategoryRef]
     status: Optional[RankingStatus]
@@ -126,24 +132,38 @@ class SubcategoryDetail(BaseModel):
 
 
 class PageRowCell(BaseModel):
-    """One site's page for one row. page_id None = the site has no page labelled with this subcategory."""
+    """One site's page for one row. page_id None = the site has no page for this row's topic."""
     site_id: int
-    page_id: Optional[int]
+    page_id: Optional[int]           # the site's best page for the row: unfiltered first, then the most traffic
     url: Optional[str]
-    traffic: Optional[int]           # est. monthly organic traffic; None = no traffic data for the page
-    ranking_keywords: Optional[int]  # keywords the page ranks for (any position); None = no data
-    pages: int                       # how many of the site's pages are labelled with this subcategory
+    traffic: Optional[int]           # that page's est. monthly organic traffic; None = no traffic data for it
+    ranking_keywords: Optional[int]  # keywords that page ranks for (any position); None = no data
+    is_filtered: Optional[bool]      # that page is a filtered view of a collection (a brand, size… filter URL),
+                                     # not a page of its own: the "Filter" tag in the cell
+    pages: int                       # how many of the site's pages are in this row (that one included)
+    row_traffic: Optional[int]       # all those pages' traffic together; None = no traffic data for any
+
+
+class PageTopic(BaseModel):
+    """What a topic row is about inside its node (app/topics.py)."""
+    key: str                         # what the sites' pages were matched on ("pamper", "size 5", "overnight")
+    label: str                       # "Pampers", "Size 5", "Overnight"
+    facet_type: Optional[str]        # brand, size, age_stage, feature_claim, type…; None = a page of its own
 
 
 class PageRow(BaseModel):
-    """One row of the Subcategory screen's page-level table: a subcategory in the subtree (one topic),
-    with each site's main page for it. Only nodes with their own labelled pages or keywords get a row,
-    so no page is counted twice; rows that fall in no bucket (status None) are left out."""
-    subcategory: SubcategoryRef
-    status: RankingStatus            # which tab the row goes in
-    page_type: Literal["collection"] # we only crawl category pages today; product/blog rows come later
-    main_keyword: Optional[str]      # the node's top generic keyword by search volume
-    main_keyword_volume: Optional[int]
+    """One row of the Subcategory screen's page-level table. Each node in the subtree with pages or keywords of
+    its own gets a row for itself (topic None: its collection page) and one per topic inside it that some site
+    earns traffic with (a brand, a size, a type). Every page of the node is in exactly one row, so no page counts
+    twice; rows that fall in no bucket (status None) are left out."""
+    key: str                         # "<node id>" for the node's own row, "<node id>:<topic key>" for a topic
+    subcategory: SubcategoryRef      # the node the row's pages are labelled with
+    title: str                       # the node's name, or "<topic label> <node name>" ("Pampers Disposable Diapers")
+    topic: Optional[PageTopic]       # None = the node's own row
+    status: RankingStatus            # which tab the row goes in, judged on its cells
+    main_keyword: Optional[str]      # the node's top generic keyword by search volume (own row); otherwise, and
+                                     # with no keyword data, the top keyword of the client's (else a competitor's) page
+    main_keyword_volume: Optional[int]  # None when it comes from a page (no volume data)
     cells: list[PageRowCell]         # every project site, client first
 
 
@@ -243,6 +263,49 @@ class SiteSummary(BaseModel):
     ranking_pages: Optional[int] = None
 
 
+# ---------------------------------------------------------------- proposals
+
+# proposed  = an open proposal, not in the action plan
+# accepted  = in the action plan (a plan item on the node); derived, never stored
+# dismissed = someone dismissed it: it is out of the project tree until restored
+ProposalState = Literal["proposed", "accepted", "dismissed"]
+
+
+class ProposalSite(BaseModel):
+    """One site's pages for a proposed subcategory (the pages filed under it, primary labels)."""
+    site_id: int
+    role: Literal["client", "competitor"]
+    pages: int
+    collections: int
+    traffic: int
+    main_url: Optional[str]          # the site's main page for it: unfiltered first, then the most traffic
+    top_keyword: Optional[str]       # that page's top keyword (SEMrush)
+
+
+class ProposalOut(BaseModel):
+    """A subcategory we propose: a product type the taxonomy lacks that a competitor has pages for.
+    Accept it by adding `recommendation_id` to the action plan; dismiss or restore it with the endpoints."""
+    id: int                          # the proposed node (a subcategory with source ai / human)
+    name: str
+    parent: SubcategoryRef
+    state: ProposalState
+    created_at: datetime.datetime
+    dismissed_at: Optional[datetime.datetime]
+    recommendation_id: Optional[int] # the current proposed_subcategory recommendation, if any
+    title: Optional[str]             # "Create a category page for ..."
+    evidence: Optional[str]          # "Walmart ranks with 4 pages, 108 visits a month. ..."
+    score: Optional[int]             # the top competitor's traffic at the last rules run
+    plan_item_id: Optional[int]
+    sites: list[ProposalSite]        # every project site, client first
+
+
+class ProposalAccept(BaseModel):
+    """Optional wording for the plan item; defaults come from the proposal's recommendation."""
+    recommendation: Optional[str] = None
+    evidence: Optional[str] = None
+    owner: Optional[str] = None
+
+
 # ---------------------------------------------------------------- recommendations + plan
 
 class RecommendationOut(BaseModel):
@@ -298,3 +361,45 @@ class PlanItemUpdate(BaseModel):
     owner: Optional[str] = None
     recommendation: Optional[str] = None
     evidence: Optional[str] = None
+
+
+# Schema markup card (Subcategory screen, "Page audit and schema" tab): which schema.org types each site's page for a
+# node carries in its JSON-LD, read from the raw scrape (app/routers/schema_markup.py).
+#   present / missing : seen on the page, or inferred from the site's other fully loaded pages of the same kind (basis)
+#   unknown           : the page's JSON-LD wasn't read and the site's other pages don't settle it
+#   no_page           : the site has no page for the node
+SchemaStatus = Literal["present", "missing", "unknown", "no_page"]
+SchemaType = Literal["CollectionPage", "ItemList", "FAQPage", "BreadcrumbList"]
+
+
+class SchemaPage(BaseModel):
+    """The page judged for one site: the client's node page (subcategories.url), a competitor's main page for the node."""
+    site_id: int
+    role: Literal["client", "competitor"]
+    page_id: Optional[int]
+    url: Optional[str]
+    scrape_status: Optional[str]
+    checked: bool                  # the page's JSON-LD was read (it rendered fully when scraped)
+
+
+class SchemaTypeStatus(BaseModel):
+    site_id: int
+    status: SchemaStatus
+    # page = seen on the page itself; site = the page wasn't read, so judged on the site's other fully loaded pages
+    # of the same kind (filtered or not): reference_with_type of reference_pages have it. None for unknown / no_page.
+    basis: Optional[Literal["page", "site"]]
+    reference_pages: Optional[int] = None
+    reference_with_type: Optional[int] = None
+
+
+class SchemaTypeRow(BaseModel):
+    name: SchemaType
+    purpose: str
+    priority: Literal["High", "Medium"]
+    statuses: list[SchemaTypeStatus]   # one per project site, client first
+
+
+class SchemaAudit(BaseModel):
+    subcategory_id: int
+    pages: list[SchemaPage]            # one per project site, client first
+    types: list[SchemaTypeRow]

@@ -18,7 +18,6 @@ import {
   InfoTip,
   PageHeader,
   Pill,
-  PlanToggleButton,
   RankingStatusPill,
   SegmentedControl,
   SiteName,
@@ -38,17 +37,21 @@ import {
   rankingStatusMeta,
   type RankingStatus,
 } from '@metamenu/ui';
-import { usePlanToggle } from '../api/mutations';
 import { projectQueries } from '../api/queries';
-import type { Project, Recommendation, SubcategoryNode } from '../api/types';
+import type { Project, Proposal, Recommendation, SubcategoryNode } from '../api/types';
 import { usePrefetchScreen } from '../app/prefetch';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
+import { ProposalsCard } from '../components/ProposalsCard';
 import { QueryError } from '../components/QueryError';
+import { newPageRecOf, planEvidence } from '../domain/plan';
+import { NodePlanButton } from '../components/NodePlanButton';
+import { dismissedUnder, proposalsUnder } from '../domain/proposals';
 import {
   compareRow,
   gapNote,
   projectSites,
+  rankingStatusOf,
   statusRule,
   topCompetitor,
   type ProjectSite,
@@ -74,8 +77,12 @@ const initials = (name: string) =>
     .toUpperCase();
 
 /** A node's numbers for one site (zeros when the site has nothing). */
-const coverageOf = (n: SubcategoryNode, siteId: number) =>
-  n.coverage.find((c) => c.site_id === siteId) ?? { pages: 0, traffic: 0 };
+type SiteNumbers = { pages: number; ranking_pages: number; traffic: number };
+const coverageOf = (n: SubcategoryNode, siteId: number): SiteNumbers =>
+  n.coverage.find((c) => c.site_id === siteId) ?? { pages: 0, ranking_pages: 0, traffic: 0 };
+
+const plural = (n: number, one: string, many: string) =>
+  `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 const shortPath = (url: string) => url.replace(/^https?:\/\/[^/]+/, '') || '/';
 
@@ -90,7 +97,7 @@ export function CategoryPage() {
   // Both are shared with other screens (the sidebar uses the tree), so usually already cached.
   const tree = useQuery(projectQueries.tree(projectId));
   const recs = useQuery(projectQueries.recommendations(projectId));
-  const plan = usePlanToggle(projectId);
+  const proposals = useQuery(projectQueries.proposals(projectId));
 
   const id = categoryId ?? (project ? String(project.root_subcategory.id) : undefined);
   const node = tree.data?.find((n) => String(n.id) === id);
@@ -126,8 +133,8 @@ export function CategoryPage() {
         tree={tree.data}
         node={node}
         recommendations={recs.data ?? []}
-        isPlanPending={plan.isPending}
-        onPlanToggle={plan.toggle}
+        proposals={proposalsUnder(proposals.data ?? [], node.id)}
+        dismissedProposals={dismissedUnder(proposals.data ?? [], node.id)}
       />
       {recs.error && (
         <QueryError
@@ -143,39 +150,77 @@ export function CategoryPage() {
 // ------------------------------------------------------------------ view model
 
 export interface SubcategoryRow {
+  /**
+   * 'whole': the pages filed on the category itself rather than on one subcategory (hubs and their filters,
+   * pages spanning several types). `node` is then the category, with this row's own status.
+   */
+  kind: 'subcategory' | 'whole';
   node: SubcategoryNode;
   /** Per project site, in project order. */
-  coverage: Array<{ pages: number; traffic: number }>;
+  coverage: SiteNumbers[];
   leader: number | null;
   gap: number;
   rec: Recommendation | undefined;
 }
 
-/** The node's direct children, each rolled up over its own subtree, in the default order. */
-function childRows(
+/**
+ * The table's rows: a row for the pages filed on the category itself (when there are any), then the node's
+ * direct children, each rolled up over its own subtree. Every page is filed on exactly one node, so the rows
+ * add up to the comparison card: the category's own pages are its total minus its children's.
+ */
+export function childRows(
   tree: SubcategoryNode[],
   node: SubcategoryNode,
   sites: ProjectSite[],
   recommendations: Recommendation[],
 ): SubcategoryRow[] {
-  return tree
+  const row = (kind: SubcategoryRow['kind'], n: SubcategoryNode, coverage: SiteNumbers[]) => {
+    const cmp = compareRow(coverage.map((c) => c.traffic));
+    return {
+      kind,
+      node: n,
+      coverage,
+      leader: cmp.leader,
+      gap: cmp.gap ?? 0,
+      rec: newPageRecOf(recommendations, n.id),
+    };
+  };
+  const children = tree
     .filter((n) => n.parent_id === node.id)
-    .map((n) => {
-      const coverage = sites.map((s) => coverageOf(n, s.site.id));
-      const cmp = compareRow(coverage.map((c) => c.traffic));
-      return {
-        node: n,
-        coverage,
-        leader: cmp.leader,
-        gap: cmp.gap ?? 0,
-        rec: recommendations.find((r) => r.rec_type === 'content_gap' && r.subcategory.id === n.id),
-      };
-    })
+    .map((n) =>
+      row(
+        'subcategory',
+        n,
+        sites.map((s) => coverageOf(n, s.site.id)),
+      ),
+    )
     .sort(
       (a, b) =>
         statusRank(a.node.status) - statusRank(b.node.status) ||
         b.node.keywords.search_volume - a.node.keywords.search_volume,
     );
+
+  const own = sites.map((s, i) => {
+    const total = coverageOf(node, s.site.id);
+    const below = children.reduce(
+      (sum, c) => ({
+        pages: sum.pages + c.coverage[i]!.pages,
+        ranking_pages: sum.ranking_pages + c.coverage[i]!.ranking_pages,
+        traffic: sum.traffic + c.coverage[i]!.traffic,
+      }),
+      { pages: 0, ranking_pages: 0, traffic: 0 },
+    );
+    // Never below zero, even if the tree's numbers were ever out of step.
+    return {
+      pages: Math.max(0, total.pages - below.pages),
+      ranking_pages: Math.max(0, total.ranking_pages - below.ranking_pages),
+      traffic: Math.max(0, total.traffic - below.traffic),
+    };
+  });
+  // The root's own pages span several categories: All categories leaves them out too.
+  if (node.level === 0 || own.every((c) => c.pages <= 0)) return children;
+  const status = rankingStatusOf(own.map((c) => (c.pages > 0 ? c : null)));
+  return [row('whole', { ...node, status, child_count: 0 }, own), ...children];
 }
 
 // ------------------------------------------------------------------ page
@@ -185,15 +230,17 @@ function CategoryView({
   tree,
   node,
   recommendations,
-  isPlanPending,
-  onPlanToggle,
+  proposals,
+  dismissedProposals,
 }: {
   project: Project;
   tree: SubcategoryNode[];
   node: SubcategoryNode;
   recommendations: Recommendation[];
-  isPlanPending: (rec: Recommendation) => boolean;
-  onPlanToggle: (rec: Recommendation, add: boolean) => void;
+  /** Open proposals filed under this node. */
+  proposals: Proposal[];
+  /** Dismissed ones, which the card offers to restore. */
+  dismissedProposals: Proposal[];
 }) {
   const links = useLinks();
   const [filter, setFilter] = useUrlState<Filter>('status', 'all', filterParam);
@@ -266,8 +313,6 @@ function CategoryView({
             onFilterChange={setFilter}
             sort={sort}
             onSortChange={setSort}
-            isPlanPending={isPlanPending}
-            onPlanToggle={onPlanToggle}
           />
         </>
       ) : (
@@ -279,21 +324,19 @@ function CategoryView({
           Comparisons and subcategories appear here once pages are mapped to it.
         </EmptyState>
       )}
+      <ProposalsCard project={project} proposals={proposals} dismissed={dismissedProposals} />
     </>
   );
 }
 
-/** "Traffic gap to the leader", then traffic, pages and traffic per page for every site. */
+/** "Traffic gap to the leader", then traffic, ranking pages and traffic per ranking page for every site. */
 function ComparisonCard({ node, sites }: { node: SubcategoryNode; sites: ProjectSite[] }) {
   const coverage = sites.map((s) => coverageOf(node, s.site.id));
   const { leader, gap } = compareRow(coverage.map((c) => c.traffic));
   const leaderName = leader !== null ? sites[leader]!.site.name : null;
   const you = sites[0]!.site.name;
 
-  const rows = (
-    value: (c: { pages: number; traffic: number }) => number,
-    show: (v: number) => string,
-  ) =>
+  const rows = (value: (c: SiteNumbers) => number, show: (v: number) => string) =>
     sites.map((s, i) => {
       const v = value(coverage[i]!);
       return { label: s.site.name, value: v, display: show(v), highlight: s.you, color: s.color };
@@ -322,19 +365,19 @@ function ComparisonCard({ node, sites }: { node: SubcategoryNode; sites: Project
       <div className="grid grid-cols-3 gap-x-9 gap-y-7 max-lg:grid-cols-1">
         <ComparisonBars
           title="Organic traffic"
-          info="Monthly organic visits to the site's pages in this category (DataForSEO estimate)"
+          info="Estimated monthly organic visits to the site's pages in this category"
           rows={rows((c) => c.traffic, formatValue)}
         />
         <ComparisonBars
-          title="Category pages"
-          info="The site's pages that our mapper labelled with this category or one under it"
-          rows={rows((c) => c.pages, formatNumber)}
+          title="Ranking pages"
+          info="Category, product and content pages that earn organic traffic in this category. Filter variants (brand, size, color…) count as pages of their own; pages with no traffic are left out"
+          rows={rows((c) => c.ranking_pages, formatNumber)}
         />
         <ComparisonBars
           title="Traffic per page"
-          info="Monthly organic traffic divided by category pages"
+          info="Monthly organic traffic divided by ranking pages"
           rows={rows(
-            (c) => (c.pages ? c.traffic / c.pages : 0),
+            (c) => (c.ranking_pages ? c.traffic / c.ranking_pages : 0),
             (v) => formatNumber(Math.round(v)),
           )}
         />
@@ -387,8 +430,6 @@ function SubcategoriesTable({
   onFilterChange,
   sort,
   onSortChange,
-  isPlanPending,
-  onPlanToggle,
 }: {
   sites: ProjectSite[];
   rows: SubcategoryRow[];
@@ -396,8 +437,6 @@ function SubcategoriesTable({
   onFilterChange: (f: Filter) => void;
   sort: GapSort;
   onSortChange: (s: GapSort) => void;
-  isPlanPending: (rec: Recommendation) => boolean;
-  onPlanToggle: (rec: Recommendation, add: boolean) => void;
 }) {
   const links = useLinks();
   const prefetchScreen = usePrefetchScreen();
@@ -416,7 +455,7 @@ function SubcategoriesTable({
     <Card aria-label="Subcategories">
       <CardHeader
         title="Subcategories"
-        count={all.length}
+        count={all.filter((r) => r.kind === 'subcategory').length}
         actions={
           <SegmentedControl
             aria-label="Filter by status"
@@ -465,35 +504,53 @@ function SubcategoriesTable({
             const n = r.node;
             const leaderColor = r.leader !== null ? sites[r.leader]!.color : undefined;
             return (
-              <TableRow key={n.id}>
+              <TableRow key={`${r.kind}-${n.id}`}>
                 <TableCell>
-                  <Link
-                    to={links.subcategory(n.id)}
-                    className="block truncate font-medium text-ink"
-                    title={n.display_name}
-                    onMouseEnter={() => prefetch(n.id)}
-                    onFocus={() => prefetch(n.id)}
-                  >
-                    {n.display_name}
-                  </Link>
-                  <span className="mt-1.5 flex min-w-0 items-center gap-2 text-caption text-muted">
-                    {n.status ? (
-                      <RankingStatusPill status={n.status} size="sm" />
-                    ) : (
-                      <Pill size="sm">No data</Pill>
-                    )}
-                    <span className="truncate font-mono" title={n.url ?? undefined}>
-                      {n.url ? shortPath(n.url) : `Not on ${you}'s site`}
-                    </span>
-                    {n.child_count > 0 && (
+                  {r.kind === 'whole' ? (
+                    <WholeCategoryName row={r} you={you} />
+                  ) : (
+                    <>
                       <Link
-                        to={links.category(n.id)}
-                        className="shrink-0 whitespace-nowrap text-ink-3 hover:text-ink"
+                        to={links.subcategory(n.id)}
+                        className="block truncate font-medium text-ink"
+                        title={n.display_name}
+                        onMouseEnter={() => prefetch(n.id)}
+                        onFocus={() => prefetch(n.id)}
                       >
-                        {n.child_count} {n.child_count === 1 ? 'subcategory' : 'subcategories'}
+                        {n.display_name}
                       </Link>
-                    )}
-                  </span>
+                      <span className="mt-1.5 flex min-w-0 items-center gap-2 text-caption text-muted">
+                        {n.status ? (
+                          <RankingStatusPill status={n.status} size="sm" />
+                        ) : (
+                          <Pill size="sm">No data</Pill>
+                        )}
+                        {n.placement === 'added' && (
+                          <Pill size="sm" className="border-dashed">
+                            Proposed
+                          </Pill>
+                        )}
+                        <span
+                          className={cn('truncate', n.url && 'font-mono')}
+                          title={n.url ?? undefined}
+                        >
+                          {n.url
+                            ? shortPath(n.url)
+                            : n.placement === 'added'
+                              ? `Not on ${you}'s site`
+                              : 'No dedicated page'}
+                        </span>
+                        {n.child_count > 0 && (
+                          <Link
+                            to={links.category(n.id)}
+                            className="shrink-0 whitespace-nowrap text-ink-3 hover:text-ink"
+                          >
+                            {n.child_count} {n.child_count === 1 ? 'subcategory' : 'subcategories'}
+                          </Link>
+                        )}
+                      </span>
+                    </>
+                  )}
                 </TableCell>
                 {sites.map((s, i) => {
                   const c = r.coverage[i]!;
@@ -505,10 +562,15 @@ function SubcategoriesTable({
                       winner={r.leader === i}
                       value={none ? 'No page' : formatNumber(c.traffic)}
                       tone={none ? 'empty' : undefined}
+                      // How many of the site's pages here earn traffic, as in "Ranking pages" above.
                       sub={
-                        none
-                          ? undefined
-                          : `${formatNumber(c.pages)} ${c.pages === 1 ? 'page' : 'pages'}`
+                        none ? undefined : (
+                          <span
+                            title={`${plural(c.pages, 'page', 'pages')} in all, with no traffic included`}
+                          >
+                            {plural(c.ranking_pages, 'ranking page', 'ranking pages')}
+                          </span>
+                        )
                       }
                     />
                   );
@@ -532,15 +594,20 @@ function SubcategoriesTable({
                   />
                 </TableCell>
                 <TableCell align="right">
-                  {r.rec && (
-                    <PlanToggleButton
-                      added={r.rec.in_plan}
-                      aria-busy={isPlanPending(r.rec) || undefined}
-                      addLabel="+ Add"
-                      itemName={n.display_name}
-                      onToggle={(add) => onPlanToggle(r.rec!, add)}
-                    />
-                  )}
+                  {/* Every row, as on the board: its recommendation, or an item of its own. */}
+                  <NodePlanButton
+                    node={{
+                      id: n.id,
+                      name: n.display_name,
+                      clientHasPage: r.coverage[0]!.pages > 0,
+                      evidence: planEvidence(
+                        r,
+                        sites.map((s) => s.site.name),
+                      ),
+                    }}
+                    rec={r.rec}
+                    itemName={n.display_name}
+                  />
                 </TableCell>
               </TableRow>
             );
@@ -559,8 +626,50 @@ function SubcategoriesTable({
             />
             Shaded and bold: the site with the most traffic in that row
           </span>
+          {all.some((r) => r.kind === 'whole') && (
+            <span className="text-ink-4">
+              All rows together add up to the totals at the top of the page
+            </span>
+          )}
         </span>
       </TableFooter>
     </Card>
+  );
+}
+
+/** The name cell of the row for pages filed on the category itself rather than on one subcategory. */
+function WholeCategoryName({ row, you }: { row: SubcategoryRow; you: string }) {
+  const links = useLinks();
+  const prefetchScreen = usePrefetchScreen();
+  const n = row.node;
+  return (
+    <>
+      <Link
+        to={links.subcategory(n.id)}
+        className="block truncate font-medium text-ink"
+        title={`Pages for ${n.display_name} as a whole`}
+        onMouseEnter={() => prefetchScreen('subcategory', n.id)}
+        onFocus={() => prefetchScreen('subcategory', n.id)}
+      >
+        {n.display_name} as a whole
+      </Link>
+      <span className="mt-1.5 flex min-w-0 items-center gap-2 text-caption text-muted">
+        {n.status ? (
+          <RankingStatusPill status={n.status} size="sm" />
+        ) : (
+          <Pill size="sm">No data</Pill>
+        )}
+        <span className="truncate" title={n.url ?? undefined}>
+          {n.url ? (
+            <span className="font-mono">{shortPath(n.url)}</span>
+          ) : (
+            `No ${you} page for the whole category`
+          )}
+        </span>
+        <InfoTip
+          content={`Pages that cover several ${n.display_name} types rather than one subcategory: the main ${n.display_name} page, its brand, size and color filters, and mixed assortments. They count in the totals at the top but in none of the subcategory rows.`}
+        />
+      </span>
+    </>
   );
 }

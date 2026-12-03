@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Check, Download, ExternalLink } from 'lucide-react';
 import {
   Breadcrumb,
@@ -17,7 +18,7 @@ import {
   PageHeader,
   Pill,
 } from '@metamenu/ui';
-import { ContentElementsTable } from '../components/ContentElementsTable';
+import { ContentElementsTable, mockRow } from '../components/ContentElementsTable';
 import {
   auditTrail,
   auditUrl,
@@ -27,10 +28,16 @@ import {
   technicalChecks,
 } from '../mocks/audit';
 import { project } from '../mocks/project';
-import { useLinks } from '../app/project';
+import { projectQueries } from '../api/queries';
+import { useLinks, useProjectId } from '../app/project';
 
 export function AuditPage() {
   const links = useLinks();
+  const { pageId } = useParams();
+  // The audited subcategory and its parent come from the tree (shared cache); the audit itself is sample data.
+  const tree = useQuery(projectQueries.tree(useProjectId()));
+  const node = tree.data?.find((n) => String(n.id) === pageId);
+  const parent = node && tree.data?.find((n) => n.id === node.parent_id);
   const [schemaName, setSchemaName] = useState('CollectionPage');
   const [added, setAdded] = useState<string[]>([]);
   const schema = schemaTypes.find((s) => s.name === schemaName) ?? schemaTypes[0]!;
@@ -43,11 +50,17 @@ export function AuditPage() {
         eyebrow={
           <Breadcrumb>
             <BreadcrumbItem asChild>
-              <Link to={links.category()}>{auditTrail.category}</Link>
+              <Link to={links.category(parent?.parent_id != null ? parent.id : undefined)}>
+                {parent?.display_name ?? auditTrail.category}
+              </Link>
             </BreadcrumbItem>
-            <BreadcrumbItem asChild>
-              <Link to={links.subcategory()}>{auditTrail.subcategory}</Link>
-            </BreadcrumbItem>
+            {node ? (
+              <BreadcrumbItem asChild>
+                <Link to={links.subcategory(node.id)}>{node.display_name}</Link>
+              </BreadcrumbItem>
+            ) : (
+              <BreadcrumbItem>{auditTrail.subcategory}</BreadcrumbItem>
+            )}
           </Breadcrumb>
         }
         title="Page audit"
@@ -82,7 +95,7 @@ export function AuditPage() {
             </span>
           }
         />
-        <ContentElementsTable elements={contentElements} />
+        <ContentElementsTable elements={contentElements.map((e) => mockRow(e))} />
       </Card>
 
       <Card>

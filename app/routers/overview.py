@@ -88,8 +88,11 @@ def overview(
 
     total = latest["organic_traffic"] + latest["paid_traffic"]
     total_year_ago = year_ago["organic_traffic"] + year_ago["paid_traffic"] if year_ago else None
-    category_pages = db.execute(text("SELECT count(*) FROM pages WHERE site_id = :id AND fetch_status = 'ok'"),
-                                {"id": site_id}).scalar()
+    # The site's category pages in this project: pages labelled with a node of the project's tree.
+    category_pages = db.execute(text("""
+        SELECT count(DISTINCT page_id) FROM project_pages
+        WHERE project_id = :project_id AND site_id = :id AND source = 'ai' AND is_primary"""),
+        {"project_id": project.id, "id": site_id}).scalar()
 
     kpis = [
         Kpi(key="total_traffic", label="Total traffic", info="Monthly organic and paid traffic",
@@ -100,7 +103,7 @@ def overview(
         Kpi(key="ranking_pages", label="Ranking pages",
             info="Pages that rank and earn organic traffic in the US", value=None),
         Kpi(key="category_pages", label="Category pages",
-            info="Category and subcategory pages we found in your site tree", value=category_pages or None),
+            info="Category and subcategory pages mapped to this project's categories", value=category_pages or None),
         Kpi(key="organic_keywords", label="Organic keywords", info="Keywords you rank for in the top 100",
             value=latest["organic_keywords"], change=yoy("organic_keywords"), history=history("organic_keywords")),
         Kpi(key="paid_keywords", label="Paid keywords", info="Keywords you bid on in paid search",

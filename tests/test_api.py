@@ -2,6 +2,8 @@
 API tests against a REAL, loaded database (DATABASE_URL). They read data and only write plan items,
 which they delete again. Run: pytest -q
 """
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -21,6 +23,15 @@ def _first_project():
 
 PROJECT = _first_project()
 needs_data = pytest.mark.skipif(PROJECT is None, reason="no project loaded (run loaders + seeds first)")
+
+
+def _has_keywords():
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT EXISTS (SELECT 1 FROM keyword_subcategories)")).scalar()
+
+
+# Baby has no keyword data yet: keyword tests skip until app.loaders.keywords has run.
+needs_keywords = pytest.mark.skipif(PROJECT is None or not _has_keywords(), reason="no keyword data loaded")
 
 
 def test_health():
@@ -44,14 +55,6 @@ def test_subcategory_tree_lists_every_site_for_every_subcategory():
         assert c["client_has_page"] == (client_row["pages"] > 0)
 
 
-def _own_data_nodes():
-    """Product types: nodes with their own keywords or AI labels (menu groups and the root have none)."""
-    with engine.connect() as conn:
-        return set(conn.execute(text("""
-            SELECT subcategory_id FROM keyword_subcategories
-            UNION SELECT subcategory_id FROM page_subcategories WHERE source = 'ai'""")).scalars())
-
-
 def test_status_compares_traffic_with_the_best_competitor():
     ks = KeywordSummary()
     assert ranking_status(500, [400, 100], ks) == "performing"
@@ -66,11 +69,9 @@ def test_status_compares_traffic_with_the_best_competitor():
 
 
 @needs_data
-def test_menu_group_status_follows_its_subtree():
-    own = _own_data_nodes()
+def test_status_agrees_with_the_numbers_shown():
+    """Every node, product types included, is judged on the rolled-up traffic the screens show beside its pill."""
     for c in client.get(f"/projects/{PROJECT}/subcategories").json():
-        if c["id"] in own:
-            continue
         if c["client_has_page"]:
             mine = next(s["traffic"] for s in c["coverage"] if s["role"] == "client")
             others = [s["traffic"] for s in c["coverage"] if s["role"] == "competitor" and s["pages"]]
@@ -92,7 +93,7 @@ def test_status_agrees_with_content_gap_suggestions():
             assert tree[r["subcategory"]["id"]]["status"] == "gap", r["subcategory"]["name"]
 
 
-@needs_data
+@needs_keywords
 def test_subcategory_detail_agrees_with_the_tree():
     project = client.get(f"/projects/{PROJECT}").json()
     node = next(c for c in client.get(f"/projects/{PROJECT}/subcategories").json() if c["keywords"]["keywords"])
@@ -106,7 +107,7 @@ def test_subcategory_detail_agrees_with_the_tree():
         assert (p["avg_position"] is None) == (p["keywords_ranked"] == 0)
 
 
-@needs_data
+@needs_keywords
 def test_keywords_carry_serp_features():
     page = client.get(f"/projects/{PROJECT}/keywords", params={"limit": 50}).json()
     assert all(isinstance(r["serp_features"], list) for r in page["items"])
@@ -118,7 +119,7 @@ def test_subcategory_outside_project_is_404():
     assert client.get(f"/projects/{PROJECT}/subcategories/999999").status_code == 404
 
 
-@needs_data
+@needs_keywords
 def test_gap_keywords_really_are_gaps():
     project = client.get(f"/projects/{PROJECT}").json()
     client_site = project["client"]["id"]
@@ -267,21 +268,31 @@ def test_page_rows_cover_the_subtree_once_per_topic():
     rows = client.get(f"/projects/{PROJECT}/subcategories/{root['id']}/page-rows").json()
     assert rows, "the root's subtree should have rows"
     in_tree = {n["id"]: n for n in tree}
-    ids = [r["subcategory"]["id"] for r in rows]
-    assert len(ids) == len(set(ids))                                  # one row per topic
+    keys = [r["key"] for r in rows]
+    assert len(keys) == len(set(keys))                                # one row per topic
+    own_rows = [r["subcategory"]["id"] for r in rows if r["topic"] is None]
+    assert len(own_rows) == len(set(own_rows))                        # one own row per node
     for r in rows:
         assert r["subcategory"]["id"] in in_tree
+        assert r["key"] == (str(r["subcategory"]["id"]) if r["topic"] is None
+                            else f"{r['subcategory']['id']}:{r['topic']['key']}")
         assert r["status"] in ("performing", "potential", "not-ranking", "gap")
         assert [c["site_id"] for c in r["cells"]] == site_ids         # every site, client first
         for c in r["cells"]:
             assert (c["page_id"] is None) == (c["pages"] == 0)
-        # a content gap has no client page
-        if r["status"] == "gap":
+            if c["traffic"] is not None:
+                assert c["row_traffic"] >= c["traffic"]               # the shown page is one of the row's pages
+        if r["status"] == "gap":                                      # a content gap has no client page
             assert r["cells"][0]["page_id"] is None
-    # a leaf's rows are just itself
-    leaf = next(n for n in tree if n["child_count"] == 0 and n["id"] in ids)
+    # every page of the subtree is in exactly one row: the rows' pages add up to the tree's count
+    for i, s in enumerate(site_ids):
+        tile = next(c for c in root["coverage"] if c["site_id"] == s)["pages"]
+        assert sum(r["cells"][i]["pages"] for r in rows) == tile
+    # a leaf's rows are its own row and its topics
+    leaf = next(n for n in tree if n["child_count"] == 0 and n["id"] in own_rows)
     leaf_rows = client.get(f"/projects/{PROJECT}/subcategories/{leaf['id']}/page-rows").json()
-    assert [r["subcategory"]["id"] for r in leaf_rows] == [leaf["id"]]
+    assert {r["subcategory"]["id"] for r in leaf_rows} == {leaf["id"]}
+    assert leaf_rows[0]["topic"] is None
     assert client.get(f"/projects/{PROJECT}/subcategories/999999/page-rows").status_code == 404
 
 
@@ -323,3 +334,229 @@ def test_competitors_carry_whole_site_traffic():
     assert client_row["stats_month"] == overview["month"]
     assert client_row["organic_traffic"] == overview["traffic"]["organic"][-1]
     assert all(s["ranking_pages"] is None for s in sites)   # not loaded yet
+
+
+# ---------------------------------------------------------------- Baby data (mapping pipeline)
+
+def _has_product_types():
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT EXISTS (SELECT 1 FROM subcategories WHERE product_type_id IS NOT NULL)")).scalar()
+
+
+needs_baby = pytest.mark.skipif(PROJECT is None or not _has_product_types(), reason="no Baby taxonomy loaded")
+
+
+@needs_baby
+def test_product_types_are_the_leaves():
+    """In the taxonomy (client_site nodes) the product types are the leaves. Proposals hang under any node and
+    have neither a type id nor a code."""
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    taxonomy_parents = {n["parent_id"] for n in tree if n["source"] == "client_site"}
+    for n in tree:
+        if n["source"] == "client_site":
+            assert (n["product_type_id"] is not None) == (n["id"] not in taxonomy_parents), n["name"]
+            assert n["code"], n["name"]
+        else:
+            assert n["product_type_id"] is None and n["code"] is None and n["placement"] == "added", n["name"]
+
+
+@needs_baby
+def test_collections_never_outnumber_pages():
+    for n in client.get(f"/projects/{PROJECT}/subcategories").json():
+        for s in n["coverage"]:
+            assert 0 <= s["collections"] <= s["pages"], n["name"]
+            assert (s["collections"] == 0) == (s["pages"] == 0), n["name"]
+
+
+@needs_baby
+def test_ranking_pages_are_the_pages_with_traffic():
+    for n in client.get(f"/projects/{PROJECT}/subcategories").json():
+        for s in n["coverage"]:
+            assert 0 <= s["ranking_pages"] <= s["pages"], n["name"]
+            assert (s["ranking_pages"] == 0) == (s["traffic"] == 0), n["name"]
+
+
+@needs_baby
+def test_category_spans_never_add_to_rollups():
+    """A multi-category page counts once, at the root; its spans (non-primary rows) must not reach any rollup."""
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    root = next(n for n in tree if n["parent_id"] is None)
+    with engine.connect() as conn:
+        primary = dict(conn.execute(text("""
+            SELECT site_id, count(DISTINCT page_id) FROM project_pages
+            WHERE project_id = :p AND source = 'ai' AND is_primary GROUP BY site_id"""), {"p": PROJECT}).all())
+    assert {s["site_id"]: s["pages"] for s in root["coverage"]} == {k: primary.get(k, 0) for k in
+                                                                   (s["site_id"] for s in root["coverage"])}
+    kids = [n for n in tree if n["parent_id"] == root["id"]]
+    for site in root["coverage"]:
+        under = sum(next(c["pages"] for c in k["coverage"] if c["site_id"] == site["site_id"]) for k in kids)
+        assert under <= site["pages"]
+
+
+@needs_baby
+def test_main_page_is_the_unfiltered_one():
+    """Each site's suggested page (first in the detail) is unfiltered whenever the site has an unfiltered page."""
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    leaves = [n for n in tree if n["product_type_id"] and any(c["pages"] > 1 for c in n["coverage"])][:25]
+    for n in leaves:
+        pages = [p for p in client.get(f"/projects/{PROJECT}/subcategories/{n['id']}").json()["pages"]
+                 if p["is_primary"] and p["subcategory"]["id"] == n["id"]]
+        for site in {p["site_id"] for p in pages}:
+            mine = [p for p in pages if p["site_id"] == site]
+            if any(p["is_filtered"] is False for p in mine):
+                assert mine[0]["is_filtered"] is False, (n["name"], site)
+
+
+@needs_baby
+def test_proposed_subcategories_are_added_nodes_with_a_new_page_suggestion():
+    tree = {n["id"]: n for n in client.get(f"/projects/{PROJECT}/subcategories").json()}
+    taxonomy = {n["name"].lower() for n in tree.values() if n["source"] == "client_site"}
+    recs = [r for r in client.get(f"/projects/{PROJECT}/recommendations").json()
+            if r["rec_type"] == "proposed_subcategory"]
+    assert recs, "the rules job should have proposed something"
+    for r in recs:
+        node = tree[r["subcategory"]["id"]]
+        assert node["placement"] == "added" and node["name"].lower() not in taxonomy
+        assert r["action_type"] == "new_page" and r["proposed_name"] is None
+        assert node["status"] == "gap" and not node["client_has_page"]
+    # content gaps are never on proposals (they get proposed_subcategory instead)
+    for r in client.get(f"/projects/{PROJECT}/recommendations").json():
+        if r["rec_type"] == "content_gap":
+            assert tree[r["subcategory"]["id"]]["source"] == "client_site"
+
+
+@needs_baby
+def test_proposals_list_matches_the_tree():
+    tree = {n["id"]: n for n in client.get(f"/projects/{PROJECT}/subcategories").json()}
+    proposals = client.get(f"/projects/{PROJECT}/proposals").json()
+    assert {p["id"] for p in proposals} == {n["id"] for n in tree.values() if n["placement"] == "added"}
+    site_ids = [s["site_id"] for s in tree[next(iter(tree))]["coverage"]]
+    for p in proposals:
+        n = tree[p["id"]]
+        assert p["parent"]["id"] == n["parent_id"] and p["state"] in ("proposed", "accepted")
+        assert [s["site_id"] for s in p["sites"]] == site_ids
+        assert {s["site_id"]: s["pages"] for s in p["sites"]} == {c["site_id"]: c["pages"] for c in n["coverage"]}
+
+
+def _open_proposal():
+    proposals = [p for p in client.get(f"/projects/{PROJECT}/proposals").json() if p["state"] == "proposed"]
+    if not proposals:
+        pytest.skip("no open proposal to try")
+    return proposals[0]
+
+
+@needs_baby
+def test_accepting_a_proposal_puts_it_in_the_plan():
+    p = _open_proposal()
+    accepted = client.post(f"/projects/{PROJECT}/proposals/{p['id']}/accept")
+    assert accepted.status_code == 200 and accepted.json()["state"] == "accepted"
+    item_id = accepted.json()["plan_item_id"]
+    try:
+        assert client.post(f"/projects/{PROJECT}/proposals/{p['id']}/accept").json()["plan_item_id"] == item_id
+        item = next(i for i in client.get(f"/projects/{PROJECT}/plan-items").json() if i["id"] == item_id)
+        assert item["action_type"] == "new_page" and item["subcategory_id"] == p["id"]
+        if p["recommendation_id"]:
+            rec = next(r for r in client.get(f"/projects/{PROJECT}/recommendations").json()
+                       if r["id"] == p["recommendation_id"])
+            assert rec["in_plan"] is True            # the same item as "Add to plan" on the recommendation
+            assert client.post(f"/projects/{PROJECT}/plan-items",
+                               json={"recommendation_id": rec["id"]}).status_code == 409
+        # in the plan: the database refuses to dismiss it
+        refused = client.post(f"/projects/{PROJECT}/proposals/{p['id']}/dismiss")
+        assert refused.status_code == 422 and "action plan" in refused.json()["detail"]
+    finally:
+        assert client.delete(f"/plan-items/{item_id}").status_code == 204
+    assert client.get(f"/projects/{PROJECT}/proposals").json()[0]["state"] in ("proposed", "accepted")
+
+
+@needs_baby
+def test_dismissing_a_proposal_takes_it_out_of_the_tree_and_restore_brings_it_back():
+    p = _open_proposal()
+    before = {n["id"]: n for n in client.get(f"/projects/{PROJECT}/subcategories").json()}
+    parent_before = before[p["parent"]["id"]]
+    dismissed = client.post(f"/projects/{PROJECT}/proposals/{p['id']}/dismiss")
+    try:
+        assert dismissed.status_code == 200 and dismissed.json()["state"] == "dismissed"
+        assert all(s["pages"] == 0 for s in dismissed.json()["sites"])       # its pages went back to the parent
+        after = {n["id"]: n for n in client.get(f"/projects/{PROJECT}/subcategories").json()}
+        assert p["id"] not in after
+        assert after[p["parent"]["id"]]["coverage"] == parent_before["coverage"]   # rollups unchanged
+        assert after[p["parent"]["id"]]["child_count"] == parent_before["child_count"] - 1
+        assert client.get(f"/projects/{PROJECT}/subcategories/{p['id']}").status_code == 404
+        assert p["id"] not in {x["id"] for x in client.get(f"/projects/{PROJECT}/proposals").json()}
+        listed = client.get(f"/projects/{PROJECT}/proposals", params={"include_dismissed": True}).json()
+        assert next(x for x in listed if x["id"] == p["id"])["state"] == "dismissed"
+        # a dismissed proposal can't be planned, through either door
+        assert client.post(f"/projects/{PROJECT}/proposals/{p['id']}/accept").status_code == 422
+        assert client.post(f"/projects/{PROJECT}/plan-items", json={
+            "action_type": "new_page", "subcategory_id": p["id"], "recommendation": "x"}).status_code == 422
+        assert client.post(f"/projects/{PROJECT}/proposals/{p['id']}/dismiss").status_code == 200   # no-op
+    finally:
+        restored = client.post(f"/projects/{PROJECT}/proposals/{p['id']}/restore")
+    assert restored.json()["state"] == "proposed"
+    assert {s["site_id"]: s["pages"] for s in restored.json()["sites"]} == {s["site_id"]: s["pages"] for s in p["sites"]}
+    again = {n["id"]: n for n in client.get(f"/projects/{PROJECT}/subcategories").json()}
+    assert again[p["id"]]["coverage"] == before[p["id"]]["coverage"]
+
+
+@needs_baby
+def test_only_proposals_can_be_dismissed():
+    root = client.get(f"/projects/{PROJECT}").json()["root_subcategory"]["id"]
+    assert client.post(f"/projects/{PROJECT}/proposals/{root}/dismiss").status_code == 404
+    with engine.connect() as conn:
+        with pytest.raises(Exception, match="subcategories_only_proposals_dismissed"):
+            conn.execute(text("UPDATE subcategories SET dismissed_at = now() WHERE id = :id"), {"id": root})
+        conn.rollback()
+
+
+@needs_baby
+def test_proposing_again_adds_nothing():
+    """Re-running the rules job never duplicates a proposal (nor revives a dismissed one)."""
+    from app.proposals import MIN_TRAFFIC, PROPOSE_NODES_SQL
+    with engine.connect() as conn:
+        sql = PROPOSE_NODES_SQL.replace("%(project)s", ":project").replace("%(min_traffic)s", ":min_traffic")
+        added = conn.execute(text(sql), {"project": PROJECT, "min_traffic": MIN_TRAFFIC}).rowcount
+        conn.rollback()
+    assert added == 0
+
+
+MAPPING_COMPARE = (Path(__file__).parents[2] / "New Data (Baby Category)" / "baby_category_mappings"
+                   / "output_compare" / "compare_node.csv")
+
+
+@needs_baby
+@pytest.mark.skipif(not MAPPING_COMPARE.exists(), reason="mapping workbook not next to the repo")
+def test_rollups_match_the_mapping_workbook():
+    """The client's per-node pages and traffic equal the pipeline's compare_node.csv, except on the few nodes the
+    JSONL's later manual overrides touch (the workbook was built before them: 1 Target URL, ~50 Walmart URLs).
+    Content gaps are exactly the workbook's gap_target nodes."""
+    import csv
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    by_name = {n["name"]: n for n in tree}
+    client_id = client.get(f"/projects/{PROJECT}").json()["client"]["id"]
+    rows = list(csv.DictReader(MAPPING_COMPARE.open(encoding="utf-8")))
+    differ = []
+    for r in rows:
+        n = by_name[r["sub_subcategory"] or r["subcategory"] or r["category"] or tree[0]["name"]]
+        mine = next(c for c in n["coverage"] if c["site_id"] == client_id)
+        if (mine["pages"], mine["traffic"]) != (int(r["T_pages_rollup"] or 0), round(float(r["T_traffic_rollup"] or 0))):
+            differ.append(n["name"])
+    assert len(differ) <= 5, differ
+    gaps = {n["name"] for n in tree if n["status"] == "gap" and n["source"] == "client_site"}   # not proposals
+    assert gaps == {r["sub_subcategory"] or r["subcategory"] or r["category"] for r in rows if r["gap_target"] == "True"}
+
+
+@needs_baby
+def test_page_rows_match_topics_across_sites():
+    """Target's Graco filter of Booster Seats and Walmart's "Graco Car Booster Seats" page are one row, and
+    Walmart's "Car Booster Seats" page is its Booster Seats page (the parent's words don't make a topic)."""
+    tree = client.get(f"/projects/{PROJECT}/subcategories").json()
+    node = next(n for n in tree if n["name"] == "Booster Seats")
+    rows = {r["key"]: r for r in client.get(f"/projects/{PROJECT}/subcategories/{node['id']}/page-rows").json()}
+    graco = rows[f"{node['id']}:graco"]
+    assert graco["topic"]["facet_type"] == "brand" and graco["title"] == "Graco Booster Seats"
+    target, walmart = graco["cells"]
+    assert target["is_filtered"] and target["url"].startswith("https://www.target.com/")
+    assert walmart["url"].startswith("https://www.walmart.com/") and not walmart["is_filtered"]
+    own = rows[str(node["id"])]
+    assert own["cells"][1]["traffic"] == max(c["traffic"] or 0 for r in rows.values() for c in r["cells"][1:])

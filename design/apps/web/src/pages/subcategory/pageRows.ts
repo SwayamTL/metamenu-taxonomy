@@ -25,27 +25,89 @@ const trafficOf = (c: PageRowCell): number | null =>
 
 export interface TableRow extends RowComparison {
   row: PageRow;
-  id: number;
+  /** The API's row key: "<node id>" or "<node id>:<topic>". */
+  key: string;
+  /** The node the row's pages are labelled with. */
+  nodeId: number;
   title: string;
-  /** "Collection · air fryer". */
+  /** "Brand · pampers diapers"; the node's own row: just its keyword. */
   meta: string;
+  kind: TopicKind;
   cells: Array<{ cell: PageRowCell; state: CellState; traffic: number | null }>;
   /** The client has no page: the leader's traffic is a benchmark for a new page, not a real gap. */
   benchmark: boolean;
 }
 
-const pageTypeLabels: Record<PageRow['page_type'], string> = { collection: 'Collection' };
-export const pageTypeLabel = (type: PageRow['page_type']) => pageTypeLabels[type];
+/** The cell's tag when its page is a filtered view of a collection (a brand, size… filter URL). */
+export const cellTag = (cell: PageRowCell) => (cell.is_filtered ? 'Filter' : undefined);
+
+/**
+ * What a row is about, for the topic filter: the node's own page (`own`), a facet (brand, size…), or `page`, a
+ * page of its own a site gives a topic with no facet (Walmart's "Pampers Swaddlers").
+ */
+export type TopicKind = string;
+const facetLabels: Record<string, string> = {
+  own: 'Category pages',
+  brand: 'Brand',
+  size: 'Size',
+  age_stage: 'Age',
+  feature_claim: 'Feature',
+  type: 'Type',
+  color: 'Color',
+  gender: 'Gender',
+  deal: 'Deals',
+  occasion: 'Occasion',
+  theme: 'Theme',
+  character: 'Character',
+  material_pattern: 'Material',
+  new_arrivals: 'New arrivals',
+  page: 'Other pages',
+  other: 'Other',
+};
+export const kindLabel = (kind: TopicKind) =>
+  facetLabels[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1).replace(/_/g, ' ');
+export const kindOf = (row: PageRow): TopicKind =>
+  row.topic === null ? 'own' : (row.topic.facet_type ?? 'page');
+
+/** The topic kinds in these rows, the node's own pages first, then the most common. */
+export function kindsIn(rows: TableRow[]): TopicKind[] {
+  const counts = new Map<TopicKind, number>();
+  for (const r of rows) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
+  return [...counts.keys()].sort(
+    (a, b) =>
+      Number(b === 'own') - Number(a === 'own') ||
+      Number(a === 'page') - Number(b === 'page') ||
+      counts.get(b)! - counts.get(a)! ||
+      a.localeCompare(b),
+  );
+}
+
+/** Under a cell's link: the row's other pages on that site, "+65 pages · 1.2K in all". */
+export function morePagesNote(cell: PageRowCell, compact: (v: number) => string): string | undefined {
+  if (cell.pages <= 1) return undefined;
+  const more = `+${cell.pages - 1} ${cell.pages === 2 ? 'page' : 'pages'}`;
+  return cell.row_traffic !== null && cell.row_traffic !== cell.traffic
+    ? `${more} · ${compact(cell.row_traffic)} in all`
+    : more;
+}
 
 export function toTableRows(rows: PageRow[]): TableRow[] {
   return rows.map((row) => {
     const cmp = compareRow(row.cells.map(trafficOf));
+    const kind = kindOf(row);
     return {
       ...cmp,
       row,
-      id: row.subcategory.id,
-      title: row.subcategory.display_name ?? row.subcategory.name,
-      meta: [pageTypeLabel(row.page_type), row.main_keyword].filter(Boolean).join(' · '),
+      key: row.key,
+      nodeId: row.subcategory.id,
+      title: row.title,
+      kind,
+      meta: [
+        kind === 'own' || kind === 'page' ? null : kindLabel(kind),
+        row.main_keyword,
+      ]
+        .filter(Boolean)
+        .join(' · '),
       cells: row.cells.map((cell) => ({ cell, state: cellState(cell), traffic: trafficOf(cell) })),
       benchmark: row.cells[0]?.page_id === null,
     };
@@ -84,7 +146,7 @@ export function sortRows(rows: TableRow[], key: SortKey, dir: SortDir): TableRow
 export function matchesQuery(r: TableRow, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [r.title, r.row.main_keyword ?? '', ...r.row.cells.map((c) => c.url ?? '')]
+  return [r.title, r.row.subcategory.name, r.row.main_keyword ?? '', ...r.row.cells.map((c) => c.url ?? '')]
     .join(' ')
     .toLowerCase()
     .includes(q);

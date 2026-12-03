@@ -18,11 +18,13 @@ import type { MatchReview } from './matches';
 /** "Category structure": how deep each site's page sits, and the recommended breadcrumb. */
 export function StructureCard({
   project,
+  subcategoryId,
   review,
   structureRec,
   onPlanToggle,
 }: {
   project: Project;
+  subcategoryId: number;
   review: MatchReview;
   structureRec: Recommendation | undefined;
   onPlanToggle: (rec: Recommendation, add: boolean) => void;
@@ -60,7 +62,7 @@ export function StructureCard({
         }
         actions={
           <Button asChild variant="text">
-            <Link to={links.audit()}>View crawled pages</Link>
+            <Link to={links.audit(subcategoryId)}>View crawled pages</Link>
           </Button>
         }
       />

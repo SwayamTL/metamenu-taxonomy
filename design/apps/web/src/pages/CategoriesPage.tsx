@@ -51,7 +51,7 @@ import {
   type CategoryRow,
 } from '../domain/categories';
 import { gapNote, projectSites, type ProjectSite } from '../domain/compare';
-import { categoryItemOf } from '../domain/plan';
+import { categoryItemOf, newPageRecOf, planEvidence } from '../domain/plan';
 import { niceTicks } from '../lib/chartAxis';
 import { enumParam, useUrlState } from '../lib/urlState';
 
@@ -449,9 +449,7 @@ function CategoriesTable({
             const n = r.node;
             const href = categoryHref(links, n);
             const prefetch = categoryPrefetch(prefetchProps, n);
-            const rec = recommendations.find(
-              (x) => x.rec_type === 'content_gap' && x.subcategory.id === n.id,
-            );
+            const rec = newPageRecOf(recommendations, n.id);
             const leaderColor = r.leader !== null ? sites[r.leader]!.color : undefined;
             // No recommendation covers it: the row's own plan item (waits for the plan to load).
             const own = rec || !planItems ? undefined : categoryItemOf(planItems, n.id);
@@ -476,6 +474,7 @@ function CategoriesTable({
                       {r.department}
                       {r.productTypes > 0 &&
                         ` · ${formatNumber(r.productTypes)} product ${r.productTypes === 1 ? 'type' : 'types'}`}
+                      {r.proposed > 0 && ` · ${formatNumber(r.proposed)} proposed`}
                     </span>
                   </span>
                 </TableCell>
@@ -489,10 +488,16 @@ function CategoriesTable({
                       winner={r.leader === i}
                       value={none ? 'No page' : formatNumber(c.traffic)}
                       tone={none ? 'empty' : undefined}
+                      // Pages earning traffic, as on the Category screen; hover for every page.
                       sub={
-                        none
-                          ? undefined
-                          : `${formatNumber(c.pages)} ${c.pages === 1 ? 'page' : 'pages'}`
+                        none ? undefined : (
+                          <span
+                            title={`${formatNumber(c.pages)} ${c.pages === 1 ? 'page' : 'pages'} in all, with no traffic included`}
+                          >
+                            {formatNumber(c.ranking_pages)}{' '}
+                            {c.ranking_pages === 1 ? 'ranking page' : 'ranking pages'}
+                          </span>
+                        )
                       }
                     />
                   );
@@ -540,7 +545,10 @@ function CategoriesTable({
                                     subcategoryId: n.id,
                                     name: n.display_name,
                                     clientHasPage: r.coverage[0]!.pages > 0,
-                                    evidence: gapNote(r, sites),
+                                    evidence: planEvidence(
+                                      r,
+                                      sites.map((s) => s.site.name),
+                                    ),
                                   },
                                 }
                               : { add: false, item: own },

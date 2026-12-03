@@ -6,19 +6,30 @@ which table it lives in, how the tables connect, and how the backend turns it in
 - Backend code: this repo (FastAPI + SQLAlchemy + Alembic). `README.md` covers setup, `AGENTS.md` the conventions.
 - Data files are **not in git** (big, and some are client data). They live in the `categorization/` folder, one level above this repo; ask the team for them.
 - Original hand-built schema + scripts: `categorization/db/` (not in git). Kept as history with the **old names** (`categories`, `page_category_map`, `keyword_category_map`); this repo is the source of truth now.
-- Frontend design: the Metamenu design canvas (Overview, Categories, Subcategory, Competitors, Action plan, Audit).
+- Frontend design: the Metamenu design canvas "Metamenu Taxonomy: Target Demo" (Overview, Competitors, Category, Subcategory,
+  Action plan, Page audit, All categories). Copies of the boards are in `design/design-reference/`.
+
+> **Direction change, 2026-12-03.** The project moved from *Target – Kitchen Appliances vs Best Buy + Walmart* to
+> **Target – Baby Products vs Walmart** (Walmart is the only competitor). The Baby build is done: revisions `0005` (Baby data) and `0006` (proposals),
+> the Baby loaders and rules, loaded into the database **`metamenu_baby`** (`.env`). The Kitchen build is kept in the
+> database `metamenu` (also at `0006`). How we got here and what is left: [`BABY_PLAN.md`](BABY_PLAN.md).
+> In this file ⏳ marks data we are waiting for, and "Kitchen" a part that only applies to the old build.
 
 ---
 
 ## 1. What the product does
 
-Metamenu pitches a retailer (the **client**, today **Target**, "Kitchen Appliances") on its **category pages**
-against **competitors** (**Best Buy**, **Walmart**):
+Metamenu pitches a retailer (the **client**, **Target**) on its **category pages** in one division
+(**Baby Products**) against a **competitor** (**Walmart**):
 
-- **Content gaps**: a competitor has a category page, the client doesn't ("Create a category page for Refrigerators").
-- **Keyword gaps**: searches where a competitor is in Google's top 50 and the client isn't ("air fryer", 673K/month).
-- **Structure**: the client's page sits deeper in its menu than the competitor's winning page.
-- **Proposed subcategories**: popular sub-types nobody has a page for (later, from the AI system).
+- **Category priorities** (All categories): for each of the 29 Baby categories, Target's organic traffic against
+  Walmart's, the traffic gap and a priority (high: Walmart leads by 10K+ visits a month, medium 3K–10K, low, Target leads).
+- **Status per node**: performing / ranking potential / not ranking / content gap, from page traffic.
+- **Content gaps**: Walmart has a page for a product type, Target doesn't ("Create a category page for …").
+- **Proposed subcategories**: product types or facet pages (diaper sizes, brands) Walmart has pages for that the
+  taxonomy or Target lacks (from the mapper's `proposed_term`; facet pages like diaper sizes later).
+- **Structure**: Target's page sits deeper in its breadcrumb than Walmart's winning page.
+- **Keyword gaps**: searches where Walmart ranks and Target doesn't (⏳ no keyword data for Baby yet).
 - **Action plan**: what the client decided to do, with status and owner.
 
 ## 2. The mental model: 3 layers, 3 kinds of data
@@ -31,7 +42,8 @@ against **competitors** (**Best Buy**, **Walmart**):
 | **Per taxonomy** | A client's product-type tree, and which pages/keywords belong to which node | `subcategories`, `page_subcategories`, `page_type_labels`, `keyword_subcategories` |
 | **Per project** | One engagement: client + competitors + one branch of the tree, plus what we suggest and what they decide | `projects`, `project_competitors`, `runs`, `recommendations`, `plan_items` |
 
-A new client means new rows, not new tables. Best Buy's pages are loaded once and reused by every project that compares against Best Buy.
+A new client means new rows, not new tables. Walmart's pages are loaded once and reused by every project that compares against Walmart.
+Baby added `page_facets` (per site) and `page_mappings` (labels) plus some columns ([`BABY_PLAN.md`](BABY_PLAN.md) §5.1); the layers stay the same.
 
 **Kinds of data:**
 
@@ -46,20 +58,28 @@ A new client means new rows, not new tables. Best Buy's pages are loaded once an
 All loaders live in `app/loaders/` and run as `python -m app.loaders.<name> <args>`.
 Each one checks the **whole file first** and writes nothing if any row is bad. All are **re-runnable**.
 
-| File (in `categorization/`, not in git) | What it is | Loader | Fills |
+**Baby Products** (current goal). Files in `categorization/New Data (Baby Category)/`, built by the mapping pipeline in
+`Scraping/Matching/` (contract: `Scraping/Matching/SCHEMA.md`). Full profile of every file: [`BABY_PLAN.md`](BABY_PLAN.md) §2.
+
+| File | What it is | Loader | Fills |
 |---|---|---|---|
-| `bestbuy_pages_all.jsonl`, `target_pages_all.jsonl`, `pages_all(Walmart).jsonl` | Crawled category pages: URL, meta, h1/h2, breadcrumb, canonical, plus DataForSEO traffic per page | `pages <file> <domain> <name>` | `sites`, `pages`, `page_stats` (4,855 / 8,445 / 17,626 pages) |
-| `target_tree_kitchen_appliances.csv` (built by `scripts/build_tree.py` from `target_types_kitchen_appliances.csv` + Target's crawled menu) | Target's subcategory **tree**: root "Kitchen Appliances", 16 menu groups, the 124 product types; 4 levels deep | `subcategories <file> target.com` | `subcategories` (141 nodes) |
-| `golden/v2/golden_v2_fixed.jsonl` | 500 hand-labelled pages: subcategory + grade 1–3, brand/hub flags | `golden_matches <file>`, `page_types golden <file>` | `page_subcategories` (source='golden'), `page_type_labels` |
-| `pages_all(BestBuy)_categorized.jsonl`, `pages_all(Target)_categorized.jsonl` | AI mapper output: subcategory + confidence per page (in-scope pages only) | `ai_matches <file>` | `page_subcategories` (source='ai'): 274 Best Buy + 71 Target |
-| `keywords/out/export/keywords.csv` | DataForSEO keywords seeded per subcategory: volume + each site's best Google position | `keywords <file>` | `keywords`, `keyword_stats`, `keyword_subcategories`, `rankings` (605 kw, 993 rankings) |
-| `sites/raw/historical_rank_overview/*.json` (fetched by `scripts/site_history.py`) | DataForSEO Labs domain history: per site and month, organic/paid keywords, estimated traffic, traffic cost, keywords by position | `site_stats <files>` | `site_stats` (Target, Best Buy, Walmart: Nov 2024 to Nov 2026) |
-| `seeds/seed_projects.sql` (repo) | The first project: Target – Kitchen Appliances vs Best Buy + Walmart | `python -m app.jobs.seed` | `projects`, `project_competitors` |
+| `Baby_Products_Taxonomy.xlsx` (sheet Taxonomy) = `baby_category_mappings/output_*/dim_taxonomy.csv` (with node ids) | The **Baby Products taxonomy**: root + 29 categories + 182 subcategories + 156 sub-subcategories = **368 nodes**, **283 leaf product types** (`BP-0001`…`BP-0283`), node ids `BP.02.01` | `subcategories <file> target.com` (dim_taxonomy format) | `subcategories` (368 nodes, `code`, `product_type_id`) |
+| `baby-20261203T071958Z.jsonl` | **Mapper output, newest labels**: one row per URL (Target 13,182, Walmart 17,688): status (mapped / excluded / review), scope, label at any depth, page type, facets, flags, proposed term, breadcrumb, h1, evidence, method (incl. 1,134 manual overrides). No traffic | `mappings <file>` | `page_mappings` (30,870), `page_subcategories` (26,918 primary + 12,452 span rows), `pages.page_type`, `page_facets` (34,461), `page_type_labels` ai (30,821), `subcategories.url` |
+| `baby_category_mappings/output_target/fact_pages.csv`, `output_walmart/fact_pages.csv` | Same URLs, plus scrape data (meta title, products on page, filter, facets) and **SEMrush metrics** (traffic, keywords, top keyword, intents, LLM prompts), snapshot 2026-12-03 | `semrush_pages <file> <domain> <name>` | `sites`, `pages`, `page_stats` (Target 13,182 pages / 354,608 visits; Walmart 17,688 / 316,772) |
+| `output_*/agg_node.csv`, `output_compare/compare_node.csv`, other CSVs/xlsx | Pre-computed aggregates for the team's Google Sheet | not loaded | used to **check the API's numbers** |
+| `raw_scraped_data/results_{target,walmart}.jsonl` + `*_resume_20261203.jsonl` | **The raw page scrape** (`Scraping/parser.py`): one row per URL with meta title/description, h1, canonical, breadcrumb, filters, child collections, product titles (Target: product ids), and **`jsonld_types`**: which schema.org types the page's JSON-LD has (not the JSON-LD itself). Target often served a shell without JSON-LD (`ok_no_jsonld`): only 734 of its 13,182 pages were read | `raw_scrape <files in order>` | `pages.scrape_status`, `pages.jsonld_types` (NULL = not read) |
+| Site history for Target + Walmart | ⏳ new Overview data coming. The old DataForSEO history (`sites/raw/historical_rank_overview/*.json`) still covers both sites | `site_stats <files>` | `site_stats` |
+| Keywords for Baby | ⏳ none yet | `keywords <file>` | `keywords`, `keyword_stats`, `keyword_subcategories`, `rankings` |
+| `seeds/seed_projects.sql` (repo) | **Target – Baby Products** vs `walmart.com` (the Kitchen seed is in `seeds/legacy/`) | `python -m app.jobs.seed` | `projects`, `project_competitors` |
 
-Then `python -m app.jobs.run_rules <project_id>` writes `runs` + `recommendations`.
-`python -m app.jobs.check_tree ../target_types_kitchen_appliances.csv [project_id]` checks the tree against the type list (every type present, `source` right, each status recomputed from raw rows, hints where a gap may be a missing label). Read-only; exits 1 on an error.
+Order: `semrush_pages` (both sites) → `subcategories` → `mappings` → `raw_scrape` → `seed` → `run_rules`. Exact commands: `README.md`.
+Then `python -m app.jobs.run_rules <project_id>` writes `runs` + `recommendations` (Baby: 38 content gaps, 53 structure moves, 15 proposed subcategories).
 
-**Mapper accuracy vs golden:** Best Buy 93.0%, Target 87.8%.
+**Kitchen (legacy, in `categorization/Old Data/`):** `target_pages_all.jsonl` / `bestbuy_pages_all.jsonl` / `pages_all(Walmart).jsonl`
+(`pages` loader, DataForSEO traffic), `target_tree_kitchen_appliances.csv` (141-node hybrid tree, `scripts/build_tree.py`),
+`golden/v2/golden_v2_fixed.jsonl` (500 hand labels, `golden_matches`, `page_types golden`), `pages_all(…)_categorized.jsonl`
+(`ai_matches`), `keywords/out/export/keywords.csv` (`keywords`). `app.jobs.check_tree` checks the Kitchen tree against
+`target_types_kitchen_appliances.csv`. Mapper accuracy vs golden was Best Buy 93.0%, Target 87.8%; there are no golden labels for Baby.
 
 ## 4. How the tables connect
 
@@ -71,7 +91,9 @@ erDiagram
   sites ||--o{ rankings : "ranks"
   pages ||--o{ page_stats : "dated snapshots"
   pages ||--o{ page_subcategories : "labelled as"
-  pages ||--o{ page_type_labels : "brand/hub"
+  pages ||--o{ page_type_labels : "brand/hub/promo"
+  pages ||--o{ page_facets : "brand, size, age..."
+  pages ||--o| page_mappings : "mapper verdict"
   subcategories ||--o{ subcategories : "parent_id (tree)"
   subcategories ||--o{ page_subcategories : ""
   subcategories ||--o{ keyword_subcategories : ""
@@ -121,9 +143,16 @@ means a kind of web page, as does `rankings.page_type = 'category'`.
 **`pages`**: one crawled URL. NK `url`. FK `site_id`. Columns: `final_url`, `fetch_status` (ok/failed), `http_status`, `meta_title/description/keywords`,
 `h1[]`, `h2[]`, `canonical_url`, `is_self_canonical`, `robots_meta`, `is_noindex`, `breadcrumb[]`, `depth` (**generated** = number of breadcrumb items).
 Lists are `text[]` because they're display-only and never joined on.
+Baby files have no meta description, h2, canonical or robots (they stay NULL/empty); `h1` is one string and the breadcrumb a `" > "` string, split on load.
+Baby adds `collection_key` (the mapper's `unit_id`: one retailer collection and its filter variants), `page_type` (category_page, category_hub,
+deals, curated_shop, brand_shop, …), `is_filtered`, `filter_type`, `filter_value`, `products_on_page`, `total_results`, `has_jsonld` (superseded: it says "no" for Target pages whose JSON-LD wasn't read).
+From the raw scrape (`raw_scrape`, revision `0007`): `scrape_status` and `jsonld_types` (`text[]` of schema.org types; NULL = the page's JSON-LD wasn't read, `{}` = read, none).
+**`page_facets`**: PK `(page_id, facet_type, value)`, plus `source` (filter / heading / …): brand, size, age_stage, color… from the mapper.
 
-**`page_stats`**: dated performance snapshot per page (DataForSEO). UNIQUE `(page_id, as_of)`. Columns: `est_monthly_traffic`, `ranking_keywords_count`,
+**`page_stats`**: dated performance snapshot per page. UNIQUE `(page_id, as_of)`. Columns: `est_monthly_traffic`, `ranking_keywords_count`,
 `ranks_in_google`, `pos_1`, `pos_2_3`, `pos_4_10`, `pos_11_100`, `source`. Read the latest row with `LEFT JOIN LATERAL ... ORDER BY as_of DESC LIMIT 1`.
+Kitchen rows are DataForSEO; Baby rows are **SEMrush** (one snapshot, 2026-12-03): `traffic` → `est_monthly_traffic`, `keywords` → `ranking_keywords_count`.
+SEMrush has no position buckets (`pos_*` are NULL, which is not "no rankings") and adds `top_keyword`, `traffic_change`, `traffic_pct_of_site`, intent split, `llm_prompts`, `answer_engines` (columns; `intents` is JSONB traffic by intent).
 
 **`keywords`**: one search term. NK `keyword` (CHECK: lower-case, trimmed). Columns: `brand` (NULL = generic).
 
@@ -142,22 +171,35 @@ Not in it yet: ranking pages, traffic by page type, backlinks/authority (differe
 ### Per taxonomy
 
 **`subcategories`**: tree node. FK `site_id` (whose taxonomy), `parent_id` (self). UNIQUE NULLS NOT DISTINCT `(site_id, parent_id, name)`, so two roots can't share a name either.
-`name` is kept exactly as in the source CSV. No `created_at` games: the taxonomy is loaded, not edited.
-Target's tree is the **hybrid** layout: Target's own menu (from the crawled breadcrumbs) is the frame, the 124 product types are placed in it, and parts/accessories sit under their appliance
-(Fryers > Air Fryers > Air Fryer Inserts) instead of Target's single "Kitchen Appliance Parts & Accessories" bucket. A type that *is* a menu node takes its place (no "Air Fryers > Air Fryers").
-`scripts/build_tree.py` holds the placement and marks each type `labels` (a labelled Target page agrees), `hybrid-move` or `name` (46 placed by name only: review these).
-**Names are unique per site** (ai_matches, golden_matches and keywords look nodes up by name). The loader matches by name and **moves** existing rows (keeps their ids), so labels, keyword links and recommendations survive a re-shape. It never deletes a node.
-Group nodes (e.g. Fryers, Coffee & Espresso Makers) have no labels or keywords of their own yet; the API rolls their children's numbers up.
-`display_name` = what the client's site calls the node ("Espresso Machines" for our "Espresso Makers"; NULL = same as `name`): the frontend shows it, loaders keep using `name`.
-`source` = where the node came from: `client_site` (scraped from the client's site: its product-type list or its menu) or `ai` / `human` (a node **we propose**, not on the client's site; CHECK). All 141 today are `client_site`: the 125 types come from Target's own product-type list, the 16 groups from its menu.
-`url` = the client's own menu page for the node; NULL = no menu page (most of the 125 types have none, which is not the same as "not Target's"). The API derives `placement` per node: `added` (source ai/human) / `moved` (the client's page sits under another parent) / `same`. The sidebar marks added (dashed ring) and moved (solid ring) nodes, and its **Show content gaps** switch, when off, hides gap nodes (status `gap`) and `added` nodes; a hidden node's children that are not gaps move up to its parent. Today: 140 same, 1 moved, 0 added.
+`name` is kept exactly as in the source file. No `created_at` games: the taxonomy is loaded, not edited.
+**Baby tree:** root "Baby Products" › 29 categories › 182 subcategories › 156 sub-subcategories (368 nodes, 4 levels). A leaf is a
+**product type** with an id `BP-0001`…`BP-0283`; a subcategory with no third level is itself the leaf. It is a neutral taxonomy shared by
+both retailers (the design's sidebar calls it the "PIM export"), attached to the client's site like every tree. Columns `code` (the
+pipeline's `node_id`, e.g. `BP.02.01`, UNIQUE per site) and `product_type_id` (leaves only); the loader matches on `code`, then name. Names are unique across all
+levels today. Labels sit at **any** depth (a page that spans several types is labelled with their parent), so internal nodes have pages of their own.
+**Names are unique per site** (the label and keyword loaders look nodes up by name). The loader matches by name and **moves** existing rows (keeps their ids), so labels, keyword links and recommendations survive a re-shape. It never deletes a node.
+`display_name` = what the client's site calls the node (NULL = same as `name`): the frontend shows it, loaders keep using `name`.
+`source` = where the node came from: `client_site` (the agreed taxonomy / the client's own types) or `ai` / `human` (a node **we propose**; CHECK). All 368 Baby nodes will be `client_site`; proposed terms become `ai` nodes.
+`url` = the client's own page for the node; NULL = none. The Baby taxonomy has no URLs: the `mappings` loader sets it to Target's
+**unfiltered** page labelled with the node, the one the mapper matched by name first (`code:exact`: Target's "Baby Bath" page, not its busier "Bath Tubs & Seats"), then the highest traffic (multi-category pages last, so the root gets Target's Baby hub). 179 of 368 nodes have one; a node whose
+Target pages are all filter variants gets none. With those URLs: 289 same, 79 moved (Target files the page under another parent than the taxonomy), 0 added.
+The API derives `placement` per node: `added` (source ai/human) / `moved` (the client's page sits under another parent) / `same`. The sidebar marks added (dashed ring) and moved (solid ring) nodes, and its **Show content gaps** switch, when off, hides gap nodes (status `gap`) and `added` nodes; a hidden node's children that are not gaps move up to its parent.
+*Kitchen:* the 141-node **hybrid** tree (Target's menu as the frame, 124 product types placed in it by `scripts/build_tree.py`; 140 same, 1 moved).
 
 **`page_subcategories`**: "page X is about subcategory Y, says Z". UNIQUE `(page_id, subcategory_id, source)`. `source` ∈ golden / ai / human.
 `grade` 1–3 (required for golden), `confidence` 0–1 (required for ai), `is_primary` (at most one primary per page and source: partial unique index).
 Confidence is kept raw. Bucketing it into grades was rejected because the cut-offs would be arbitrary.
+**Baby:** one primary row per `status = mapped` URL, at its deepest named level (`multi_category` / `division_hub` pages at the root). Confidence
+comes from the mapper's evidence ("jev node: … (0.96)"); 4,045 mapped rows have none, so revision `0005` dropped the "ai needs confidence" CHECK. Manual overrides stay `ai` (the mapper's final answer).
+Multi-category pages' spans (`spans_categories`) are `is_primary = false` rows: the API counts primary rows only, so a span never inflates a rollup.
+Excluded (`out_of_scope`, `mixed_divisions`) and `review` URLs get no row. **`page_mappings`** (PK `page_id`) keeps every URL's mapper result (status, scope,
+method, reason, flags, candidates, proposed term, taxonomy/rules version) so excluded and review pages and the reasoning aren't lost.
 
 **`page_type_labels`**: PK `(page_id, source)`. `is_brand`, `is_hub`, `confidence` (ai). The structure rule only compares pages that are neither brand nor hub.
-Golden has 500 pages. **AI (Jev) labels are not loaded yet**, so structure suggestions are off. Promo pages ("Back To School") need an `is_promo` flag that doesn't exist yet.
+*Kitchen:* golden has 500 pages; AI labels were never loaded, so structure suggestions are off.
+**Baby:** derivable from the mapper's `page_type` and facets (brand_shop or a brand filter → brand; category_hub / division_hub → hub;
+deals, seasonal, gifts, new_trending, character and curated shops, business, not a collection → `is_promo`). The `mappings` loader writes them
+(confidence = the mapper's page-type confidence), which switched structure suggestions on.
 
 **`keyword_subcategories`**: PK `(keyword_id, subcategory_id)`. AI-mapped, human-reviewed. No `source`/`is_primary` (MVP decision: the export's `role`/`is_primary` columns are ignored).
 
@@ -187,11 +229,31 @@ and the page's latest traffic. Most screens and the rules read this instead of r
 **`current_recommendations`**: what the screens show: the newest **finished** run's suggestions, plus human ones (pending/approved), minus machine rows replaced by an approved human row.
 Adds `action_type` (derived from `rec_type`) and `in_plan` (**derived**: does a matching plan item exist?). "In plan" is never stored.
 
+### Proposed subcategories (`app/proposals.py`)
+
+A **proposal** is a node we add to the client's tree for a product type the taxonomy lacks: `subcategories.source = 'ai'`, no `code` or
+`product_type_id`, `placement = added` (dashed ring in the sidebar, "Proposed · Not on Target's site" in the Category table, hidden with
+**Show content gaps** off, like the design's "Size 6 diapers" gap nodes).
+- **Made by the rules job:** for each mapper `proposed_term` whose competitor pages earn ≥ `MIN_TRAFFIC` (10) visits a month and that the
+  client has no page for, under the node most of those pages are labelled with. A name already in the client's taxonomy (open, accepted
+  or dismissed) is never added again. Then `place_pages` moves those pages' primary AI labels from the parent onto the proposal: every
+  rollup stays the same, and the proposal gets the competitor's pages, traffic and `gap` status. The `mappings` loader runs the same
+  placement after every reload, so a reload lands in the same state.
+- **Suggested:** one `proposed_subcategory` recommendation per open proposal the client has no page for, on the proposal node itself
+  (`proposed_name` NULL, action `new_page`). Content gaps skip proposals, so nothing is suggested twice.
+- **Accepted = in the action plan** (derived, never stored): a `new_page` plan item on the proposal, from `POST …/proposals/{id}/accept`
+  or "Add to plan" on its recommendation (the same item; the second gets 409). Removing the plan item un-accepts it.
+- **Dismissed:** `subcategories.dismissed_at` set. The node leaves the project tree everywhere (`PROJECT_TREE_CTE`, child counts,
+  detail 404), its pages go back to the parent (`unplace_pages`), later rules runs don't re-propose it. **Restore** clears it and re-places the pages.
+- **Rules in the database (revision 0006):** only proposals can be dismissed (CHECK `subcategories_only_proposals_dismissed`); a node in the
+  plan can't be dismissed (trigger `check_subcategory_dismissal`); a dismissed node can't get a plan item (`check_plan_item`). The API returns 422.
+
 ## 6. Rules the database enforces (so the API doesn't have to)
 
 CHECK constraints (allowed values, golden needs grade, ai needs confidence, human rows have no run…), UNIQUE constraints (natural keys, no duplicate plan items),
-partial unique index (one primary label per page and source), composite FK (ranking ⇒ checked keyword+date), and 4 plpgsql triggers:
-`check_project_consistency`, `check_competitor_not_client`, `check_recommendation`, `check_plan_item`.
+partial unique index (one primary label per page and source), composite FK (ranking ⇒ checked keyword+date), and 5 plpgsql triggers:
+`check_project_consistency`, `check_competitor_not_client`, `check_recommendation`, `check_plan_item` (also: no plan item on a dismissed
+proposal), `check_subcategory_dismissal` (no dismissing a node that is in the plan).
 The API lets the database refuse and maps the error: duplicate → **409**, broken rule → **422**.
 
 ## 7. How the backend works
@@ -204,7 +266,7 @@ The API lets the database refuse and maps the error: duplicate → **409**, brok
    ② seed     ──►  projects, project_competitors              │
         │                                                     │
    ③ generators (jobs) ──► runs + recommendations (frozen)    │
-        │   rules-v2 today · AI system later (verdicts, proposed subcategories)
+        │   rules-v2 (content gaps, structure, proposed subcategories) · AI system later
         ▼                                                     ▼
    ④ FastAPI (read)  ◄── views + SQL ──►  JSON per screen   ⑤ FastAPI (write): plan_items
 ```
@@ -222,12 +284,14 @@ The API lets the database refuse and maps the error: duplicate → **409**, brok
 | Screen | Endpoint(s) | Built from |
 |---|---|---|
 | Project switcher | `GET /projects` | projects, sites, subcategories |
-| Categories (the subcategory list) | `GET /projects/{id}/subcategories` | tree CTE + project_pages (coverage) + keywords/rankings (gap summary). Flat list with `parent_id`, `level`, `child_count`: the sidebar builds the tree. Every number is **rolled up** over the node's subtree (each page/keyword once), except `status`: a product type (own keywords or labels) is judged on its own page and keywords, the same scope as the content-gap rule, and only menu groups roll up. **Status is decided by traffic** (`ranking_status`): the client's traffic against the best competitor's. For a product type that is each site's main page (its highest-traffic own page, the one `page-rows` shows); for a menu group it is the summed traffic under it. `performing` = the client earns at least as much (ties go to the client), `potential` = a competitor earns more, `not-ranking` = the client has a page earning under `MIN_TRAFFIC` (10) visits a month, `gap` = no client page while a competitor has one or ranks for the node's keywords. The frontend's copy of the threshold is `MIN_TRAFFIC` in `domain/compare.ts`; `tests/test_api.py` checks the two match |
-| Subcategory | `GET /projects/{id}/subcategories/{subcategory_id}`, `GET /projects/{id}/subcategories/{subcategory_id}/page-rows` | project_pages, keywords, rankings. The detail includes the node's subtree; each page says which node it is labelled with. `page-rows` is the page-level table: one row per node in the subtree with its own pages or keywords (so no page counts twice), its status (the tab it goes in), its top generic keyword, and each site's main page for it. (`GET /projects/{id}/keywords` still exists; the screen no longer uses it) |
-| Competitors | `GET /projects/{id}/competitors` | project_pages + rankings, plus each site's latest `site_stats` month and organic traffic. `ranking_pages` is `null` until DataForSEO's domain overview is loaded; traffic by page type is sample data on the screen until ranking pages are classified (see §9) |
-| Action plan | `GET /projects/{id}/recommendations`, `GET/POST /projects/{id}/plan-items`, `PATCH/DELETE /plan-items/{id}` | current_recommendations, plan_items |
-| Overview | `GET /projects/{id}/overview?site_id=&months=24` | `site_stats` (+ `pages` for the category-page count). Same tiles/order as the design; raw numbers, changes are year over year. Each KPI's `history` (one value per month of `traffic.months`) feeds the chart when its tile is picked: total traffic, organic and paid keywords today, `null` for the rest. Authority, ranking pages, backlinks, referring domains come back `null` until that data exists |
-| Audit | not yet | needs page audit data; the screen shows labelled sample data |
+| All categories (`/categories`) | `GET /projects/{id}/subcategories` (+ recommendations, plan-items) | The root's direct children (the 29 Baby categories), each rolled up: KPI tiles, priority buckets (`domain/categories.ts`: high ≥ 10K gap, medium ≥ 3K), the "Where to focus" quadrant and the table. "+ Add" writes a plan item |
+| Category (`/categories/{id}`) and the sidebar tree | `GET /projects/{id}/subcategories` | tree CTE + project_pages (coverage) + keywords/rankings (gap summary). Flat list with `parent_id`, `level`, `child_count`: the sidebar builds the tree. Every number is **rolled up** over the node's subtree (each page/keyword once), **status included**: every node, product types too, is judged on the summed traffic of all its pages and everything under it, the figures the screens print beside the pill (and the rule `compare_node.csv` uses for `traffic_leader`). Until 2026-12-03 a product type was judged on its main page alone, which made 28 Baby rows contradict their own numbers. **Status is decided by traffic** (`ranking_status`): the client's traffic against the best competitor's; `gap` = no client page for the node or anything under it, the content-gap rule's scope. Only the page-level table (`page-rows`) judges a row on the pages that row shows (see Subcategory). Coverage gives `pages` (URLs, filter variants included), `collections` (a collection and its filter variants once) and `ranking_pages` (URLs earning organic traffic: the Category screen's "Ranking pages" and "Traffic per page" bars, and the count under each site's traffic in its Subcategories table). The 29 categories open the Category screen (sidebar, All categories, Action plan: `nodeHref` in `app/paths.ts`); subcategories and below open the Subcategory screen. The Category table's first row, "<Category> as a whole", holds the pages filed on the category itself (hubs, their filters, pages spanning several types: 41% of Target's Baby traffic): the category's total minus its children's, so the rows always add up to the card. All categories' rows also show ranking pages, and "N product types" counts nodes with a `product_type_id` (proposals listed apart). `performing` = the client earns at least as much (ties go to the client), `potential` = a competitor earns more, `not-ranking` = the client has a page earning under `MIN_TRAFFIC` (10) visits a month, `gap` = no client page while a competitor has one or ranks for the node's keywords. The frontend's copy of the threshold is `MIN_TRAFFIC` in `domain/compare.ts`; `tests/test_api.py` checks the two match |
+| Subcategory | `GET /projects/{id}/subcategories/{subcategory_id}`, `GET /projects/{id}/subcategories/{subcategory_id}/page-rows` | project_pages, keywords, rankings. The five tiles are the node's **totals** from the tree (all pages, everything under it), the same figures as its Category row and its status pill; the page match review below feeds the structure card, not the tiles. The detail includes the node's subtree; each page says which node it is labelled with. `page-rows` is the page-level table, **one row per topic** (`app/topics.py`), as on the board: for each node in the subtree with pages or keywords of its own, a row for the node itself (its collection page) and one per topic inside it that some site earns `MIN_TRAFFIC` visits a month with: a facet value (brand "Pampers", size "Size 5", age "Newborn") or the words a page's heading adds to the node's name (Target's type filter "Disposable Overnight Diapers" and Walmart's "Overnight Diapers" page are both "overnight"). Topic keys ignore the facet type and normalise the wording (Target's "Size 5 (Over 27 Lbs)" = Walmart's "Size 5"; "The Honest Company" = "Honest"); the node's and its parents' words never make a topic (Walmart's "Car Booster Seats" is its Booster Seats page). A product line ("Pampers Swaddlers") stays a row of its own; pages with two or more facets, rating and price filters, and topics nobody earns traffic with go in the node's own row. Each site's cell is its best page for the row (unfiltered first, then the most traffic; for the node's own row, a page about the node itself first), with `is_filtered` (a "Filter" tag in that site's cell: Target often has a filter where Walmart has a page of its own), how many of the site's pages are in the row and their traffic together ("+65 pages · 1.2K in all"). **Every page is in exactly one row**, so the rows' pages add up to the tiles (`tests/test_api.py` checks it). A row's status is judged on its cells, so its tab always agrees with them. Its keyword: the node's top generic keyword (own row), else the best pages' SEMrush `top_keyword`, preferring one that doesn't name a site; no volume. "+ Add" on a topic row makes a plan item of its own (`proposed_name` = the row's title, `page_id` = the client's page). Kitchen pages have no mapper data (`collection_key`), so Kitchen keeps one row per node. Topics the two sites file at different depths can't meet in one row: `python -m app.jobs.check_label_depth` lists them (Walmart's Pampers, Huggies and Size 1-7 diaper pages are filed under Diapers & Training Pants, Target's under Disposable Diapers). Detail pages carry `is_filtered`. The "Page audit and schema" tab: its Schema markup card and the Structured data and FAQ section rows are real (`GET /projects/{id}/subcategories/{subcategory_id}/schema`, `app/routers/schema_markup.py`): for CollectionPage, ItemList, FAQPage and BreadcrumbList, present / missing / not checked / no page on the client's node page (`subcategories.url`) and each competitor's (the same choice: unfiltered, labelled with the node, matched by name first, then traffic). A page whose JSON-LD wasn't read is judged on the site's fully loaded pages of the same kind (filtered or not) when 90% of at least 10 agree, and says so (`basis = site`, a tooltip on screen): Target's 28 fully loaded unfiltered pages all have BreadcrumbList and none of the other three. The tab's other content elements are sample data, tagged Sample. (`GET /projects/{id}/keywords` still exists; the screen no longer uses it) |
+| Competitors | `GET /projects/{id}/competitors` | project_pages + rankings, plus each site's latest `site_stats` month and organic traffic (⏳ new site data). `ranking_pages` is `null` until site-level data has it; "Collection page performance" is sample data on the screen (no per-page-type history exists) |
+| Action plan | `GET /projects/{id}/recommendations`, `GET/POST /projects/{id}/plan-items`, `PATCH/DELETE /plan-items/{id}` | current_recommendations, plan_items; the opportunity column is live from the tree (traffic gap, top competitor's ranking keywords). Accepted proposals are "New page" rows. **Ways in, as on the boards:** "+ Add" on every All categories row, every Category row and every page-level row, and "Add to action plan" in every Subcategory header (`components/NodePlanButton.tsx`): a node's recommendation when it has one (content gap, proposal), otherwise an item of its own, a page fix "Close the traffic gap on X" when the client has a page or a new page when it hasn't, with evidence like "Walmart leads by 3,330 visits a month" (`planEvidence`) |
+| Proposals (Category screen's "Proposed subcategories" card of `ProposalCard`s; a proposal's own Subcategory page) | `GET /projects/{id}/proposals?include_dismissed=`, `POST /projects/{id}/proposals/{node_id}/accept`, `…/dismiss`, `…/restore` | added nodes + current_recommendations + plan_items + their pages. Each: state (proposed / accepted / dismissed), parent, evidence, per-site pages, traffic, main URL and top keyword. The card: Add to plan ⇄ In plan, Dismiss (toast with Undo), and a "Dismissed" footer with Restore |
+| Overview | `GET /projects/{id}/overview?site_id=&months=24` | `site_stats` (+ the site's pages mapped to the project's tree for the category-page count). Same tiles/order as the design; raw numbers, changes are year over year. Each KPI's `history` (one value per month of `traffic.months`) feeds the chart when its tile is picked: total traffic, organic and paid keywords today, `null` for the rest. Authority, ranking pages, backlinks, referring domains come back `null` until that data exists. ⏳ waiting on the new site data |
+| Page audit | not yet | needs page audit data; the screen shows labelled sample data. Schema presence per node is on the Subcategory audit tab (above); generating the markup itself is planned in `docs/SCHEMA_MARKUP_PLAN.md` |
 
 ## 8. Changing the schema
 
@@ -236,26 +300,49 @@ edit `app/models.py` → `alembic revision --autogenerate -m "..."` → **read a
 `alembic upgrade head` → `alembic check` must say "No new upgrade operations detected".
 A database built from the old `db/*.sql` files has the old names (`categories`, `page_category_map`…): drop it and rebuild with Alembic + the loaders.
 
-## 9. Status (2026-11-30)
+## 9. Status (2026-12-03)
 
-**Built and loaded:** all 16 tables + 2 views, Target's subcategory tree (hybrid, 141 nodes, 4 levels), `site_stats` (24 months, 3 sites), Target/Best Buy/Walmart pages, Target taxonomy, golden + AI labels (Target, Best Buy), keywords + rankings, project 1, rules-v2 (21 content gaps).
+**Baby build, database `metamenu_baby` (the `.env` default), revision `0006`:** 18 tables + 2 views. Target and Walmart pages with
+SEMrush stats (30,870), the Baby taxonomy (368 nodes, 283 product types), mapper verdicts and labels, facets, AI page types,
+project 1 "Target – Baby Products" vs Walmart, rules-v2 run (38 content gaps, 51 structure moves, 15 proposed subcategories).
+Checked against the pipeline's `compare_node.csv`: Target's pages and traffic match on every node but the one a later manual
+override touches; Walmart differs on ~20 nodes for the same reason; the 38 `gap` nodes are exactly the workbook's `gap_target`.
+The 15 proposals are open (none accepted or dismissed); 110 Walmart/Target pages are filed under them.
+`pytest`: 48 passed, 7 skipped (keyword and `site_stats` tests: no such data yet).
 
-**Waiting on data / decisions:**
+**Kitchen build, database `metamenu`** (revision `0006`, same code): Target's 141-node tree, Target/Best Buy/Walmart pages, golden + AI labels,
+keywords, `site_stats` for 3 sites, project 1 "Target – Kitchen Appliances". `pytest` against it: 21 passed, 11 skipped (Baby-only tests).
+
+**Frontend:** on the Baby boards, reading the API above. All categories, Category, Subcategory and the Action plan show Baby data;
+proposals can be accepted into the plan, dismissed and restored.
+Sample data, labelled on screen: Competitors' collection page performance, the Subcategory audit tab's content elements other than Structured data and FAQ section (tagged Sample), Page audit.
+Overview and the Competitors traffic table say there is no `site_stats` yet.
+
+**Still to do:**
 
 | Item | Unblocks | Notes |
 |---|---|---|
-| Walmart pages → Target subcategories (`pages_all(Walmart)_categorized.jsonl`) | Walmart in coverage, gaps, Competitors | load with `ai_matches`, no schema change |
-| More site-level data (`site_stats` has the monthly history) | Ranking pages KPI, Competitors traffic-by-page-type, backlinks KPIs | ranking pages: Labs domain overview (current only). Page type: classify the site's ranked URLs ourselves. Backlinks/authority: separate Backlinks API (MVP?) |
-| Jev page types (brand/hub, + `is_promo`) | structure suggestions | `page_types ai <file>`, plus a revision adding `is_promo` |
-| Page audit crawl | Audit screen, page_fix suggestions | goes into `recommendations` (rec_type='page_fix') |
-| AI verdict system | proposed_subcategory suggestions | a generator writing runs + recommendations |
+| ⏳ Site data for Target + Walmart | Overview, Competitors organic traffic / ranking pages | loads into `site_stats` (the old DataForSEO JSON in `sites/raw/` would do meanwhile) |
+| Rebuilt mapping workbooks from the final JSONL | exact match with `compare_node.csv` for Walmart | data team (`Scraping/Matching/build_mapping_sheet.py`) |
+| Facet pages (diaper sizes, brands, ages) | the design's "Size 6 diapers" style gap nodes | done as page-level topic rows (2026-12-03); as tree nodes or recommendations still open |
+| Same topic filed at different depths | page-level rows that line up across sites | `app.jobs.check_label_depth` lists them (53 today, Walmart's diaper sizes first). We keep the mapper's labels as they are, so the API matches `compare_node.csv`; a fix belongs in the mapping pipeline |
+| ⏳ Keyword/SERP data for Baby | keyword gaps, keyword status, keyword volumes | `keywords` loader |
+| ⏳ Page audit crawl | Audit screen, page_fix suggestions | goes into `recommendations` (rec_type='page_fix') |
 
 ## 10. Data quirks to remember
 
-- **Walmart breadcrumbs don't start with the site name**, so depth isn't comparable with Target/Best Buy. Check this before structure rules use Walmart.
-- **Hub pages** (e.g. Target's "Coffee & Espresso Makers") get no AI subcategory label.
-- **Target mostly ranks with `landing` pages** (155 of 196 rankings), probably `/s/` search pages that aren't in our crawl.
-- **Keyword coverage, top 50:** Walmart 84%, Best Buy 48%, Target 32%.
-- **The keyword export file in Numbers format** has a `.csv` name but is not a CSV. Use `keywords/out/export/keywords.csv`.
-- **`site_stats` caveats:** Nov 2024 (the first month) is far below Dec 2024 for every site; treat it as incomplete. Paid numbers are patchy (Target goes from ~20K paid keywords to under 100 in Feb 2025), so show paid with a warning or not at all.
+**Baby**
+- **The mapping JSONL is newer than the workbook CSVs:** ~100 URLs differ (mostly `override:manual`). We load labels from the JSONL and SEMrush metrics from `fact_pages.csv`; a rebuilt workbook would make the two agree.
+- **Most URLs are filter variants.** 11,320 of Target's 11,612 mapped URLs are filtered (brand, color, size…), 10,223 earn under 10 visits a month; Walmart 13,276 of 15,305. A collection (`unit_id`) and its filter URLs are one page to a person. Pick the unfiltered page as a site's main page (Walmart's top URL for Car Seats is "All Graco Car Seats").
+- **Multi-category pages count only at the root**; their per-category exposure (spans) is never added to rollup traffic (`Scraping/Matching/SCHEMA.md`).
+- **Breadcrumbs start at the department on both sites** ("Baby > …"; much Target baby clothing sits under "Clothing, Shoes & Accessories"), never at the site name, so depth is comparable. 321 Walmart and 48 Target URLs have none.
+- **The SEMrush exports were pulled by the word "baby"**, so they include other divisions (BaBylissPRO, Babybel, kitchen utensils by Innobaby): those are `excluded`.
+- **SEMrush traffic is a model, one snapshot (2026-12-03), no history per page**, and has no keyword positions.
+- **The xlsx "Retailer demand" sheet uses URL-path matching**, not the mapping (Diapers & Training Pants, Target: 24,316 there vs 11,371 mapped). Check the API against `compare_node.csv`, not that sheet.
+- **664 Baby URLs (291 Target, 373 Walmart) are also in the Kitchen crawl**; `pages.url` is unique across sites, which is why Baby lives in its own database.
+- Flags worth surfacing: 56 Spanish pages, 49 fetch failures, 2 safe-sleep compliance pages, 32 cross-listed with Kitchen (`crosslist_KA-0159`, baby food makers).
+
+**General**
+- **`site_stats` caveats (DataForSEO history):** Nov 2024 (the first month) is far below Dec 2024 for every site; treat it as incomplete. Paid numbers are patchy (Target goes from ~20K paid keywords to under 100 in Feb 2025), so show paid with a warning or not at all.
 - **Postgres transactions don't nest.** A `COMMIT` inside a script run inside another transaction commits the outer one. The baseline strips the SQL files' own BEGIN/COMMIT for this reason.
+- *Kitchen only:* Walmart's Kitchen breadcrumbs didn't start with the site name (depth not comparable); hub pages got no AI label; Target mostly ranked with `landing` pages; the keyword export in Numbers format is not a CSV (use `keywords/out/export/keywords.csv`).

@@ -20,7 +20,10 @@ export const keys = {
     ['projects', projectId, 'subcategory', subcategoryId] as const,
   pageRows: (projectId: number, subcategoryId: number) =>
     ['projects', projectId, 'page-rows', subcategoryId] as const,
+  schema: (projectId: number, subcategoryId: number) =>
+    ['projects', projectId, 'schema', subcategoryId] as const,
   recommendations: (projectId: number) => ['projects', projectId, 'recommendations'] as const,
+  proposals: (projectId: number) => ['projects', projectId, 'proposals'] as const,
   planItems: (projectId: number) => ['projects', projectId, 'plan-items'] as const,
 };
 
@@ -104,6 +107,20 @@ export const projectQueries = {
       staleTime: staleTimes.loaded,
     }),
 
+  /** The Schema markup card: which of the four schema.org types each site's page for the node carries. */
+  schema: (projectId: number, subcategoryId: number) =>
+    queryOptions({
+      queryKey: keys.schema(projectId, subcategoryId),
+      queryFn: ({ signal }) =>
+        unwrap(
+          http.GET('/projects/{project_id}/subcategories/{subcategory_id}/schema', {
+            params: { path: { project_id: projectId, subcategory_id: subcategoryId } },
+            signal,
+          }),
+        ),
+      staleTime: staleTimes.loaded,
+    }),
+
   /** The project's current recommendations, with `in_plan`. One list, filtered per screen. */
   recommendations: (projectId: number) =>
     queryOptions({
@@ -113,6 +130,19 @@ export const projectQueries = {
       staleTime: staleTimes.edited,
     }),
 
+  /** Every proposed subcategory, dismissed ones included (so they can be restored), the open ones first. */
+  proposals: (projectId: number) =>
+    queryOptions({
+      queryKey: keys.proposals(projectId),
+      queryFn: ({ signal }) =>
+        unwrap(
+          http.GET('/projects/{project_id}/proposals', {
+            params: { path: { project_id: projectId }, query: { include_dismissed: true } },
+            signal,
+          }),
+        ),
+      staleTime: staleTimes.edited,
+    }),
   planItems: (projectId: number) =>
     queryOptions({
       queryKey: keys.planItems(projectId),

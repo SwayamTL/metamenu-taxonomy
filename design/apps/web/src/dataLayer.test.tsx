@@ -126,6 +126,28 @@ describe('view state in the URL', () => {
     expect(await screen.findByRole('region', { name: 'Content elements' })).toBeInTheDocument();
   });
 
+  it("shows each site's schema types from the scrape, inferred ones with a note", async () => {
+    renderApp('/projects/1/subcategories/70?tab=audit');
+    const card = await screen.findByRole('region', { name: 'Schema markup' });
+    expect(within(card).getByText('1 of 4 recommended types present')).toBeInTheDocument();
+    const row = within(card).getByRole('row', { name: /ItemList/ });
+    expect(within(row).getByTitle('You: missing')).toBeInTheDocument();
+    expect(within(row).getByTitle('Best Buy: No page')).toBeInTheDocument();
+    expect(within(row).getByTitle('Walmart: present')).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: /Inferred: Target's page/ }),
+    ).toBeInTheDocument();
+
+    const elements = screen.getByRole('region', { name: 'Content elements' });
+    const structured = within(elements).getByRole('row', { name: /Structured data/ });
+    expect(
+      within(structured).getByText('Only BreadcrumbList is on your page. See schema below.'),
+    ).toBeInTheDocument();
+    expect(within(structured).getByTitle('You: partial')).toBeInTheDocument();
+    expect(within(structured).getByRole('link', { name: 'Add schema' })).toBeInTheDocument();
+    expect(within(elements).getByRole('row', { name: /Buying guide/ })).toHaveTextContent('Sample');
+  });
+
   it('ignores values it does not know', async () => {
     renderApp('/projects/1/categories/1?status=nonsense');
     const table = await screen.findByRole('region', { name: 'Subcategories' });

@@ -5,7 +5,9 @@ Reporting queries are plain SQL in text(): they're easier to read and test in ps
 The tree is several levels deep (Fryers > Air Fryers > Air Fryer Inserts). Every number for a node is rolled
 up over its subtree (SUBTREE_CTE), counting each page and keyword once, so a group node like "Fryers" with
 no labels of its own still shows its children's pages, traffic, keywords and status. A leaf is unchanged.
-The one exception is a product type's status: it is judged on its own main page and keywords (see _statuses).
+A node's status is judged on those same rolled-up numbers, so a pill always agrees with the figures beside it.
+The page-level table is the one exception: one row per topic (the node's own page, a brand, a size…: app/topics.py),
+each judged on the pages it shows (see page_rows).
 """
 from collections import defaultdict
 
@@ -14,12 +16,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.topics import Topic, page_topic
 from app.routers.common import (
     LATEST_KEYWORD_STATS_CTE, PROJECT_TREE_CTE, SUBTREE_CTE, ProjectContext, ensure_subcategory_in_project,
     get_project, node_labels,
 )
 from app.schemas import (
-    KeywordSummary, PageRow, PageRowCell, RankingStatus, SiteCoverage, SitePositions, SubcategoryDetail,
+    KeywordSummary, PageRow, PageRowCell, PageTopic, RankingStatus, SiteCoverage, SitePositions, SubcategoryDetail,
     SubcategoryNode, SubcategoryPage, SubcategoryRef,
 )
 
@@ -27,22 +30,26 @@ router = APIRouter(prefix="/projects/{project_id}/subcategories", tags=["subcate
 
 TREE_SQL = PROJECT_TREE_CTE + """
 SELECT t.id, t.parent_id, t.name, t.level,
-       (SELECT count(*) FROM subcategories c WHERE c.parent_id = t.id) AS child_count
+       (SELECT count(*) FROM subcategories c WHERE c.parent_id = t.id AND c.dismissed_at IS NULL) AS child_count
 FROM tree t ORDER BY t.level, t.name"""
 
 # Pages per node (rolled up over its subtree) per site. AI primary labels only, so a page counts once.
-# main_traffic is the site's main page there: its highest-traffic page, the one the page-level table shows
-# (PAGE_ROW_PAGES_SQL picks the same page). NULL when none of the pages has traffic data yet.
+# pages counts URLs; collections counts retailer collections (a collection's filter variants share one key),
+# which is what a shopper would call "a page"; ranking_pages counts the URLs that earn organic traffic (the
+# Category screen's "Ranking pages").
+
 COVERAGE_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """,
 labelled AS (
   SELECT DISTINCT st.ancestor_id AS subcategory_id, pp.site_id, pp.role, pp.page_id, pp.est_monthly_traffic,
-         pp.ranking_keywords_count
+         pp.ranking_keywords_count, pp.is_filtered, pp.collection_key
   FROM {scope} st
   JOIN project_pages pp ON pp.subcategory_id = st.id
   WHERE pp.project_id = :project_id AND pp.source = 'ai' AND pp.is_primary
 )
-SELECT subcategory_id, site_id, role, count(*) AS pages, coalesce(sum(est_monthly_traffic), 0) AS traffic,
-       max(est_monthly_traffic) AS main_traffic,
+SELECT subcategory_id, site_id, role, count(*) AS pages,
+       count(DISTINCT coalesce(collection_key, page_id::text)) AS collections,
+       count(*) FILTER (WHERE est_monthly_traffic > 0) AS ranking_pages,
+       coalesce(sum(est_monthly_traffic), 0) AS traffic,
        coalesce(sum(ranking_keywords_count), 0) AS ranking_keywords
 FROM labelled
 GROUP BY subcategory_id, site_id, role
@@ -97,28 +104,36 @@ GROUP BY r.site_id
 # The pages of a node and of every node under it, with the node each page is labelled with.
 DETAIL_PAGES_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """
 SELECT pp.subcategory_id, pp.subcategory_name, pp.page_id, pp.site_id, pp.site_name, pp.role, pp.url,
-       pp.breadcrumb, pp.confidence, pp.is_primary,
+       pp.breadcrumb, pp.confidence, pp.is_primary, pp.is_filtered,
        pp.est_monthly_traffic AS traffic, pp.ranking_keywords_count AS ranking_keywords
 FROM subtree st
 JOIN project_pages pp ON pp.subcategory_id = st.id
 WHERE st.ancestor_id = :subcategory_id AND pp.project_id = :project_id AND pp.source = 'ai'
-ORDER BY pp.role, pp.is_primary DESC, pp.est_monthly_traffic DESC NULLS LAST
+ORDER BY pp.role, pp.is_primary DESC, pp.is_filtered IS TRUE, pp.est_monthly_traffic DESC NULLS LAST
 """
 
-# Page-level table: per node in the subtree and site, the site's main page for that node (its own primary
-# labels only, so a page counts once) plus how many pages it has there.
-PAGE_ROW_PAGES_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """,
-own AS (
-  SELECT pp.subcategory_id, pp.site_id, pp.page_id, pp.url, pp.est_monthly_traffic AS traffic,
-         pp.ranking_keywords_count AS ranking_keywords,
-         count(*) OVER (PARTITION BY pp.subcategory_id, pp.site_id) AS pages
-  FROM subtree st
-  JOIN project_pages pp ON pp.subcategory_id = st.id
-  WHERE st.ancestor_id = :subcategory_id AND pp.project_id = :project_id AND pp.source = 'ai' AND pp.is_primary
+# Page-level table: every page labelled with a node in the subtree (its own primary labels only, so a page counts
+# once), with what app/topics.py needs to tell which topic it is about.
+PAGE_ROW_PAGES_SQL = PROJECT_TREE_CTE + ", " + SUBTREE_CTE + """
+SELECT pp.subcategory_id, pp.site_id, pp.page_id, pp.url, pp.est_monthly_traffic AS traffic,
+       pp.ranking_keywords_count AS ranking_keywords, pp.is_filtered, pp.top_keyword, pp.collection_key,
+       p.filter_type, p.filter_value, p.h1[1] AS h1,
+       coalesce((SELECT array_agg(ARRAY[f.facet_type, f.value] ORDER BY f.facet_type, f.value)
+                 FROM page_facets f WHERE f.page_id = pp.page_id), '{}') AS facets
+FROM subtree st
+JOIN project_pages pp ON pp.subcategory_id = st.id
+JOIN pages p ON p.id = pp.page_id
+WHERE st.ancestor_id = :subcategory_id AND pp.project_id = :project_id AND pp.source = 'ai' AND pp.is_primary
+"""
+
+# Each node's ancestors' names, the root left out (app/topics.py: their words don't make a topic).
+ANCESTOR_NAMES_SQL = """
+WITH RECURSIVE up AS (
+  SELECT id AS node_id, parent_id FROM subcategories WHERE id = ANY(:ids)
+  UNION ALL
+  SELECT up.node_id, s.parent_id FROM up JOIN subcategories s ON s.id = up.parent_id
 )
-SELECT DISTINCT ON (subcategory_id, site_id) *
-FROM own
-ORDER BY subcategory_id, site_id, traffic DESC NULLS LAST, page_id
+SELECT up.node_id, s.name FROM up JOIN subcategories s ON s.id = up.parent_id WHERE s.parent_id IS NOT NULL
 """
 
 # Per node in the subtree: its top keyword by volume, generic before branded.
@@ -177,24 +192,18 @@ def _keyword_summaries(db: Session, params: dict, own: bool = False) -> dict[int
             for r in db.execute(text(_sql(KEYWORD_SUMMARY_SQL, own)), params).mappings()}
 
 
-def _statuses(db: Session, project: ProjectContext, params: dict,
-              rolled_coverage: dict, rolled_keywords: dict) -> dict[int, RankingStatus | None]:
-    """subcategory_id -> status. A product type (a node with its own keywords or labelled pages) is judged on
-    its OWN pages and keywords: Target's mini-fridge page doesn't make "Refrigerators" performing. This is the
-    same scope the rules job uses for content gaps. It compares each site's MAIN page (its highest-traffic one),
-    the page the page-level table shows, so a row's group always agrees with its cells.
-    A menu group (Fryers, the root) has nothing of its own, so it is judged on the summed traffic of
-    everything under it, the figure the Category table shows."""
-    own_coverage = _coverage(db, params, own=True)
-    own_keywords = _keyword_summaries(db, params, own=True)
+def _statuses(project: ProjectContext, rolled_coverage: dict, rolled_keywords: dict) -> dict[int, RankingStatus | None]:
+    """subcategory_id -> status.
+    The tree (sidebar, All categories, Category, the Subcategory header): every node is judged on the summed
+    traffic of ALL its pages and everything under it, the figures those screens show next to the pill, and the
+    rule the pipeline's compare_node.csv uses for traffic_leader. (Judging a product type on its main page alone
+    made 28 Baby rows contradict their own numbers: Pacifiers said "potential" beside Target 5,191 vs Walmart 3,127.)
+    "gap" = the client has no page for the node or anything under it: the rules job's content-gap scope.
+    (The page-level table judges its rows on their own pages instead: page_rows.)"""
+    per_node, keywords, field = rolled_coverage, rolled_keywords, "traffic"
     out = {}
-    for node_id in {*rolled_coverage, *rolled_keywords, *own_coverage, *own_keywords}:
-        if node_id in own_coverage or node_id in own_keywords:
-            per_site, ks = own_coverage.get(node_id, {}), own_keywords.get(node_id, KeywordSummary())
-            field = "main_traffic"
-        else:
-            per_site, ks = rolled_coverage.get(node_id, {}), rolled_keywords.get(node_id, KeywordSummary())
-            field = "traffic"
+    for node_id in {*per_node, *keywords}:
+        per_site, ks = per_node.get(node_id, {}), keywords.get(node_id, KeywordSummary())
         client = per_site.get(project.client_site_id)
         out[node_id] = ranking_status(int(client[field] or 0) if client else None,
                                       [int(per_site[s][field] or 0) for s in project.competitor_site_ids
@@ -214,7 +223,7 @@ def subcategory_tree(project: ProjectContext = Depends(get_project), db: Session
 
     coverage = _coverage(db, params)                  # subcategory_id -> site_id -> row
     keyword_summary = _keyword_summaries(db, params)
-    statuses = _statuses(db, project, params, coverage, keyword_summary)
+    statuses = _statuses(project, coverage, keyword_summary)
 
     roles = {project.client_site_id: "client", **{s: "competitor" for s in project.competitor_site_ids}}
     tree = db.execute(text(TREE_SQL), params).mappings().all()
@@ -229,10 +238,13 @@ def subcategory_tree(project: ProjectContext = Depends(get_project), db: Session
             display_name=labels[c["id"]]["display_name"], placement=labels[c["id"]]["placement"],
             source=labels[c["id"]]["source"],
             url=labels[c["id"]]["url"],
+            code=labels[c["id"]]["code"], product_type_id=labels[c["id"]]["product_type_id"],
             client_has_page=client_has_page,
             status=statuses.get(c["id"]),
             coverage=[SiteCoverage(site_id=s, role=roles[s],
                                    pages=per_site[s]["pages"] if s in per_site else 0,
+                                   collections=per_site[s]["collections"] if s in per_site else 0,
+                                   ranking_pages=per_site[s]["ranking_pages"] if s in per_site else 0,
                                    traffic=per_site[s]["traffic"] if s in per_site else 0,
                                    ranking_keywords=per_site[s]["ranking_keywords"] if s in per_site else 0)
                       for s in project.site_ids],         # every site listed, zeros included
@@ -252,7 +264,7 @@ def subcategory_detail(subcategory_id: int, project: ProjectContext = Depends(ge
         {"id": subcategory_id}).mappings().first()
     if cat is None:
         raise HTTPException(404, f"Subcategory {subcategory_id} not found")
-    children = db.execute(text("SELECT id, name FROM subcategories WHERE parent_id = :id ORDER BY name"),
+    children = db.execute(text("SELECT id, name FROM subcategories WHERE parent_id = :id AND dismissed_at IS NULL ORDER BY name"),
                           {"id": subcategory_id}).mappings().all()
     labels = node_labels(db, [subcategory_id, *([cat["parent_id"]] if cat["parent_id"] else []),
                               *(c["id"] for c in children)])
@@ -261,7 +273,7 @@ def subcategory_detail(subcategory_id: int, project: ProjectContext = Depends(ge
     params = _params(project)
     keyword_summaries = _keyword_summaries(db, params)
     ks = keyword_summaries.get(subcategory_id, KeywordSummary())
-    status = _statuses(db, project, params, _coverage(db, params), keyword_summaries).get(subcategory_id)
+    status = _statuses(project, _coverage(db, params), keyword_summaries).get(subcategory_id)
     ranked = {r["site_id"]: r for r in db.execute(text(SITE_POSITIONS_SQL),
               {"project_id": project.id, "subcategory_id": subcategory_id,
                "site_ids": project.site_ids}).mappings()}
@@ -270,6 +282,7 @@ def subcategory_detail(subcategory_id: int, project: ProjectContext = Depends(ge
         display_name=labels[subcategory_id]["display_name"], placement=labels[subcategory_id]["placement"],
         source=labels[subcategory_id]["source"],
         url=labels[subcategory_id]["url"],
+        code=labels[subcategory_id]["code"], product_type_id=labels[subcategory_id]["product_type_id"],
         parent=SubcategoryRef(id=cat["parent_id"], name=cat["parent_name"],
                               display_name=labels[cat["parent_id"]]["display_name"]) if cat["parent_id"] else None,
         children=[SubcategoryRef(**c, display_name=labels[c["id"]]["display_name"]) for c in children],
@@ -289,38 +302,125 @@ def subcategory_detail(subcategory_id: int, project: ProjectContext = Depends(ge
 
 @router.get("/{subcategory_id}/page-rows", response_model=list[PageRow])
 def page_rows(subcategory_id: int, project: ProjectContext = Depends(get_project), db: Session = Depends(get_db)):
-    """The page-level table: one row per subcategory in this one's subtree (itself included) that has its own
-    pages or keywords, with each site's main page for it. The row's status says which tab it belongs in."""
+    """The page-level table: for every node in this one's subtree (itself included) with pages or keywords of its
+    own, one row for the node's own page and one per topic inside it (a brand, a size, a type: app/topics.py) that
+    some site earns MIN_TRAFFIC visits a month with. Each site's cell is its best page for the row (unfiltered
+    first, then the most traffic); every other page of the node goes in the node's own row, so each page is in
+    exactly one row and the rows' page counts add up to the node's. A row's status is judged on its cells, so its
+    tab always agrees with them. main_keyword: the node's top keyword for its own row; otherwise (and with no
+    keyword data) the top keyword of the client's best page (or the first competitor's), with no volume."""
     ensure_subcategory_in_project(db, project, subcategory_id)
     q = {"project_id": project.id, "subcategory_id": subcategory_id}
-    pages = defaultdict(dict)
+    pages = defaultdict(list)
     for r in db.execute(text(PAGE_ROW_PAGES_SQL), q).mappings():
-        pages[r["subcategory_id"]][r["site_id"]] = r
+        pages[r["subcategory_id"]].append(dict(r))
     keywords = {r["subcategory_id"]: r for r in db.execute(text(PAGE_ROW_KEYWORD_SQL), q).mappings()}
+    own_keywords = _keyword_summaries(db, _params(project), own=True)
 
-    params = _params(project)
-    statuses = _statuses(db, project, params, _coverage(db, params), _keyword_summaries(db, params))
-    node_ids = [n for n in {*pages, *keywords} if statuses.get(n)]
+    node_ids = list({*pages, *keywords})
     labels = node_labels(db, node_ids)
     names = {r["id"]: r["name"] for r in db.execute(
         text("SELECT id, name FROM subcategories WHERE id = ANY(:ids)"), {"ids": node_ids}).mappings()}
+    ancestors = defaultdict(list)
+    for r in db.execute(text(ANCESTOR_NAMES_SQL), {"ids": node_ids}).mappings():
+        ancestors[r["node_id"]].append(r["name"])
 
+    # Words that make a keyword a site's own ("target car seat"): the project's site names.
+    site_words = {w.lower() for (name,) in db.execute(text("SELECT name FROM sites WHERE id = ANY(:ids)"),
+                                                     {"ids": project.site_ids}) for w in name.split()}
     rows = []
-    for node_id in sorted(node_ids, key=lambda n: labels[n]["display_name"]):
-        kw = keywords.get(node_id)
-        rows.append(PageRow(
-            subcategory=SubcategoryRef(id=node_id, name=names[node_id], display_name=labels[node_id]["display_name"]),
-            status=statuses[node_id],
-            page_type="collection",
-            main_keyword=kw["keyword"] if kw else None,
-            main_keyword_volume=kw["search_volume"] if kw else None,
-            cells=[_page_cell(site_id, pages[node_id].get(site_id)) for site_id in project.site_ids],
-        ))
+    for node_id in sorted(node_ids, key=lambda n: (labels[n]["display_name"] or names[n]).lower()):
+        node = SubcategoryRef(id=node_id, name=names[node_id], display_name=labels[node_id]["display_name"])
+        rows += _node_rows(node, ancestors[node_id], pages.get(node_id, []), keywords.get(node_id),
+                           own_keywords.get(node_id, KeywordSummary()), project, site_words)
     return rows
 
 
-def _page_cell(site_id: int, page) -> PageRowCell:
+def _traffic_order(p: dict):
+    """Most traffic first, pages without traffic data last."""
+    return -(p["traffic"] if p["traffic"] is not None else -1), p["page_id"]
+
+
+def _node_rows(node: SubcategoryRef, ancestors: list[str], pages: list[dict], kw, ks: KeywordSummary, project: ProjectContext,
+               site_words: set[str]) -> list[PageRow]:
+    """One node's rows: its own row first, then its topics by name."""
+    for p in pages:
+        p["topic"] = page_topic({**p, "facets": [tuple(f) for f in p["facets"]]}, node.name, site_words,
+                               ancestors)
+
+    # The node's own page on each site: a page about the node itself (unfiltered first), else the site's best
+    # unfiltered page, else its best page at all, so a site with pages for the node always has a cell here.
+    main = {}
+    for p in sorted(pages, key=lambda p: (p["is_filtered"] is True, p["topic"] is not None, *_traffic_order(p))):
+        main.setdefault(p["site_id"], p)
+    main_ids = {p["page_id"] for p in main.values()}
+
+    by_topic: dict[str, list[dict]] = defaultdict(list)
+    for p in pages:
+        if p["topic"] is not None and p["page_id"] not in main_ids:
+            by_topic[p["topic"].key].append(p)
+    shown = {k: ps for k, ps in by_topic.items() if max((p["traffic"] or 0) for p in ps) >= MIN_TRAFFIC}
+    in_topic = {p["page_id"] for ps in shown.values() for p in ps}
+
+    display = node.display_name or node.name
+    rows = []
+    own = [p for p in pages if p["page_id"] not in in_topic]
+    row = _page_row(node, f"{node.id}", display, None, own, main, ks, project, site_words,
+                    kw["keyword"] if kw else None, kw["search_volume"] if kw else None)
+    if row:
+        rows.append(row)
+    topic_rows = []
+    for key, ps in shown.items():
+        best = {}
+        for p in sorted(ps, key=lambda p: (p["is_filtered"] is True, *_traffic_order(p))):
+            best.setdefault(p["site_id"], p)
+        topic = _row_topic(ps, best, project)
+        row = _page_row(node, f"{node.id}:{key}", f"{topic.label} {display}", topic, ps, best, KeywordSummary(),
+                        project, site_words, None, None)
+        if row:
+            topic_rows.append(row)
+    return rows + sorted(topic_rows, key=lambda r: r.title.lower())
+
+
+def _row_topic(ps: list[dict], best: dict, project: ProjectContext) -> Topic:
+    """How a topic row is named: by the client's page when it has one, else the first competitor's. Its facet type
+    is the first one any of those pages has (Target's "Overnight" type filter names Walmart's facet-less page)."""
+    ordered = [best[s] for s in project.site_ids if s in best]
+    facet_type = next((p["topic"].facet_type for p in ordered if p["topic"].facet_type), None)
+    t = ordered[0]["topic"]
+    return Topic(t.key, t.label[:1].upper() + t.label[1:], facet_type)
+
+
+def _page_row(node: SubcategoryRef, key: str, title: str, topic: Topic | None, ps: list[dict], best: dict,
+              ks: KeywordSummary, project: ProjectContext, site_words: set[str],
+              keyword: str | None, volume: int | None) -> PageRow | None:
+    cells = [_page_cell(s, best.get(s), [p for p in ps if p["site_id"] == s]) for s in project.site_ids]
+    client, *competitors = cells
+    status = ranking_status(None if client.page_id is None else client.traffic or 0,
+                            [c.traffic or 0 for c in competitors if c.page_id is not None], ks)
+    if status is None:
+        return None
+    return PageRow(
+        key=key, subcategory=node, title=title, status=status,
+        topic=PageTopic(key=topic.key, label=topic.label, facet_type=topic.facet_type) if topic else None,
+        main_keyword=keyword or _page_keyword([best[s]["top_keyword"] for s in project.site_ids if s in best],
+                                              site_words),
+        main_keyword_volume=volume if keyword else None,
+        cells=cells,
+    )
+
+
+def _page_keyword(candidates: list, site_words: set[str]) -> str | None:
+    """The first page keyword (client first) that doesn't name a project site, else the first one at all."""
+    kws = [k for k in candidates if k]
+    return next((k for k in kws if not site_words & set(k.lower().split())), kws[0] if kws else None)
+
+
+def _page_cell(site_id: int, page, row_pages: list[dict]) -> PageRowCell:
     if page is None:
-        return PageRowCell(site_id=site_id, page_id=None, url=None, traffic=None, ranking_keywords=None, pages=0)
+        return PageRowCell(site_id=site_id, page_id=None, url=None, traffic=None, ranking_keywords=None, pages=0,
+                           is_filtered=None, row_traffic=None)
+    known = [p["traffic"] for p in row_pages if p["traffic"] is not None]
     return PageRowCell(site_id=site_id, page_id=page["page_id"], url=page["url"], traffic=page["traffic"],
-                       ranking_keywords=page["ranking_keywords"], pages=page["pages"])
+                       ranking_keywords=page["ranking_keywords"], pages=len(row_pages),
+                       is_filtered=page["is_filtered"], row_traffic=sum(known) if known else None)

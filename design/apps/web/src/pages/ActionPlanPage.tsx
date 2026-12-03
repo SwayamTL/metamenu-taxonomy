@@ -34,6 +34,7 @@ import { useRemovePlanItem, useUpdatePlanItem } from '../api/mutations';
 import { projectQueries } from '../api/queries';
 import type { PlanItem, Project, SubcategoryNode } from '../api/types';
 import { usePrefetchProps } from '../app/prefetch';
+import { nodeHref, nodeScreen } from '../app/paths';
 import { useLinks, useProject, useProjectId } from '../app/project';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { QueryError } from '../components/QueryError';
@@ -142,9 +143,9 @@ function PlanView({
         type: actionTypeOf(item),
         name: item.proposed_name ?? node?.display_name ?? `Subcategory ${item.subcategory_id}`,
         parent: parent?.display_name,
-        href: node?.level === 0 ? links.category() : links.subcategory(item.subcategory_id),
+        href: node ? nodeHref(links, node) : links.subcategory(item.subcategory_id),
         target:
-          node?.level === 0
+          node && nodeScreen(node) !== 'subcategory'
             ? { screen: 'category' as const }
             : { screen: 'subcategory' as const, id: item.subcategory_id },
         opportunity: {
