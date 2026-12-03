@@ -1,0 +1,38 @@
+# The whole app as one image: the built frontend at /, the API at /api (app/serve.py).
+# Used by render.yaml (docs/DEPLOY_RENDER.md). The API-only image for the Netlify setup is ./Dockerfile.
+# Build and run locally:
+#   docker build -f Dockerfile.render -t metamenu .
+#   docker run --rm -p 8000:8000 -e DATABASE_URL=postgresql://... metamenu      # http://localhost:8000
+
+# 1. The frontend (design/), with the pnpm version pinned in design/package.json.
+FROM node:22-slim AS web
+RUN corepack enable
+WORKDIR /src
+COPY design/ ./
+RUN pnpm install --frozen-lockfile && pnpm --filter web build
+
+# 2. The API, serving the build.
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /bin/uv
+
+WORKDIR /app
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH"
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
+
+COPY alembic.ini ./
+COPY migrations ./migrations
+COPY app ./app
+COPY --from=web /src/apps/web/dist ./static
+
+ENV STATIC_DIR=/app/static \
+    TAXONOMY_DOMAIN="target.com" \
+    TAXONOMY_ROOT="Baby Products"
+
+# Render passes the port in $PORT. One worker: the free plan has 0.1 CPU and 512 MB.
+EXPOSE 8000
+CMD ["sh", "-c", "exec uvicorn app.serve:site --host 0.0.0.0 --port ${PORT:-8000} --workers ${WEB_CONCURRENCY:-1} --proxy-headers --forwarded-allow-ips='*'"]

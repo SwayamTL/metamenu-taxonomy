@@ -1,11 +1,14 @@
-# Only the backend goes in the image (see Dockerfile). Never ship secrets or client data.
+# What the images may see: the backend (Dockerfile), plus design/ for Dockerfile.render. Never ship secrets or client data.
 .env
 .env.*
 !.env.example
 .git
 .venv
 data
-design
+design/**/node_modules
+design/**/dist
+design/**/test-results
+design/**/.cache
 docs
 db
 seeds
