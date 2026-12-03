@@ -2,7 +2,7 @@
 Check that a project's subcategory tree matches the client's type list, and that every node is marked right.
 
 Usage:
-    python -m app.jobs.check_tree ../target_types_kitchen_appliances.csv [project_id]   (project_id defaults to 1)
+    python -m app.jobs.check_tree data/kitchen/taxonomy/target_types_kitchen_appliances.csv [project_id]   (project_id defaults to 1)
 
 The CSV is the flat type list scraped from the client's site (columns product_type, target_category).
 Reads only; changes nothing. Exits 1 when there is an ERROR, so it can run in CI.
@@ -60,7 +60,7 @@ FROM kw GROUP BY subcategory_id
 
 NODES_SQL = "SELECT id, name, source, url FROM subcategories WHERE site_id = :client"
 
-# Grade 3 = the page is mainly about the type (golden/v2/RUBRIC.md). Grades 1-2 are too loose for this:
+# Grade 3 = the page is mainly about the type (data/kitchen/golden/v2/RUBRIC.md). Grades 1-2 are too loose for this:
 # the "Kitchen Appliances" hub page carries a grade 2 for nearly every type.
 GOLDEN_SQL = """
 SELECT ps.subcategory_id, p.url

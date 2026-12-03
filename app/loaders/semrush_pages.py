@@ -3,8 +3,8 @@ Load one retailer's fact_pages.csv (Baby mapping pipeline: scrape + SEMrush) int
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.semrush_pages "../New Data (Baby Category)/baby_category_mappings/output_target/fact_pages.csv"  target.com  "Target"
-    python -m app.loaders.semrush_pages "../New Data (Baby Category)/baby_category_mappings/output_walmart/fact_pages.csv" walmart.com "Walmart"
+    python -m app.loaders.semrush_pages "data/baby/workbooks/output_target/fact_pages.csv"  target.com  "Target"
+    python -m app.loaders.semrush_pages "data/baby/workbooks/output_walmart/fact_pages.csv" walmart.com "Walmart"
 
 What goes where
   pages      : url, h1 (one item), breadcrumb (split on " > "), meta_title, fetch_status (failed / ok, from page_status),

@@ -3,7 +3,7 @@ Load the Baby mapper's output (one JSONL row per URL, both retailers) into the l
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.mappings "../New Data (Baby Category)/baby-20261203T071958Z.jsonl"
+    python -m app.loaders.mappings data/baby/mapper/baby-20261203T071958Z.jsonl
 
 Load the pages first (python -m app.loaders.semrush_pages) and the taxonomy (python -m app.loaders.subcategories).
 

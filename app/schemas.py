@@ -209,8 +209,13 @@ class Kpi(BaseModel):
     label: str
     info: str
     value: Optional[Union[int, float]]
-    change: Optional[Change] = None
-    split: bool = False              # show the organic/paid SplitBar under this tile
+    change: Optional[Change] = None  # shown on the tile; only where the design shows one
+    # True on Total traffic when the source splits it: the tile shows the organic/paid SplitBar and the chart
+    # draws Overview.traffic.organic and .paid. Otherwise the chart draws `history` as one line.
+    split: bool = False
+    # How the chart states the change over the range: "percent" (+8.8% since …) or "points" (+2 pts since …,
+    # for 0-100 scores).
+    change_unit: Literal["percent", "points"] = "percent"
     # One value per month of Overview.traffic.months (oldest first), for the chart when this tile is
     # picked. None = no monthly history for this metric yet (the frontend says so instead of drawing).
     history: Optional[list[Union[int, float]]] = None
@@ -222,10 +227,12 @@ class TrafficSplit(BaseModel):
 
 
 class TrafficSeries(BaseModel):
-    """Parallel arrays, oldest month first: months[i] goes with organic[i] and paid[i]. Raw visits, not thousands."""
+    """Parallel arrays, oldest month first: months[i] goes with total[i], organic[i] and paid[i]. Raw visits.
+    organic and paid are None when the source has no organic/paid split for every month (the site sheet)."""
     months: list[datetime.date]      # first day of each month
-    organic: list[int]
-    paid: list[int]
+    total: list[int]
+    organic: Optional[list[int]]
+    paid: Optional[list[int]]
 
 
 class OverviewCallout(BaseModel):
@@ -256,11 +263,13 @@ class SiteSummary(BaseModel):
     keywords_top50: int
     keywords_top10: int
     avg_position: Optional[float]
-    # Whole-site numbers from site_stats, latest month. None = no site_stats loaded for the site yet.
+    # Whole-site numbers from site_stats, latest month (as on the Overview). None = no site_stats for the site
+    # yet, or its source doesn't give that number (the site sheet has no organic/paid split; DataForSEO has
+    # no ranking pages).
     stats_month: Optional[datetime.date] = None
+    total_traffic: Optional[int] = None
     organic_traffic: Optional[int] = None
-    # Pages that rank and earn organic traffic. Not loaded yet (needs DataForSEO's domain overview).
-    ranking_pages: Optional[int] = None
+    ranking_pages: Optional[int] = None   # pages that rank and earn organic traffic
 
 
 # ---------------------------------------------------------------- proposals

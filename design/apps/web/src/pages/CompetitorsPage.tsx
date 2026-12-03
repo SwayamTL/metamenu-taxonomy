@@ -86,9 +86,9 @@ export function CompetitorsPage() {
         }
       />
 
-      <Card aria-label="Organic traffic">
+      <Card aria-label="Site traffic">
         <CardHeader
-          title="Organic traffic"
+          title="Site traffic"
           addon={month && <span className="text-small text-muted">{monthLabel(month)}</span>}
         />
         {sites.error ? (
@@ -100,7 +100,7 @@ export function CompetitorsPage() {
             />
           </div>
         ) : sites.data ? (
-          <OrganicTrafficTable sites={sites.data} />
+          <SiteTrafficTable sites={sites.data} />
         ) : (
           <div role="status" aria-busy="true" aria-label="Loading the sites" className="px-6 pb-6">
             <Skeleton className="h-[170px]" />
@@ -113,9 +113,9 @@ export function CompetitorsPage() {
   );
 }
 
-/** Whole-site organic traffic per site, from site_stats, biggest first. */
-function OrganicTrafficTable({ sites }: { sites: SiteSummary[] }) {
-  const rows = [...sites].sort((a, b) => (b.organic_traffic ?? -1) - (a.organic_traffic ?? -1));
+/** Whole-site traffic and ranking pages per site, from site_stats (as on the Overview), biggest first. */
+function SiteTrafficTable({ sites }: { sites: SiteSummary[] }) {
+  const rows = [...sites].sort((a, b) => (b.total_traffic ?? -1) - (a.total_traffic ?? -1));
   return (
     <Table minWidth={1000}>
       <colgroup>
@@ -127,14 +127,19 @@ function OrganicTrafficTable({ sites }: { sites: SiteSummary[] }) {
       <TableHead>
         <TableRow>
           <TableHeaderCell>Site</TableHeaderCell>
-          <TableHeaderCell align="right">Organic traffic a month</TableHeaderCell>
           <TableHeaderCell
             align="right"
-            info="Pages that rank and earn organic traffic. Not loaded yet: it needs DataForSEO's domain overview."
+            info="Monthly organic and paid traffic, the Overview's total traffic"
+          >
+            Traffic a month
+          </TableHeaderCell>
+          <TableHeaderCell
+            align="right"
+            info="Pages that rank and earn organic traffic in the US. A dash: not loaded for that site yet."
           >
             Ranking pages
           </TableHeaderCell>
-          <TableHeaderCell align="right" info="Monthly organic traffic divided by ranking pages">
+          <TableHeaderCell align="right" info="Monthly traffic divided by ranking pages">
             Traffic per page
           </TableHeaderCell>
         </TableRow>
@@ -142,7 +147,7 @@ function OrganicTrafficTable({ sites }: { sites: SiteSummary[] }) {
       <TableBody>
         {rows.map((s) => {
           const you = s.role === 'client';
-          const traffic = s.organic_traffic ?? null;
+          const traffic = s.total_traffic ?? null;
           const pages = s.ranking_pages ?? null;
           return (
             <TableRow key={s.site.id} tone={you ? 'selected' : 'default'}>

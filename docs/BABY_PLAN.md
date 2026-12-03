@@ -14,7 +14,7 @@ Decisions taken (the recommended defaults of §6):
    The page-level table judges each row on its own main pages, so rows always agree with their cells.
 5. **Both counts:** coverage has `pages` (URLs) and `collections`; the screens still show `pages`.
 6. **Facet pages:** page-level topic rows since 2026-12-03 (`app/topics.py`: brand, size, type… matched across sites); as tree nodes or recommendations still open. `app.jobs.check_label_depth` lists topics the two sites file at different depths (fix in the mapper).
-7. **Overview / Competitors:** wait for the new site data.
+7. **Overview / Competitors:** done 2026-12-03 for Target from the team's site sheet (`site_sheet`, revision `0008`); Walmart waits for its sheet.
 
 What was built:
 | Piece | Where |
@@ -30,7 +30,7 @@ What was built:
 Checked: `alembic check` clean, upgrade/downgrade round trip; `pytest` 20 passed / 7 skipped on Baby, 21 / 6 on Kitchen;
 frontend typecheck, 181 unit tests and lint pass; All categories, Category and Subcategory render Baby data in the browser.
 
-Left: site data (Overview, Competitors), rebuilt workbooks, facet pages, accepting proposals into the tree, keywords, audit crawl
+Left: Walmart's site sheet, rebuilt workbooks, facet pages, accepting proposals into the tree, keywords, audit crawl
 (see DESIGN.md §9).
 
 ---
@@ -38,7 +38,7 @@ Left: site data (Overview, Competitors), rebuilt workbooks, facet pages, accepti
 ## 1. Summary
 
 - **The frontend is already on the new design.** The repo's `design/design-reference/*.dc.html` boards are the
-  same as the new canvas export (`Metamenu Taxonomy Target Demo(1).html`, 7 boards: Overview, Competitors,
+  same as the new canvas export (`data/reference/Metamenu Taxonomy Target Demo(1).html`, 7 boards: Overview, Competitors,
   Category, Subcategory, Action plan, Page audit, All categories); their visible text is identical. Every screen
   except Overview reads the existing API, and the API is generic (any client, any competitors, any tree depth).
 - **The backend is generic but its loaders and some rules are Kitchen-shaped.** The new Baby files have a
@@ -52,7 +52,7 @@ Left: site data (Overview, Competitors), rebuilt workbooks, facet pages, accepti
 
 ## 2. The new data, file by file
 
-All under `categorization/New Data (Baby Category)/`. The mapping workbooks are built by
+All under `data/baby/` (moved there from `categorization/New Data (Baby Category)/`; `data/README.md` maps each file). The mapping workbooks are built by
 `Scraping/Matching/build_mapping_sheet.py` and `build_compare_sheet.py`; their contract is
 `Scraping/Matching/SCHEMA.md` (read it: it fixes the keys and the metric rules below).
 
@@ -87,7 +87,7 @@ active_filters[], evidence[], reason, candidates[], method, page_status, taxonom
 
 **No traffic, meta description, h2, canonical or robots in this file.** Those that exist come from the CSVs below.
 
-### 2.3 `baby_category_mappings/output_target/`, `output_walmart/`, `output_compare/`
+### 2.3 `workbooks/output_target/`, `output_walmart/`, `output_compare/`
 
 | File | Grain | Key contents |
 |---|---|---|
@@ -159,11 +159,11 @@ Categories: Target leads 19 of 29, Walmart 10. **38 nodes where Walmart has a pa
 ### Competitors (`GET …/competitors`)
 | Element | Baby source | Status |
 |---|---|---|
-| Organic traffic a month per site | `site_stats` | ⏳ site data (old DataForSEO JSON for target/walmart exists in `sites/raw/`, can be reloaded) |
-| Ranking pages, traffic per page | — | ⏳ site data |
+| Traffic a month per site ("Site traffic") | `site_stats.total_traffic` | ✅ Target (site sheet); ⏳ Walmart's sheet |
+| Ranking pages, traffic per page | `site_stats.ranking_pages` | ✅ Target; ⏳ Walmart |
 | Collection page performance + 24-month chart | `mocks/competitors.ts` | 🧪. Baby-scoped current numbers could come from pages + page_stats; no history exists |
 
-### Overview (`GET …/overview`) — ⏳ waiting on the site data (agreed: leave for now). Endpoint works as soon as `site_stats` has rows.
+### Overview (`GET …/overview`) — ✅ Target's site sheet (`data/sites/overview/`, Ahrefs): all 8 tiles with 24 months, total traffic as one line (no organic/paid split), Authority = Domain Rating, Category pages = the sheet's site-wide count.
 ### Action plan — ✅ generic (plan-items, recommendations, tree for opportunity). Opportunity "keywords" = top competitor's `ranking_keywords` (SEMrush) ✅.
 ### Page audit — 🧪 ⏳ audit crawl.
 ### Sidebar — ✅ tree; 🔧 count shows all client nodes minus root (367); the design shows **283** (product types) → count nodes with a `product_type_id`.
@@ -172,7 +172,7 @@ Categories: Target leads 19 of 29, Walmart 10. **38 nodes where Walmart has a pa
 
 | Missing | Blocks | Plan |
 |---|---|---|
-| Site-level history for Target + Walmart (traffic, keywords, ranking pages, authority, backlinks) | Overview, Competitors top table | Coming from the team; loads into `site_stats` (+ new columns if new metrics) |
+| Walmart's site sheet (Target's arrived 2026-12-03) | Overview for Walmart, Competitors' Site traffic row | `site_sheet <file> walmart.com` |
 | Keyword/SERP data for Baby (volume, positions per site) | keyword gaps, `KeywordSummary`, status "gap" from keywords, main keyword | Not planned yet. Until then statuses are page-traffic only; SEMrush `top_keyword` per page fills the label |
 | Page audit crawl (content elements, schema, technical checks) | Audit screen, audit tab, page_fix recs | ⏳ |
 | Page-level history | any trend per category | none; SEMrush is one snapshot |
@@ -237,13 +237,13 @@ Categories: Target leads 19 of 29, Walmart 10. **38 nodes where Walmart has a pa
 
 ## 6. Decisions to make before building
 
-1. **Fresh database for Baby?** (recommended) or keep the Kitchen project next to it. Old files are in `Old Data/`.
+1. **Fresh database for Baby?** (recommended) or keep the Kitchen project next to it. Old files are in `data/kitchen/`.
 2. **Label source:** JSONL for labels + `fact_pages.csv` for metrics, or have the workbooks rebuilt from the final JSONL first.
 3. **Manual overrides:** keep as `ai` (one labeller, the mapping pipeline) or load as `human`?
 4. **Status scope** for non-leaf nodes (§5.3.1).
 5. **Page counts:** URLs or collections on screen?
 6. **Facet pages** (diaper sizes, brands): proposed nodes, table rows, or later?
-7. **Competitors/Overview:** wait for the new site data, or reload the existing DataForSEO history for Target + Walmart now.
+7. **Competitors/Overview:** Target done from its site sheet; Walmart waits for its own (not DataForSEO: two tools don't compare).
 
 ## 7. Order of work
 
@@ -254,7 +254,7 @@ Categories: Target leads 19 of 29, Walmart 10. **38 nodes where Walmart has a pa
 | 2 | API semantics §5.3, schemas + `pnpm gen:api`, tests | per-category rollup traffic and pages equal `compare_node.csv`; Categories/Category/Subcategory render Baby data |
 | 3 | Generators: content_gap check, structure on, proposed_subcategory | ~38 content gaps; proposals visible as added nodes |
 | 4 | Frontend touch-ups (§5.5), e2e smoke on Baby | `pnpm test`, `pnpm --filter web e2e` pass |
-| 5 | Site data arrives → `site_stats` → Overview + Competitors | Overview renders without sample data |
+| 5 ✅ | Target's site sheet → `site_stats` (revision `0008`, `site_sheet`) → Overview + Competitors | Overview renders all 8 tiles (Walmart: ⏳ its sheet) |
 | later | Keywords/SERP, audit crawl, facet pages | — |
 
 ## 8. Proposals: accept, dismiss, restore (built 2026-12-03)

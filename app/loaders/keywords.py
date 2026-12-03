@@ -3,9 +3,9 @@ Load the DataForSEO keyword export into keywords, keyword_stats, keyword_subcate
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.keywords ../keywords/out/export/keywords.csv
+    python -m app.loaders.keywords data/kitchen/keywords/out/export/keywords.csv
 
-Input: the team's export (keywords/out/export/keywords.csv), one row per keyword x subcategory, with columns
+Input: the team's export (data/kitchen/keywords/out/export/keywords.csv), one row per keyword x subcategory, with columns
     keyword, category, brand, search_volume, as_of, serp_features ('a;b;c'),
     {target,bestbuy,walmart}_{position,page_type,page,title,results_in_top50}
 Ignored on purpose: role, is_primary, volume_source, rank_source, proposed_name, verdict.
@@ -30,7 +30,7 @@ def to_int(value):
 
 
 def to_volume(value):
-    """The export writes 0 for "no data" (see keywords/out/export/README.txt), so 0 -> NULL."""
+    """The export writes 0 for "no data" (see data/kitchen/keywords/out/export/README.txt), so 0 -> NULL."""
     v = to_int(value)
     return v or None
 

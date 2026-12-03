@@ -3,8 +3,8 @@ Load a client's subcategory tree into subcategories.
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.subcategories "../New Data (Baby Category)/baby_category_mappings/output_target/dim_taxonomy.csv" target.com
-    python -m app.loaders.subcategories "../Old Data/target_tree_kitchen_appliances.csv" target.com
+    python -m app.loaders.subcategories data/baby/workbooks/output_target/dim_taxonomy.csv target.com
+    python -m app.loaders.subcategories data/kitchen/taxonomy/target_tree_kitchen_appliances.csv target.com
     (the domain says whose tree this is; the site must already exist in sites)
 
 Three file formats:
@@ -15,7 +15,7 @@ Three file formats:
     url = the client's own menu page (empty = not on the client's site, a node we added);
     display_name = what the client's site calls the node, when it differs from name;
     source = client_site (scraped from the client's site, the default) or ai / human (a node we propose).
-    Built by ../scripts/build_tree.py from Target's menu + the flat type list.
+    Built by scripts/build_tree.py from Target's menu + the flat type list.
   * FLAT (the original type list): columns product_type, target_category, target_category_url.
     Read as root = target_category, child = product_type, i.e. a 2-level tree. Every node is client_site.
 

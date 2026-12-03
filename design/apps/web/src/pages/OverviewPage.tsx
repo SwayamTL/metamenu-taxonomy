@@ -43,9 +43,11 @@ const trafficSeries = [
   { key: 'paid', label: 'Paid', color: chartPalette.slate },
 ] as const;
 
-/** Where each callout's action goes. The keyword screens live under Categories for now. */
+/** Where each callout's action goes: a site metric opens its tile's chart; the keyword screens live under
+ * Categories for now. */
 const calloutLink = (key: string, links: Links): string =>
   ({
+    referring_domains_drop: `${links.overview()}?metric=referring_domains`,
     organic_keywords_drop: links.category(),
     keywords_vs_traffic: links.category(),
   })[key] ?? links.category();
@@ -58,6 +60,19 @@ const monthLabel = (iso: string, style: 'short' | 'long') =>
 
 /** Big numbers compact (55.7M), small ones exact (8,445). */
 const formatValue = (v: number) => (Math.abs(v) >= 100_000 ? formatCompact(v) : formatNumber(v));
+
+/** The chart's change over the range: percent, or points for 0-100 scores ("+2 pts since Dec 2024"). */
+function rangeChange(kpi: Kpi, history: number[]): { text: string; value: number } | null {
+  if (kpi.change_unit === 'points') {
+    const first = history[0];
+    const last = history[history.length - 1];
+    if (first === undefined || last === undefined) return null;
+    const d = last - first;
+    return { text: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} pts`, value: d };
+  }
+  const pct = changeOver(history);
+  return pct === null ? null : { text: formatDelta(pct), value: pct };
+}
 
 export function OverviewPage() {
   const overview = useQuery(projectQueries.overview(useProjectId()));
@@ -235,20 +250,22 @@ function MetricChart({
 }) {
   const months = data.traffic.months.slice(-n);
   const history = kpi.history?.slice(-n) ?? null;
-  // The tile with the organic/paid split charts both lines; every other tile charts its own history.
-  const split = kpi.split;
+  // Total traffic charts organic and paid when the source splits it; every other tile (and Total traffic
+  // without a split) charts its own history as one line.
+  const { organic, paid } = data.traffic;
+  const split = kpi.split && organic && paid ? { organic, paid } : null;
 
   const series = split
     ? trafficSeries
         .filter((s) => !hidden.includes(s.key))
-        .map((s) => ({ ...s, data: data.traffic[s.key].slice(-n) }))
+        .map((s) => ({ ...s, data: split[s.key].slice(-n) }))
     : history
       ? [{ key: kpi.key, label: kpi.label, color: chartPalette.brand, area: true, data: history }]
       : [];
   const yTicks = split
     ? niceTicks(Math.max(0, ...series.flatMap((s) => s.data)))
     : axisFor(history ?? []);
-  const change = history ? changeOver(history) : null;
+  const change = history ? rangeChange(kpi, history) : null;
   const first = months[0];
   const formatTick = (v: number) => (v ? formatCompact(v) : '0');
 
@@ -263,8 +280,8 @@ function MetricChart({
             </span>
             {change !== null && first && (
               <Delta
-                value={`${formatDelta(change)} since ${monthLabel(first, 'long')}`}
-                direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}
+                value={`${change.text} since ${monthLabel(first, 'long')}`}
+                direction={change.value > 0 ? 'up' : change.value < 0 ? 'down' : 'flat'}
               />
             )}
           </span>

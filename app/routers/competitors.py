@@ -1,7 +1,7 @@
 """
 Competitors screen: the client vs each competitor, built from data we already have.
-Whole-site organic traffic comes from site_stats (latest month per site, as on the Overview).
-Ranking pages and traffic by page type need data we don't have yet.
+Whole-site traffic and ranking pages come from site_stats (latest month per site, as on the Overview).
+Traffic by page type needs data we don't have yet.
 """
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
@@ -39,7 +39,7 @@ GROUP BY r.site_id
 
 # Each project site's newest site_stats month.
 SITE_STATS_SQL = """
-SELECT DISTINCT ON (site_id) site_id, month, organic_traffic
+SELECT DISTINCT ON (site_id) site_id, month, total_traffic, organic_traffic, ranking_pages
 FROM site_stats WHERE site_id = ANY(:site_ids)
 ORDER BY site_id, month DESC
 """
@@ -66,6 +66,8 @@ def compare_sites(project: ProjectContext = Depends(get_project), db: Session = 
             keywords_top50=k.get("keywords_top50", 0), keywords_top10=k.get("keywords_top10", 0),
             avg_position=float(k["avg_position"]) if k.get("avg_position") is not None else None,
             stats_month=stats[site_id]["month"] if site_id in stats else None,
+            total_traffic=stats[site_id]["total_traffic"] if site_id in stats else None,
             organic_traffic=stats[site_id]["organic_traffic"] if site_id in stats else None,
+            ranking_pages=stats[site_id]["ranking_pages"] if site_id in stats else None,
         ))
     return out

@@ -2,6 +2,7 @@
 // Shapes follow src/api/types.ts. Plan items are kept in memory so "Add to plan" round-trips.
 // Every call is logged in `requests`, so tests can check which requests a click caused.
 import type {
+  Kpi,
   Overview,
   PageRow,
   PageRowCell,
@@ -460,65 +461,112 @@ const months = Array.from({ length: 24 }, (_, i) => {
   return m.toISOString().slice(0, 10);
 });
 
-const organic = months.map((_, i) => 60_000_000 + i * 1_000_000);
-const paid = months.map(() => 2_000);
+/** A series of 24 months running evenly from `from` to `to`. */
+const ramp = (from: number, to: number) =>
+  months.map((_, i) => Math.round(from + ((to - from) * i) / 23));
 
-const overview: Overview = {
-  site: project.client,
-  role: 'client',
-  month: '2026-11-01',
-  source: 'DataForSEO Labs historical_rank_overview (estimate, US Google)',
-  kpis: [
-    {
-      key: 'total_traffic',
-      label: 'Total traffic',
-      info: 'Monthly organic and paid traffic',
-      value: 55_727_425,
-      change: { percent: -13.8, direction: 'down', compared_to: '2025-11-01' },
-      split: true,
-      history: organic.map((o, i) => o + paid[i]!),
-    },
-    {
-      key: 'authority_score',
-      label: 'Authority score',
-      info: 'Backlink strength',
-      value: null,
-      change: null,
-      split: false,
-      history: null,
-    },
-    {
-      key: 'category_pages',
-      label: 'Category pages',
-      info: 'Crawled category pages',
-      value: 8445,
-      change: null,
-      split: false,
-      history: null,
-    },
-    {
-      key: 'organic_keywords',
-      label: 'Organic keywords',
-      info: 'Keywords you rank for in the top 100',
-      value: 8_000_000,
-      change: { percent: -45.6, direction: 'down', compared_to: '2025-11-01' },
-      split: false,
-      // 14.7M falling to 8M: a range far from zero, so the axis shouldn't start at 0.
-      history: months.map((_, i) => Math.round(14_700_000 - (i * 6_700_000) / 23)),
-    },
-  ],
-  traffic_split: { organic: 99.9, paid: 0.1 },
-  traffic: { months, organic, paid },
-  callouts: [
-    {
-      key: 'organic_keywords_drop',
-      text: 'Organic keywords fell from 14.7M to 8M since November 2025.',
-      action: 'View keywords',
-    },
-  ],
+const kpi = (
+  key: string,
+  label: string,
+  value: number | null,
+  history: number[] | null,
+  extra: Partial<Kpi> = {},
+): Kpi => ({
+  key,
+  label,
+  info: `How the site does on ${label.toLowerCase()}`,
+  value,
+  change: null,
+  split: false,
+  change_unit: 'percent',
+  history,
+  ...extra,
+});
+
+// 14.7M falling to 8M: a range far from zero, so the axis shouldn't start at 0.
+const organicKeywords = kpi(
+  'organic_keywords',
+  'Organic keywords',
+  8_000_000,
+  ramp(14_700_000, 8_000_000),
+  {
+    change: { percent: -45.6, direction: 'down', compared_to: '2025-11-01' },
+  },
+);
+const keywordCallout = {
+  key: 'organic_keywords_drop',
+  text: 'Organic keywords fell from 14.7M to 8M since November 2025.',
+  action: 'View keywords',
 };
 
-const summary = (site: SiteSummary['site'], organic: number): SiteSummary => ({
+/** The team's site sheet (Ahrefs, the Baby build): every tile has history, no organic/paid split. */
+function sheetOverview(): Overview {
+  const total = ramp(71_891_823, 58_484_081);
+  return {
+    site: project.client,
+    role: 'client',
+    month: '2026-11-01',
+    source: 'Ahrefs (team site sheet)',
+    kpis: [
+      kpi('total_traffic', 'Total traffic', 58_484_081, total, {
+        change: { percent: -6.9, direction: 'down', compared_to: '2025-11-01' },
+      }),
+      kpi('authority_score', 'Authority score', 91, ramp(89, 91), { change_unit: 'points' }),
+      kpi('ranking_pages', 'Ranking pages', 2_210_703, ramp(3_123_241, 2_210_703)),
+      kpi('category_pages', 'Category pages', 393_577, ramp(654_616, 393_577)),
+      organicKeywords,
+      kpi('paid_keywords', 'Paid keywords', 2881, ramp(3307, 2881), {
+        change: { percent: -17.3, direction: 'down', compared_to: '2025-11-01' },
+      }),
+      kpi('backlinks', 'Backlinks', 46_124_469, ramp(64_664_152, 46_124_469)),
+      kpi('referring_domains', 'Referring domains', 263_918, ramp(264_299, 263_918)),
+    ],
+    traffic_split: null,
+    traffic: { months, total, organic: null, paid: null },
+    callouts: [
+      {
+        key: 'referring_domains_drop',
+        text: 'Referring domains fell from 448K to 412K since November 2025.',
+        action: 'View referring domains',
+      },
+      keywordCallout,
+    ],
+  };
+}
+
+/** DataForSEO history (the Kitchen build): organic/paid split, no backlink or page numbers. */
+function splitOverview(): Overview {
+  const organic = months.map((_, i) => 60_000_000 + i * 1_000_000);
+  const paid = months.map(() => 2_000);
+  const total = organic.map((o, i) => o + paid[i]!);
+  return {
+    site: project.client,
+    role: 'client',
+    month: '2026-11-01',
+    source: 'DataForSEO Labs historical_rank_overview (estimate, US Google)',
+    kpis: [
+      kpi('total_traffic', 'Total traffic', 55_727_425, total, {
+        change: { percent: -13.8, direction: 'down', compared_to: '2025-11-01' },
+        split: true,
+      }),
+      kpi('authority_score', 'Authority score', null, null, { change_unit: 'points' }),
+      kpi('category_pages', 'Category pages', 8445, null),
+      organicKeywords,
+    ],
+    traffic_split: { organic: 99.9, paid: 0.1 },
+    traffic: { months, total, organic, paid },
+    callouts: [keywordCallout],
+  };
+}
+
+/** Which source the fake Overview answers from; tests flip it, resetFakeApi puts it back. */
+export const fakeOverview = { source: 'sheet' as 'sheet' | 'dataforseo' };
+
+const summary = (
+  site: SiteSummary['site'],
+  traffic: number,
+  rankingPages: number | null,
+): SiteSummary => ({
   site,
   role: site.id === project.client.id ? 'client' : 'competitor',
   mapped_pages: 0,
@@ -528,15 +576,16 @@ const summary = (site: SiteSummary['site'], organic: number): SiteSummary => ({
   keywords_top10: 0,
   avg_position: null,
   stats_month: '2026-11-01',
-  organic_traffic: organic,
-  ranking_pages: null,
+  total_traffic: traffic,
+  organic_traffic: null,
+  ranking_pages: rankingPages,
 });
 
 // Client first, then competitors in project order, as the API returns them.
 const competitors: SiteSummary[] = [
-  summary(project.client, 55_724_648),
-  summary(project.competitors[0]!, 19_289_883),
-  summary(project.competitors[1]!, 96_380_126),
+  summary(project.client, 58_484_081, 2_210_703),
+  summary(project.competitors[0]!, 19_289_883, null),
+  summary(project.competitors[1]!, 96_380_126, null),
 ];
 
 let planItems: PlanItem[] = [];
@@ -631,6 +680,7 @@ export function resetFakeApi() {
   requests.length = 0;
   failing.clear();
   missing.clear();
+  fakeOverview.source = 'sheet';
 }
 
 /** How many logged requests match `call` exactly ("GET /projects/1/overview"). */
@@ -685,7 +735,8 @@ export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): P
     }
     return json(proposal());
   }
-  if (path === '/projects/1/overview') return json(overview);
+  if (path === '/projects/1/overview')
+    return json(fakeOverview.source === 'sheet' ? sheetOverview() : splitOverview());
   if (path === '/projects/1/competitors') return json(competitors);
   const sub = /^\/projects\/1\/subcategories\/(\d+)$/.exec(path);
   if (sub) {

@@ -7,4 +7,8 @@ __pycache__/
 *.jsonl
 *.csv
 # Root data folder only: a bare "data/" also hid design/packages/ui/src/data from git and Tailwind.
-/data/
+# Everything in data/ stays local except its README (what each file is) and CHECKSUMS.sha256 (proof a copy is complete).
+/data/*
+!/data/README.md
+!/data/CHECKSUMS.sha256
+.DS_Store

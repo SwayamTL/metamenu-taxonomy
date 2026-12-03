@@ -3,8 +3,8 @@ Load page-type labels (brand / hub) into page_type_labels.
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.page_types golden ../golden/v2/golden_v2_fixed.jsonl
-    python -m app.loaders.page_types ai     "../pages_all(BestBuy)_page_types.jsonl"
+    python -m app.loaders.page_types golden data/kitchen/golden/v2/golden_v2_fixed.jsonl
+    python -m app.loaders.page_types ai     "data/kitchen/ai_labels/pages_all(BestBuy)_page_types.jsonl"
 
 Formats
   golden: the golden file as it is:   {"page_url": ..., "brand": true, "hub": false, ...}

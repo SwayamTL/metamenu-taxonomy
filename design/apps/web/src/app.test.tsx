@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axisFor, changeOver, niceRangeTicks, niceTicks } from './lib/chartAxis';
-import { failing, missing, planItem, requests, seedPlanItems } from './test/fakeApi';
+import { failing, fakeOverview, missing, planItem, requests, seedPlanItems } from './test/fakeApi';
 import { renderApp } from './test/renderApp';
 
 /** Project 1's address for a screen: renderAt('/plan') opens /projects/1/plan. */
@@ -833,9 +833,9 @@ describe('page-level table', () => {
 });
 
 describe('competitors', () => {
-  it('lists whole-site organic traffic from the API, biggest first', async () => {
+  it('lists whole-site traffic and ranking pages from the API, biggest first', async () => {
     renderAt('/competitors');
-    const card = await screen.findByRole('region', { name: 'Organic traffic' });
+    const card = await screen.findByRole('region', { name: 'Site traffic' });
     const rows = await within(card).findAllByRole('row');
     expect(rows.slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual([
       'Walmart',
@@ -843,8 +843,11 @@ describe('competitors', () => {
       'Best Buy',
     ]);
     const target = within(rows[2]!).getAllByRole('cell');
-    expect(target[1]).toHaveTextContent('55,724,648');
-    expect(target[2]).toHaveTextContent('–'); // ranking pages: not loaded yet
+    expect(target[1]).toHaveTextContent('58,484,081');
+    expect(target[2]).toHaveTextContent('2,210,703');
+    expect(target[3]).toHaveTextContent('26.5'); // traffic per ranking page
+    const walmart = within(rows[1]!).getAllByRole('cell');
+    expect(walmart[2]).toHaveTextContent('–'); // no site sheet for Walmart yet
   });
 
   it('shows collection pages only, marked as sample data', async () => {
@@ -878,20 +881,40 @@ describe('competitors', () => {
 });
 
 describe('overview', () => {
-  it('shows site_stats KPIs, missing tiles and callouts from the API', async () => {
+  it('fills every tile from the site sheet, with callouts from the API', async () => {
+    renderAt('/');
+    const metrics = await screen.findByRole('region', { name: 'Site metrics' });
+    expect(within(metrics).getByText('58.5M')).toBeInTheDocument();
+    expect(within(metrics).getByText('91')).toBeInTheDocument();
+    expect(within(metrics).getByText('263.9K')).toBeInTheDocument();
+    expect(within(metrics).queryByText('Not loaded yet')).toBeNull();
+    expect(within(metrics).queryByText(/^Organic \d+%/)).toBeNull(); // no organic/paid split bar
+    expect(
+      screen.getByText('Organic keywords fell from 14.7M to 8M since November 2025.'),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the referring domains chart from its callout', async () => {
+    const { router } = renderAt('/');
+    await screen.findByRole('region', { name: 'Site metrics' });
+    await userEvent.click(screen.getByRole('link', { name: 'View referring domains' }));
+    expect(router.state.location.search).toBe('?metric=referring_domains');
+    const chart = screen.getByRole('region', { name: 'Trend' });
+    expect(within(chart).getByRole('heading', { name: 'Referring domains' })).toBeInTheDocument();
+  });
+
+  it('marks tiles the source has no number for', async () => {
+    fakeOverview.source = 'dataforseo';
     renderAt('/');
     const metrics = await screen.findByRole('region', { name: 'Site metrics' });
     expect(within(metrics).getByText('55.7M')).toBeInTheDocument();
     expect(within(metrics).getByText('8,445')).toBeInTheDocument();
     expect(within(metrics).getByText('Not loaded yet')).toBeInTheDocument();
-    expect(
-      screen.getByText('Organic keywords fell from 14.7M to 8M since November 2025.'),
-    ).toBeInTheDocument();
   });
 });
 
 describe('overview chart', () => {
-  it('charts total traffic by default, with the organic/paid toggles', async () => {
+  it('charts total traffic by default, as one line when the source has no organic/paid split', async () => {
     renderAt('/');
     const metrics = await screen.findByRole('region', { name: 'Site metrics' });
     expect(within(metrics).getByRole('button', { name: /^Total traffic/ })).toHaveAttribute(
@@ -900,10 +923,20 @@ describe('overview chart', () => {
     );
     const chart = screen.getByRole('region', { name: 'Trend' });
     expect(within(chart).getByRole('heading', { name: 'Total traffic' })).toBeInTheDocument();
+    expect(within(chart).getByText('−18.6% since Dec 2024')).toBeInTheDocument();
+    expect(within(chart).queryByRole('group', { name: 'Series' })).toBeNull();
+    expect(within(chart).getByRole('group', { name: /^Monthly total traffic for target\.com/ })).toBeInTheDocument();
+  });
+
+  it('charts organic and paid with toggles when the source splits traffic', async () => {
+    fakeOverview.source = 'dataforseo';
+    renderAt('/');
+    const chart = await screen.findByRole('region', { name: 'Trend' });
     expect(within(chart).getByRole('group', { name: 'Series' })).toBeInTheDocument();
   });
 
   it('a tile picks the chart, writes it to the URL and drops the organic/paid toggles', async () => {
+    fakeOverview.source = 'dataforseo';
     const { router } = renderAt('/');
     const metrics = await screen.findByRole('region', { name: 'Site metrics' });
     await userEvent.click(within(metrics).getByRole('button', { name: /^Organic keywords/ }));
@@ -918,7 +951,14 @@ describe('overview chart', () => {
     );
   });
 
+  it('states a 0 to 100 score\'s change in points', async () => {
+    renderAt('/?metric=authority_score');
+    const chart = await screen.findByRole('region', { name: 'Trend' });
+    expect(within(chart).getByText('+2 pts since Dec 2024')).toBeInTheDocument();
+  });
+
   it('says so instead of drawing when a metric has no history', async () => {
+    fakeOverview.source = 'dataforseo';
     renderAt('/?metric=authority_score');
     const chart = await screen.findByRole('region', { name: 'Trend' });
     expect(within(chart).getByText('History not available')).toBeInTheDocument();

@@ -3,10 +3,10 @@ Load the raw page scrape (Scraping/parser.py output) into pages.scrape_status an
 
 Usage:
     python -m app.loaders.raw_scrape \
-        "../New Data (Baby Category)/raw_scraped_data/results_target.jsonl" \
-        "../New Data (Baby Category)/raw_scraped_data/results_target_resume_20261203.jsonl" \
-        "../New Data (Baby Category)/raw_scraped_data/results_walmart.jsonl" \
-        "../New Data (Baby Category)/raw_scraped_data/results_walmart_resume_20261203.jsonl"
+        "data/baby/raw_scrape/results_target.jsonl" \
+        "data/baby/raw_scrape/results_target_resume_20261203.jsonl" \
+        "data/baby/raw_scrape/results_walmart.jsonl" \
+        "data/baby/raw_scrape/results_walmart_resume_20261203.jsonl"
 
 Files are read in the order given: a later row for the same URL wins (a resume file re-fetches what failed), unless it
 failed and the earlier one didn't. Every URL must already be in pages (the semrush_pages loader owns pages).

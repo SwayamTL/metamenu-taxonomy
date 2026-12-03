@@ -3,7 +3,7 @@ Load the hand-labelled golden set into page_subcategories with source = 'golden'
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.golden_matches ../golden/v2/golden_v2_fixed.jsonl
+    python -m app.loaders.golden_matches data/kitchen/golden/v2/golden_v2_fixed.jsonl
 
 Each golden record looks like:
     {"page_url": ..., "in_scope": true, "primary": "Single Serve Coffee Makers",

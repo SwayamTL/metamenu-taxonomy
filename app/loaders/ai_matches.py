@@ -3,9 +3,9 @@ Load AI mapper output into page_subcategories with source = 'ai'.
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.ai_matches "../pages_all(BestBuy)_categorized.jsonl"
-    python -m app.loaders.ai_matches "../pages_all(Target)_categorized.jsonl"
-    python -m app.loaders.ai_matches "../pages_all (walmart)_categorized.jsonl"
+    python -m app.loaders.ai_matches "data/kitchen/ai_labels/pages_all(BestBuy)_categorized.jsonl"
+    python -m app.loaders.ai_matches "data/kitchen/ai_labels/pages_all(Target)_categorized.jsonl"
+    python -m app.loaders.ai_matches "data/kitchen/ai_labels/pages_all (walmart)_categorized.jsonl"
 
 Each record carries one pick:  "category": {"name": "Refrigerators", "confidence": 0.99}
   - name == "out-of-scope"  -> no row (every page was processed, so "no ai row" = out of scope)

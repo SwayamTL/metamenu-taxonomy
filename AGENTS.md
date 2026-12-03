@@ -27,7 +27,10 @@ default; the Kitchen build stays in `metamenu`. Code must keep working for both:
   subcategory tree (`PROJECT_TREE_CTE`) and sites (client + competitors).
 - "Latest data" is always derived (newest `as_of` per row), never a hard-coded date.
 - Loaders validate the whole file first, then write in one transaction. They're re-runnable and replace only what the file covers.
-- Data files (`*.jsonl`, `*.csv`) and `.env` never go in git.
+- Data files (`*.jsonl`, `*.csv`) and `.env` never go in git. Every input file lives in `data/` (git-ignored except
+  `data/README.md` and `data/CHECKSUMS.sha256`): `data/baby/`, `data/kitchen/`, `data/sites/`. A new file goes there,
+  gets a row in `data/README.md`, and the checksums are rebuilt (command in that README). Code never hard-codes a
+  data path: loaders take paths as arguments; only `scripts/` and `tests/` name files in `data/`.
 - Python 3.10 compatible (the dev machine runs 3.10).
 
 ## Frontend (`design/`)

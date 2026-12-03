@@ -7,7 +7,7 @@ Correction to §1: Target's `ok_no_jsonld` status means the scraper got a shell 
 Original plan: Goal: the Subcategory screen's "Page audit and schema" tab
 (`design/apps/web/src/pages/subcategory/AuditTab.tsx`, today fed by `mocks/audit.ts`) shows, for every subcategory and
 sub-subcategory, **which of the 4 types Target's and Walmart's pages carry**, and a **ready-to-paste JSON-LD block for
-Target's page**, built from the raw scrape in `categorization/New Data (Baby Category)/raw_scraped_data/`.
+Target's page**, built from the raw scrape in `data/baby/raw_scrape/`.
 
 ---
 
@@ -57,7 +57,7 @@ as above. That pairs with the content-gap / proposal "Create a category page" re
 ## 2. Mechanism
 
 ```
-raw_scraped_data/*.jsonl ──① raw_scrape loader──► page_contents (per site, raw)
+raw_scrape/*.jsonl ────────① raw_scrape loader──► page_contents (per site, raw)
                                                        │
 subcategories.url, pages, page_facets, page_stats ─────┤
                                                        ▼

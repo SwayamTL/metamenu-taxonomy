@@ -3,15 +3,15 @@ Load DataForSEO Labs historical_rank_overview responses into site_stats (one row
 
 Usage:
     (DATABASE_URL comes from .env, see app/config.py)
-    python -m app.loaders.site_stats ../sites/raw/historical_rank_overview/*.json
+    python -m app.loaders.site_stats data/sites/historical_rank_overview/*.json
 
-Input: the cached task objects written by ../scripts/site_history.py, one file per domain. Each has
+Input: the cached task objects written by scripts/site_history.py, one file per domain. Each has
 result[0].target (the domain) and result[0].items[] with year, month and metrics.organic / metrics.paid
 (count, etv, estimated_paid_traffic_cost, pos_1 ... pos_91_100).
 
 The site must already exist (python -m app.loaders.pages creates it). Re-runnable: for each site in the
-files it replaces the months the files cover. Other months are kept. Any problem stops the load before
-anything is written.
+files it replaces the months the files cover, whole rows (the site sheet's columns go back to NULL, so a row
+never mixes two sources). Other months are kept. Any problem stops the load before anything is written.
 """
 import json
 import sys
@@ -85,16 +85,20 @@ def load(paths):
         cur.executemany(
             """INSERT INTO site_stats (site_id, month, source, organic_keywords, organic_traffic,
                                        organic_traffic_cost, organic_pos_1, organic_pos_2_3, organic_pos_4_10,
-                                       organic_pos_11_100, paid_keywords, paid_traffic, paid_traffic_cost)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                       organic_pos_11_100, paid_keywords, paid_traffic, paid_traffic_cost,
+                                       total_traffic)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                ON CONFLICT (site_id, month) DO UPDATE SET
-                 source = EXCLUDED.source, organic_keywords = EXCLUDED.organic_keywords,
+                 source = EXCLUDED.source, total_traffic = EXCLUDED.total_traffic,
+                 domain_rating = NULL, backlinks = NULL, referring_domains = NULL,
+                 ranking_pages = NULL, category_pages = NULL,
+                 organic_keywords = EXCLUDED.organic_keywords,
                  organic_traffic = EXCLUDED.organic_traffic, organic_traffic_cost = EXCLUDED.organic_traffic_cost,
                  organic_pos_1 = EXCLUDED.organic_pos_1, organic_pos_2_3 = EXCLUDED.organic_pos_2_3,
                  organic_pos_4_10 = EXCLUDED.organic_pos_4_10, organic_pos_11_100 = EXCLUDED.organic_pos_11_100,
                  paid_keywords = EXCLUDED.paid_keywords, paid_traffic = EXCLUDED.paid_traffic,
                  paid_traffic_cost = EXCLUDED.paid_traffic_cost, created_at = now()""",
-            [(site_ids[d], m, SOURCE, *r) for (d, m), r in sorted(rows.items())])
+            [(site_ids[d], m, SOURCE, *r, r[1] + r[8]) for (d, m), r in sorted(rows.items())])
 
         for d in sorted({d for d, _m in rows}):
             months = sorted(m for dd, m in rows if dd == d)

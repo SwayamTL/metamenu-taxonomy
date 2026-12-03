@@ -232,28 +232,40 @@ class Ranking(Base):
 
 
 class SiteStats(Base):
-    """One month of a whole site's Google US performance (DataForSEO Labs historical_rank_overview).
-    Traffic is DataForSEO's estimate (etv), rounded. Feeds the Overview chart and KPIs."""
+    """One month of a whole site's Google US performance. Feeds the Overview chart and KPIs.
+    One source per row: each loader replaces whole rows, so a row never mixes two tools. NULL = the source
+    doesn't give that number (never 0). Sources: DataForSEO Labs historical_rank_overview (app.loaders.site_stats:
+    organic/paid split and position buckets) and the team's site sheet (app.loaders.site_sheet, Ahrefs: total
+    traffic, Domain Rating, backlinks, referring domains, ranking and category pages)."""
     __tablename__ = "site_stats"
     __table_args__ = (
         CheckConstraint("EXTRACT(day FROM month) = 1", name="site_stats_month_check"),
-        CheckConstraint("organic_keywords >= 0 AND organic_traffic >= 0 AND paid_keywords >= 0 AND paid_traffic >= 0",
+        CheckConstraint("organic_keywords >= 0 AND organic_traffic >= 0 AND paid_keywords >= 0 AND paid_traffic >= 0"
+                        " AND total_traffic >= 0 AND backlinks >= 0 AND referring_domains >= 0"
+                        " AND ranking_pages >= 0 AND category_pages >= 0",
                         name="site_stats_non_negative_check"),
+        CheckConstraint("domain_rating BETWEEN 0 AND 100", name="site_stats_domain_rating_check"),
     )
 
     site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), primary_key=True)
     month: Mapped[datetime.date] = mapped_column(Date, primary_key=True)  # first day of the month
     source: Mapped[str] = mapped_column(Text, nullable=False)
+    total_traffic: Mapped[int] = mapped_column(BigInteger, nullable=False)  # organic + paid when split
     organic_keywords: Mapped[int] = mapped_column(Integer, nullable=False)
-    organic_traffic: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    organic_traffic: Mapped[Optional[int]] = mapped_column(BigInteger)
     organic_traffic_cost: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(14, 2))
-    organic_pos_1: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    organic_pos_2_3: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    organic_pos_4_10: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    organic_pos_11_100: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    organic_pos_1: Mapped[Optional[int]] = mapped_column(Integer)
+    organic_pos_2_3: Mapped[Optional[int]] = mapped_column(Integer)
+    organic_pos_4_10: Mapped[Optional[int]] = mapped_column(Integer)
+    organic_pos_11_100: Mapped[Optional[int]] = mapped_column(Integer)
     paid_keywords: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    paid_traffic: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    paid_traffic: Mapped[Optional[int]] = mapped_column(BigInteger)
     paid_traffic_cost: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(14, 2))
+    domain_rating: Mapped[Optional[int]] = mapped_column(SmallInteger)       # Ahrefs Domain Rating, 0-100
+    backlinks: Mapped[Optional[int]] = mapped_column(BigInteger)
+    referring_domains: Mapped[Optional[int]] = mapped_column(Integer)
+    ranking_pages: Mapped[Optional[int]] = mapped_column(Integer)            # pages that earn organic traffic
+    category_pages: Mapped[Optional[int]] = mapped_column(Integer)           # site-wide, the source's count
     created_at: Mapped[datetime.datetime] = created_at_column()
 
 

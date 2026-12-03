@@ -440,6 +440,12 @@ export interface components {
          */
         Kpi: {
             change?: components["schemas"]["Change"] | null;
+            /**
+             * Change Unit
+             * @default percent
+             * @enum {string}
+             */
+            change_unit: "percent" | "points";
             /** History */
             history?: (number)[] | null;
             /** Info */
@@ -897,6 +903,8 @@ export interface components {
             stats_month?: string | null;
             /** Subcategories Covered */
             subcategories_covered: number;
+            /** Total Traffic */
+            total_traffic?: number | null;
         };
         /**
          * SubcategoryDetail
@@ -1018,15 +1026,18 @@ export interface components {
         };
         /**
          * TrafficSeries
-         * @description Parallel arrays, oldest month first: months[i] goes with organic[i] and paid[i]. Raw visits, not thousands.
+         * @description Parallel arrays, oldest month first: months[i] goes with total[i], organic[i] and paid[i]. Raw visits.
+         *     organic and paid are None when the source has no organic/paid split for every month (the site sheet).
          */
         TrafficSeries: {
             /** Months */
             months: string[];
             /** Organic */
-            organic: number[];
+            organic: number[] | null;
             /** Paid */
-            paid: number[];
+            paid: number[] | null;
+            /** Total */
+            total: number[];
         };
         /** TrafficSplit */
         TrafficSplit: {

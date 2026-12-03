@@ -174,7 +174,7 @@ def _has_site_stats():
 
 
 needs_site_stats = pytest.mark.skipif(PROJECT is None or not _has_site_stats(),
-                                      reason="no site_stats loaded (scripts/site_history.py + app.loaders.site_stats)")
+                                      reason="no site_stats loaded (app.loaders.site_sheet or app.loaders.site_stats)")
 
 
 @needs_site_stats
@@ -186,20 +186,39 @@ def test_overview_matches_the_frontend_tiles_and_chart():
         "Total traffic", "Authority score", "Ranking pages", "Category pages",
         "Organic keywords", "Paid keywords", "Backlinks", "Referring domains"]
     t = o["traffic"]
-    assert len(t["months"]) == len(t["organic"]) == len(t["paid"]) <= 24
+    assert len(t["months"]) == len(t["total"]) <= 24
     assert t["months"] == sorted(t["months"]) and t["months"][-1] == o["month"]
     total = next(k for k in o["kpis"] if k["key"] == "total_traffic")
-    assert total["value"] == t["organic"][-1] + t["paid"][-1]
-    if o["traffic_split"]:
+    assert total["value"] == t["total"][-1] and total["history"] == t["total"]
+    # the organic/paid split comes as a whole or not at all, and adds up to the total
+    assert (t["organic"] is None) == (t["paid"] is None) == (not total["split"]) == (o["traffic_split"] is None)
+    if t["organic"] is not None:
+        assert len(t["organic"]) == len(t["paid"]) == len(t["months"])
+        assert t["total"] == [a + b for a, b in zip(t["organic"], t["paid"])]
         assert abs(o["traffic_split"]["organic"] + o["traffic_split"]["paid"] - 100) < 0.11
     # each tile's chart history lines up with the chart's months, and ends at the tile's value
     for k in o["kpis"]:
         if k["history"] is not None:
             assert len(k["history"]) == len(t["months"]), k["key"]
             assert k["history"][-1] == k["value"], k["key"]
-    assert total["history"] == [a + b for a, b in zip(t["organic"], t["paid"])]
-    assert {k["key"] for k in o["kpis"] if k["history"] is None} >= {
-        "authority_score", "ranking_pages", "backlinks", "referring_domains"}
+    # % change only on the tiles the design shows one on
+    assert {k["key"] for k in o["kpis"] if k["change"]} <= {"total_traffic", "organic_keywords", "paid_keywords"}
+    assert next(k for k in o["kpis"] if k["key"] == "authority_score")["change_unit"] == "points"
+
+
+def _sheet_loaded():
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT EXISTS (SELECT 1 FROM site_stats WHERE domain_rating IS NOT NULL)")).scalar()
+
+
+@pytest.mark.skipif(PROJECT is None or not _sheet_loaded(), reason="no site sheet loaded (app.loaders.site_sheet)")
+def test_overview_fills_every_tile_from_the_site_sheet():
+    o = client.get(f"/projects/{PROJECT}/overview").json()
+    assert all(k["value"] is not None and k["history"] is not None for k in o["kpis"]), \
+        [k["key"] for k in o["kpis"] if k["value"] is None or k["history"] is None]
+    # the sheet has no organic/paid split: one total line, no split bar
+    assert o["traffic_split"] is None and o["traffic"]["organic"] is None
+    assert 0 <= next(k for k in o["kpis"] if k["key"] == "authority_score")["value"] <= 100
 
 
 @needs_site_stats
@@ -330,10 +349,13 @@ def test_competitors_carry_whole_site_traffic():
     assert [s["site"]["id"] for s in sites] == [project["client"]["id"], *(c["id"] for c in project["competitors"])]
     overview = client.get(f"/projects/{PROJECT}/overview").json()
     client_row = sites[0]
-    # the same latest month and organic traffic as the Overview's chart
+    # the same latest month, traffic and ranking pages as the Overview
     assert client_row["stats_month"] == overview["month"]
-    assert client_row["organic_traffic"] == overview["traffic"]["organic"][-1]
-    assert all(s["ranking_pages"] is None for s in sites)   # not loaded yet
+    assert client_row["total_traffic"] == overview["traffic"]["total"][-1]
+    if overview["traffic"]["organic"] is not None:
+        assert client_row["organic_traffic"] == overview["traffic"]["organic"][-1]
+    tile = next(k for k in overview["kpis"] if k["key"] == "ranking_pages")
+    assert client_row["ranking_pages"] == tile["value"]
 
 
 # ---------------------------------------------------------------- Baby data (mapping pipeline)
@@ -520,12 +542,12 @@ def test_proposing_again_adds_nothing():
     assert added == 0
 
 
-MAPPING_COMPARE = (Path(__file__).parents[2] / "New Data (Baby Category)" / "baby_category_mappings"
+MAPPING_COMPARE = (Path(__file__).parents[1] / "data" / "baby" / "workbooks"
                    / "output_compare" / "compare_node.csv")
 
 
 @needs_baby
-@pytest.mark.skipif(not MAPPING_COMPARE.exists(), reason="mapping workbook not next to the repo")
+@pytest.mark.skipif(not MAPPING_COMPARE.exists(), reason="mapping workbook not in data/")
 def test_rollups_match_the_mapping_workbook():
     """The client's per-node pages and traffic equal the pipeline's compare_node.csv, except on the few nodes the
     JSONL's later manual overrides touch (the workbook was built before them: 1 Target URL, ~50 Walmart URLs).
